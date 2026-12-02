@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return patchNews(s)
+ return angleNews(patchNews(s))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -58,3 +58,11 @@ function patchNews(s){
  return s.slice(0,pos)+'<style id="srm-news-v24">'+css+'</style>'+s.slice(pos);
 }
 
+
+// V2.5 — cadre oblique des illustrations d’actualité.
+function angleNews(s){
+ if(!s.includes('id="srm-news-v24"')||s.includes('id="srm-news-v25"'))throw Error('Unexpected public version');
+ const css=`.entry.content-preview.news-card{--news-angle:clamp(22px,3vw,40px);--news-edge:#6f96ad}.entry.content-preview.news-card .news-visual{position:relative;box-sizing:border-box;border:0;padding-left:var(--news-angle);clip-path:polygon(var(--news-angle) 0,100% 0,100% 100%,0 100%)}.entry.content-preview.news-card .news-visual::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--news-angle) + 2px);background:var(--news-edge);clip-path:polygon(var(--news-angle) 0,100% 0,2px 100%,0 100%);pointer-events:none;z-index:2}.entry.content-preview.news-card .news-category-art{padding-left:0}.news-category-art>.service-illustration>.service-symbol{left:calc(var(--news-angle) / 2);width:calc(100% - var(--news-angle) / 2)}@media(max-width:680px){.entry.content-preview.news-card{--news-angle:18px}}@media(max-width:380px){.entry.content-preview.news-card .news-visual{clip-path:none;padding-left:0;border-top:2px solid #6f96ad}.entry.content-preview.news-card .news-visual::after{display:none}.news-category-art>.service-illustration>.service-symbol{left:0;width:100%}}`;
+ const pos=s.lastIndexOf('</head>');if(pos<0)throw Error('Missing head');
+ return s.slice(0,pos)+'<style id="srm-news-v25">'+css+'</style>'+s.slice(pos);
+}
