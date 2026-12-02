@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.6**.
+Version de référence du pilote : **V3.7**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -20,6 +20,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.5.1 | OCR affiches trois lectures, prétraitement, choix du meilleur texte et garde-fou contre le bruit ; déployé. |
 | V3.5.2 | Avertissement sur les affiches IA et consigne de rédaction prête à copier ; déployé. |
 | V3.6 | OCR PDF par lots, barre de progression, pause et reprise, sauvegarde des pages terminées ; déployé. |
+| V3.7 | Compression locale des scans simples, copie de consultation validée, simulation de rétention ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -86,9 +87,20 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Décision utilisateur : deux ans maximum pour les originaux, puis uniquement les versions compressées sur le site. Les garde-fous d'archivage sont une condition de mise en œuvre ; référence : [Code du patrimoine, articles L212-1 à L212-14](https://www.legifrance.gouv.fr/codes/id/LEGISCTA000006177301).
 - Prochaine étape : pipeline de compression, contrôle qualité, mesure des gains et simulation de rétention avant toute activation de purge. Pas de suppression ni modification Cloudflare lors de cette décision.
 
+## V3.7 — copies PDF optimisées et rétention simulée (2 décembre 2026)
+
+- À l'import d'un PDF éligible (512 ko ou plus), tentative de compression après l'analyse OCR si celle-ci n'est pas en pause ; bouton de vérification/optimisation également disponible. Seuls les PDF exclusivement constitués de pages images, sans texte, vecteurs, annotations, formulaires, signatures, pièces jointes, structure complexe ou protection détectés, sont reconstruits. Rendu couleur JPEG 0,86, échelle maximale 2,5, côté maximal 3000 px et 8 mégapixels ; contrôle de la pagination et des dimensions via réouverture PDF.js. Limite de 40 pages pour la compression (distincte de la reprise OCR). Les autres PDF sont conservés sans transformation ; compression sans perte des PDF textuels/mixtes non implémentée.
+- Seuils identiques client/serveur : 512 000 octets, gain >=20 % et >=100 000 octets. Pas de copie stockée si seuil non atteint. L'original reste immuable, OCR et couverture continuent à lire l'original. Copie stockée séparément sous optimized/ et liée au même identifiant de média ; la table media_copies comporte le poids, l'empreinte SHA-256, l'état et la validation. Le quota de 256 Mio inclut les copies. L'adaptateur portable accepte ces clés. Le secrétariat doit comparer les pages et valider la copie ; avant validation, accès réservé au propriétaire et au secrétariat. Après validation, URL de consultation inchangée, copie servie par défaut, original accessible avec ?original=1, copie avec ?copy=1. Repli sur l'original si copie absente. Export des deux versions via manifeste.
+- Endpoint réservé au secrétariat /api/media-retention : simulation des originaux redondants dont l'import remonte à deux ans ou plus. Vérification archivistique requise pour chaque candidat ; aucune suppression ni règle R2 d'expiration. Interface de suivi de rétention, rejet/remplacement des copies, purge effective et confirmation des archives restent à développer.
+- 28 contrôles logiques simulés réussis (18 client et 10 serveur) ; syntaxe JS vérifiée. Tests dans pilot/test-pdf-compression.mjs. Table D1 créée ; 559 contenus avant et après, zéro copie lors de la migration. Déploiement 100 % vérifié, empreintes administration/Worker conformes à GitHub, quatre autres modules inchangés, D1/R2/secret conservés. Version Cloudflare a901321d-2ee7-4a52-a091-d7b5faaf14d9.
+- PDF témoin fictif de deux pages images, 4 736 357 octets, préparé pour une recette utilisateur (pas dans le dépôt). Pagination, absence de texte natif et rendu de la première page vérifiés hors navigateur. La compression effective et son gain restent à mesurer dans l'administration authentifiée ; aucun résultat de compression réelle annoncé. Aucun original supprimé ni contenu GC Calcul modifié.
+
 ## À faire — ordre de reprise proposé
 
-- [ ] Développer et tester la compression PDF avec distinction original/copie, URL stables, contrôle qualité et simulation du retrait des originaux à deux ans.
+- [x] Développer la compression des scans simples, distinction original/copie, URL stables et simulation de rétention (V3.7).
+- [ ] Recette réelle : mesurer le gain du PDF témoin, vérifier lisibilité, validation par le secrétariat, URL publique et accès à l'original.
+- [ ] Étendre l'optimisation sans perte aux PDF textuels/mixtes si utile ; prévoir rejet/remplacement de copie et interface de rétention.
+- [ ] Activer la purge à deux ans uniquement après contrôle archivistique et validation du processus.
 
 - [x] Retester la même affiche après V3.5.1 : amélioration signalée par l'utilisateur, mais insuffisante pour une reprise sans correction.
 - [x] Ajouter une aide pour obtenir directement le texte auprès de l'IA ayant créé l'affiche. 
