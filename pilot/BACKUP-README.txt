@@ -1,0 +1,31 @@
+SAINT-ROMAIN-LA-MOTTE — SAUVEGARDE AUTONOME DU PILOTE
+
+CONFIDENTIEL : archive non chiffrée contenant des données administratives et les
+empreintes des mots de passe. Conserver sur un support privé et chiffré.
+Ne pas transmettre ni publier. N'exécuter qu'une archive de confiance.
+Le manifeste vérifie l'intégrité, pas l'authenticité de sa provenance.
+
+1. Extraire tout le ZIP dans un nouveau dossier privé, sans écraser un dossier existant.
+2. Installer Node.js 22.13 ou supérieur si nécessaire.
+3. Ouvrir un terminal dans le dossier extrait.
+4. Exécuter : node restore.mjs instance
+   Le script vérifie les SHA-256 et restaure une nouvelle base SQLite et les médias.
+   Le dossier instance ne doit pas déjà exister. Aucune session n'est restaurée.
+5. Définir un nouveau secret PILOT_PASSWORD de 20 caractères minimum.
+   PowerShell : $env:PILOT_PASSWORD = 'REMPLACER-PAR-UN-SECRET-UNIQUE'
+   Linux/macOS : export PILOT_PASSWORD='REMPLACER-PAR-UN-SECRET-UNIQUE'
+6. Exécuter : node server.mjs instance
+7. Ouvrir http://localhost:8787/gestion. Accès général : identifiant mairie,
+   nouveau secret PILOT_PASSWORD. Puis se connecter avec son compte habituel.
+   Les identifiants et mots de passe individuels restent valables.
+   Si le navigateur refuse les cookies Secure sur localhost, utiliser le
+   propriétaire pour configurer un environnement HTTPS local ; ne pas affaiblir
+   les paramètres de sécurité sur un site public.
+
+Les médias importés, les copies compressées et les ressources PDF/OCR sont inclus.
+Les documents et images distants référencés par URL restent des liens distants.
+La restauration Cloudflare, la réinitialisation de comptes et la sauvegarde
+automatique ne sont pas incluses. Les brouillons présents uniquement dans un
+navigateur ne sont pas exportés : les enregistrer au serveur avant sauvegarde.
+Le serveur est réservé à la boucle locale, pas à l'hébergement public.
+Conserver le ZIP intact. Utiliser un nouveau dossier instance pour chaque restauration.
