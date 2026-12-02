@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.7**.
+Version de référence du pilote : **V3.7.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -21,6 +21,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.5.2 | Avertissement sur les affiches IA et consigne de rédaction prête à copier ; déployé. |
 | V3.6 | OCR PDF par lots, barre de progression, pause et reprise, sauvegarde des pages terminées ; déployé. |
 | V3.7 | Compression locale des scans simples, copie de consultation validée, simulation de rétention ; déployé. |
+| V3.7.1 | Rétention anticipée simulée pour originaux >3 Mo et gain ≥60 % ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -95,12 +96,18 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - 28 contrôles logiques simulés réussis (18 client et 10 serveur) ; syntaxe JS vérifiée. Tests dans pilot/test-pdf-compression.mjs. Table D1 créée ; 559 contenus avant et après, zéro copie lors de la migration. Déploiement 100 % vérifié, empreintes administration/Worker conformes à GitHub, quatre autres modules inchangés, D1/R2/secret conservés. Version Cloudflare a901321d-2ee7-4a52-a091-d7b5faaf14d9.
 - PDF témoin fictif de deux pages images, 4 736 357 octets, préparé pour une recette utilisateur (pas dans le dépôt). Pagination, absence de texte natif et rendu de la première page vérifiés hors navigateur. La compression effective et son gain restent à mesurer dans l'administration authentifiée ; aucun résultat de compression réelle annoncé. Aucun original supprimé ni contenu GC Calcul modifié.
 
+## V3.7.1 — rétention anticipée des PDF lourds (2 décembre 2026)
+
+- Seuil validé par l'utilisateur : original strictement supérieur à 3 000 000 octets (3 Mo décimaux), gain de compression d'au moins 60 %. Après validation de la copie et contrôle archivistique, le retrait de l'original web peut intervenir avant deux ans. À 3 Mo exactement ou en dessous, ou si le gain est inférieur à 60 %, la durée ordinaire reste deux ans. Fichier unique non compressé conservé.
+- Règle intégrée au panneau de compression et à l'endpoint de simulation réservé au secrétariat /api/media-retention. Seules les copies approuvées avec gain utile entrent dans la simulation ; le résultat indique le motif et le gain. Aucune purge activée, aucune suppression effectuée. L'original officiel doit rester dans les archives municipales lorsque requis.
+- 7 cas de seuil vérifiés côté serveur et 7 côté interface ; syntaxe contrôlée et tests ajoutés au script de compression. Déploiement 100 % vérifié, empreintes administration et Worker conformes au dépôt, autres modules et bindings inchangés. Recette authentifiée de bout en bout et contrôle de la compression réelle encore nécessaires.
+
 ## À faire — ordre de reprise proposé
 
 - [x] Développer la compression des scans simples, distinction original/copie, URL stables et simulation de rétention (V3.7).
 - [ ] Recette réelle : mesurer le gain du PDF témoin, vérifier lisibilité, validation par le secrétariat, URL publique et accès à l'original.
 - [ ] Étendre l'optimisation sans perte aux PDF textuels/mixtes si utile ; prévoir rejet/remplacement de copie et interface de rétention.
-- [ ] Activer la purge à deux ans uniquement après contrôle archivistique et validation du processus.
+- [ ] Activer la purge à deux ans ou anticipée (>3 Mo et gain ≥60 %) uniquement après contrôle archivistique et validation du processus.
 
 - [x] Retester la même affiche après V3.5.1 : amélioration signalée par l'utilisateur, mais insuffisante pour une reprise sans correction.
 - [x] Ajouter une aide pour obtenir directement le texte auprès de l'IA ayant créé l'affiche. 
