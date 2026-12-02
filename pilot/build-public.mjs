@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))
+ return pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -127,4 +127,14 @@ function restrictCalendar(s){
  const marker="if(x&&x.date){const item=k==='news'?";
  if(!s.includes(marker))throw Error('Missing export guard');
  return s.replace(marker,"if(canExportCalendar(k,x)){const item=k==='news'?");
+}
+
+// V3.0 — recherche dans les extraits PDF explicitement approuvés.
+function pdfPublicPatch(s){
+ if(!s.includes('function canExportCalendar(')||s.includes('function indexedPdfText('))throw Error('Unexpected public version');
+ const a="function score(query,fields)";if(!s.includes(a))throw Error('Missing search marker');
+ s=s.replace(a,"function indexedPdfText(x){return (x?.attachments||[]).filter(a=>a.pdfAnalysis?.index===true).map(a=>a.pdfAnalysis.text||'').join(' ')}\n"+a);
+ s=s.replaceAll("[x.kind,x.body,x.place,x.phone].join(' ')","[x.kind,x.body,x.place,x.phone,indexedPdfText(x)].join(' ')").replaceAll("[x.body,x.place,x.kind,x.phone].join(' ')","[x.body,x.place,x.kind,x.phone,indexedPdfText(x)].join(' ')");
+ if(!s.includes("x.body+(x.id==='horaires'"))throw Error('Missing page search');
+ return s.replace("x.body+(x.id==='horaires'","x.body+' '+indexedPdfText(db.pages[x.id])+(x.id==='horaires'");
 }
