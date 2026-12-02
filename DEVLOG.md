@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.10.3**.
+Version de référence du pilote : **V3.11**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -162,7 +162,15 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - À la demande de l'utilisateur, retour aux dimensions d'origine (50 × 55 px sur ordinateur, 38 × 42 px sur mobile) et à l'en-tête initial, tout en conservant le SVG simplifié de V3.10.2. Suppression du CSS d'agrandissement dans le builder et le module public. Déploiement et présence des styles contrôlés ; pas de recette visuelle authentifiée. Autres modules et données inchangés.
 
+## V3.11 — import multiple et choix du bandeau (2 décembre 2026)
+
+- Sélection simultanée de plusieurs fichiers dans l'éditeur de pages, actualités, événements, documents et fiches d'annuaire. File d'attente en mémoire, confirmation commune des droits, import séquentiel avec progression, conservation des fichiers déjà joints si l'un échoue, nouvelle tentative sur les échecs ou vidage de la sélection. Limites inchangées : 60 pièces sur une page, six ailleurs, 5 Mio par fichier. Les brouillons locaux conservent les pièces importées, pas les fichiers encore en attente après fermeture du navigateur. Les analyses automatiques PDF/OCR restent inchangées pour un import individuel ; en lot, lancer les analyses nécessaires depuis chaque fichier pour éviter des traitements longs et des préremplissages contradictoires.
+- Choix explicite « Utiliser comme bandeau » : l'image sélectionnée devient la première image de la liste sans perdre les crédits ni métadonnées. Compatible avec les couvertures et cadrages existants ; le bandeau des pages permanentes apparaît avant le texte, en image entière, sans doublon dans la galerie. La première image reste choisie par défaut. Retirer le bandeau sélectionne implicitement la première image restante. Le contrôle de validation identifie le bandeau. Aucun changement de schéma ni Worker ; la sauvegarde embarque les modules site et administration mis à jour.
+- Sept tests logiques réussis (ordre, succès partiel, choix d'image et préservation métadonnées), test de substitution du rendu de page et syntaxe JS vérifiés. Script pilot/test-batch-media.mjs. Déploiement vérifié, aucun changement de données, autres modules et bindings préservés. Recette authentifiée de plusieurs fichiers, erreurs partielles et bandeau à effectuer. Ajouter ces parcours au tutoriel et à la visite guidée.
+
 ## À faire — ordre de reprise proposé
+
+- [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
 - [ ] Refonte du tutoriel et des aides contextuelles avant la recette finale : reprendre les parcours secrétariat, équipe communale et associations à partir de la version effectivement déployée. Montrer import d'affiche, OCR et ses limites, consigne IA à copier, préremplissage et lieux, PDF comme couverture, pause/reprise des PDF longs, indexation après relecture, compression et validation des copies, stockage et rétention (simulation tant que la purge n'est pas activée), export ZIP confidentiel et restauration locale. Remettre en service et actualiser la visite guidée de présentation du pilote (demande explicite de l'utilisateur) : visite publique, parcours distincts par rôle, chapitres sur les nouvelles fonctionnalités, démonstrations non destructives et vérification de chaque étape dans le navigateur. Adapter ou neutraliser l'ancien mécanisme de retour d'avis vers GitHub public pour éviter la transmission de données personnelles. Ne pas documenter comme actives les fonctions encore prévues.
 
