@@ -38,7 +38,7 @@ const DB={prepare(sql){return new Statement(sql)},async batch(statements){sqlite
 const mediaDir=resolve(process.env.SRM_MEDIA||'srm-pilote-media');mkdirSync(mediaDir,{recursive:true});
 function mediaPath(key){if(!/^originals\/[0-9a-f-]{36}$/.test(key))throw Error('Clé média invalide');return resolve(mediaDir,key)}
 const MEDIA={async put(key,data){mkdirSync(resolve(mediaDir,'originals'),{recursive:true});writeFileSync(mediaPath(key),data,{flag:'wx',mode:0o600})},async get(key){const path=mediaPath(key);if(!existsSync(path))return null;return {body:readFileSync(path),size:statSync(path).size}},async head(key){const path=mediaPath(key);return existsSync(path)?{size:statSync(path).size}:null}};
-const worker=createWorker({site,admin});
+const worker=createWorker({site,admin,pdfVendor:name=>readFileSync(new URL('./vendor/pdfjs/'+name,import.meta.url))});
 const port=Number(process.env.PORT||8787);if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT invalide');
 const origin='http://localhost:'+port;
 const server=createServer(async(req,res)=>{
