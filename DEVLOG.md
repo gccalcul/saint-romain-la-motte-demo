@@ -177,6 +177,13 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Validation et publication explicitement demandées par l'utilisateur. Brouillon révision 2, auteur administrateur actif ; contrôle des 12 références D1 et de la présence, taille et MIME des 12 objets R2, textes alternatifs et crédits renseignés. Transition draft → pending → published via déclencheur SQL de publication et journal `review:published:assisted`, contrôle de conflit et nouvelle révision 3 confirmée. 353 553 octets, bandeau Château de la Motte. Inventaire actualisé. Contrôle visuel authentifié toujours non réalisé ; deux liens morts laissés de côté.
 
+## Récupérateur local des logos — 2 décembre 2026
+
+- Demande utilisateur : retrouver les logos de toutes les associations et entreprises de l'annuaire, sur toute source publique pertinente, uniquement si un élément concordant permet d'identifier la bonne structure (nom et commune, adresse, affiliation ou autre preuve). Vérification D1 : 67 fiches individuelles (23 associations, 44 professionnels), aucune pièce jointe ni image historique ; fiche générique de renvoi exclue.
+- Livrable local recuperateur_logos_SRM.zip : Python 3.9+, sans dépendance, lancement Windows, catalogue et liens de recherche pour les 67 fiches. Quinze fiches avec sources identifiées pour tentative automatique, dont huit URL directes de fichiers logos relevées ; autres fiches : recherche de la fiche individuelle municipale et extraction conservatrice des logos explicitement identifiés. Rapport HTML/CSV/JSON avec preuves, sources, empreintes et échecs. Recherche externe complémentaire manuelle pour les structures non résolues. Le ZIP n'est pas déployé sur Cloudflare et ne modifie aucune donnée.
+- 13 contrôles logiques locaux réussis et intégrité du ZIP vérifiée. Le téléchargement réel et le contrôle visuel des logos restent à réaliser sur le PC utilisateur. Les fichiers récupérés sont des candidats, pas des logos publiés. Pas d'images génériques, de sponsors, de logos nationaux substitués à des associations locales ni d'homonymes.
+- Points de vigilance : JU PAYSAGES signalé renommé PASSIONS & PAYSAGES ; PETROL AND CO signalé renommé PETROL N7 ; adresses/activité IETS et Vision Motoculture à confirmer ; dissolution signalée de la section locale des Saint-Romain de France. Ne pas modifier automatiquement les fiches à partir de ces seuls indices. Confirmer les droits d'usage des logos avant diffusion. PDF manquants toujours en attente de l'utilisateur.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
