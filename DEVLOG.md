@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.4**.
+Version de référence du pilote : **V3.4.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -14,6 +14,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V2.3 | Administration raccordée à D1 et R2 ; publication d'un article test. Actualités sous forme d'articles individuels avec source. |
 | V2.4 | Actualités : texte à gauche, image à droite (28 %), fond vectoriel thématique par catégorie en l'absence d'image, adaptation mobile. |
 | V3.4 | Import PDF avec extraction directe par PDF.js et OCR Tesseract en français pour les pages scannées ; prise en charge annoncée des PDF mixtes. |
+| V3.4.1 | Correction des dates dans les noms PDF avec underscores, 13 tests logiques réussis, correctif déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -26,6 +27,14 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - PDF témoin : délibération de deux pages converties en images, sans couche textuelle.
 - Déploiement et intégrité des ressources annoncés vérifiés ; premier essai utilisateur apparemment réussi le 2 décembre. Recette complète non effectuée.
 
+## Recette technique V3.4.1 — 2 décembre 2026
+
+- Comparaison des empreintes Git des modules déployés et du dépôt : administration et Worker identiques avant correction. Après déploiement, seul le module d’administration a changé ; les cinq autres modules ont conservé leurs empreintes. L’administration déployée correspond au nouveau fichier GitHub. Les modules générés du site et de l’entrée ont été comparés avant/après, pas reconstruits.
+- 13 cas logiques exécutés avec moteurs PDF/OCR simulés : texte natif, scan, mixte, confiance faible, 9 scans, OCR indisponible, 41 pages, 16 000 caractères, suggestions/indexation, quatre cas de date. Tous réussis après correction des séparateurs underscores. Test reproductible : `node pilot/test-pdf-analysis.mjs` (pas une recette OCR réelle).
+- Correctif de `pdfDate` déployé à 100 % sur le pilote ; D1, R2 et secret d’accès conservés par héritage strict, présence vérifiée après déploiement. Aucun contenu modifié ni opération sur GC Calcul.
+- Limites actuelles confirmées dans le code : 5 Mio/fichier, 40 pages, 8 tentatives OCR, 16 000 caractères/fichier, 42 ko cumulés par publication, délai global 180 s. Un dépassement de délai peut faire perdre l’analyse en cours : amélioration à prévoir.
+- La recette authentifiée avec PDF réels, la qualité effective de reconnaissance, l’indexation publique et le téléchargement de l’original restent à vérifier.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Confirmer l'extraction OCR du PDF témoin et contrôler le texte obtenu.
@@ -33,7 +42,8 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - [ ] Vérifier publication, indexation plein texte et téléchargement de l'original intact.
 - [ ] Envisager le traitement progressif des longs PDF, avec progression, interruption et reprise.
 - [ ] Valider les imports réels d'images et de pièces jointes ainsi que les parcours collaboratifs (aperçu, modification, validation, publication).
-- [ ] Vérifier la concordance du code versionné avec le pilote déployé avant toute nouvelle modification.
+- [x] Vérifier la concordance des modules administration/Worker avec le pilote déployé (V3.4.1).
+- [x] Ajouter une recette logique reproductible et corriger la détection des dates PDF avec underscores.
 - [ ] Achever l'inventaire et l'enrichissement des 51 pages éditoriales et des archives ; contrôler l'exhaustivité par rapport à l'ancien site.
 - [ ] Recette générale : mobile, accessibilité, liens, recherche, exports et administration.
 
