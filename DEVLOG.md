@@ -168,6 +168,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Choix explicite « Utiliser comme bandeau » : l'image sélectionnée devient la première image de la liste sans perdre les crédits ni métadonnées. Compatible avec les couvertures et cadrages existants ; le bandeau des pages permanentes apparaît avant le texte, en image entière, sans doublon dans la galerie. La première image reste choisie par défaut. Retirer le bandeau sélectionne implicitement la première image restante. Le contrôle de validation identifie le bandeau. Aucun changement de schéma ni Worker ; la sauvegarde embarque les modules site et administration mis à jour.
 - Sept tests logiques réussis (ordre, succès partiel, choix d'image et préservation métadonnées), test de substitution du rendu de page et syntaxe JS vérifiés. Script pilot/test-batch-media.mjs. Déploiement vérifié, aucun changement de données, autres modules et bindings préservés. Recette authentifiée de plusieurs fichiers, erreurs partielles et bandeau à effectuer. Ajouter ces parcours au tutoriel et à la visite guidée.
 
+## E4 — galerie Châteaux, transfert utilisateur (2 décembre 2026)
+
+- L'utilisateur a importé les 12 fichiers accessibles dans le brouillon de la page Châteaux. Correspondance exacte des noms de fichiers avec les références de l'ancien CDN ; 353 553 octets au total. Les deux références manquantes pat-011 (La Brosse) et pat-014 (ancien dessin de Senouche) sont signalées comme liens morts par l'utilisateur. Inventaire JSON mis à jour.
+- À sa demande, choix autonome du bandeau (pat-003, Château de la Motte), tri des 12 illustrations par lieu et ordre des notices, ajout des 36 métadonnées manquantes (texte alternatif, légende, source ancienne commune ; auteur non identifié). Les légendes sont dérivées des noms sources, sans inspection visuelle des fichiers réellement déposés. Brouillon vérifié, conservé en statut draft ; page publiée toujours en révision 2. Aucune publication forcée ni récupération de PDF. Il reste à contrôler visuellement et valider le brouillon dans le parcours normal du secrétariat.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
