@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))))
+ return contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -137,4 +137,16 @@ function pdfPublicPatch(s){
  s=s.replaceAll("[x.kind,x.body,x.place,x.phone].join(' ')","[x.kind,x.body,x.place,x.phone,indexedPdfText(x)].join(' ')").replaceAll("[x.body,x.place,x.kind,x.phone].join(' ')","[x.body,x.place,x.kind,x.phone,indexedPdfText(x)].join(' ')");
  if(!s.includes("x.body+(x.id==='horaires'"))throw Error('Missing page search');
  return s.replace("x.body+(x.id==='horaires'","x.body+' '+indexedPdfText(db.pages[x.id])+(x.id==='horaires'");
+}
+
+// V3.3 — formulaires contextualisés et horaires facultatifs dans l’annuaire.
+function contextualPublic(s){
+ if(s.includes('function directoryHours(')||!s.includes('function indexedPdfText('))throw Error('Unexpected public version');
+ const old="function directoryContact(x)";if(!s.includes(old))throw Error('Missing directory contact');
+ s=s.replace(old,"function directoryHours(x){return x.hours?`<section class=\"directory-hours\"><h3>Horaires d’ouverture</h3>${prose(x.hours,3)}</section>`:''}\n"+old);
+ const marker="${directoryContact(x)}<button type=\"button\" class=\"btn secondary\" data-vcard=";
+ if(!s.includes(marker))throw Error('Missing detail marker');
+ s=s.replace(marker,"${directoryContact(x)}${directoryHours(x)}<button type=\"button\" class=\"btn secondary\" data-vcard=");
+ s=s.replace("</head>",'<style>.directory-hours{margin:18px 0}.directory-hours h3{margin-bottom:5px}</style></head>');
+ return s;
 }
