@@ -1,3 +1,7 @@
+# Site communal unique — V3.12
+
+**État actuel (2 décembre 2026)** : le pilote est désormais le seul Worker actif. Le site public est librement accessible ; `/gestion`, les API privées et médias non publiés restent protégés par le mot de passe général et les contrôles individuels. L'ancienne démonstration V1.8 a été supprimée de Cloudflare ; son code est conservé comme modèle historique pour la génération du site. Ne pas redéployer le Worker demo. Les notes ci-dessous décrivent les jalons historiques, consulter le DEVLOG pour l'état de référence.
+
 # Pilote communal V2 — reprise du 2 décembre 2026
 
 Le pilote est distinct de la démonstration V1.8 et de GC Calcul. Les données réelles ne doivent jamais être déposées dans ce dépôt public.
