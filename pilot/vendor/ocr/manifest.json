@@ -1,0 +1,34 @@
+{
+  "version": "tesseract.js 6.0.1 / tesseract.js-core 6.0.0 / fra fast",
+  "license": "Apache-2.0",
+  "assets": [
+    {
+      "name": "tesseract.min.js",
+      "url": "https://raw.githubusercontent.com/cdnjs/cdnjs/master/ajax/libs/tesseract.js/6.0.1/tesseract.min.js",
+      "gitBlobSha": "63f0bd4369eb2a4fea0cb697ebeca5a4f0433ba6",
+      "size": 62961,
+      "parts": 1
+    },
+    {
+      "name": "worker.min.js",
+      "url": "https://raw.githubusercontent.com/cdnjs/cdnjs/master/ajax/libs/tesseract.js/6.0.1/worker.min.js",
+      "gitBlobSha": "feb48279e8cc12e00a35e350235a5127819b3512",
+      "size": 111162,
+      "parts": 1
+    },
+    {
+      "name": "tesseract-core-lstm.wasm.js",
+      "url": "https://raw.githubusercontent.com/naptha/tesseract.js-core/v6.0.0/tesseract-core-lstm.wasm.js",
+      "gitBlobSha": "98e27db70996a18d3101710d04496eddb96e1799",
+      "size": 3954181,
+      "parts": 11
+    },
+    {
+      "name": "fra.traineddata.gz",
+      "url": "https://raw.githubusercontent.com/naptha/tessdata/master/4.0.0_fast/fra.traineddata.gz",
+      "gitBlobSha": "719367123844268a19e02e060d7e54d4f585c1b0",
+      "size": 609363,
+      "parts": 3
+    }
+  ]
+}
