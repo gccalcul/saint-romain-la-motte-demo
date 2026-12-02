@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/worker.mjs';
+const password='test-not-a-real-secret-123456';
+const auth='Basic '+btoa('mairie:'+password);
+let calls=0;
+const env={DEMO_PASSWORD:password,ASSETS:{fetch:async r=>{calls++;assert.equal(r.headers.get('Authorization'),null);return new Response('ASSET',{headers:{'Content-Type':'text/html'}})}}};
+const req=(p,h={},method='GET')=>new Request('https://demo.invalid'+p,{headers:h,method});
+test('closed by default',async()=>{assert.equal((await worker.fetch(req('/demo-site.html'),{ASSETS:env.ASSETS})).status,503);assert.equal(calls,0)});
+test('all paths protected',async()=>{for(const p of ['/','/demo-site.html','/demo-administration.html','/api/state','/index.html'])assert.equal((await worker.fetch(req(p),env)).status,401);assert.equal(calls,0)});
+test('invalid password rejected',async()=>{assert.equal((await worker.fetch(req('/demo-site.html',{Authorization:'Basic '+btoa('mairie:bad')}),env)).status,401);assert.equal(calls,0)});
+test('correct password and private response',async()=>{const r=await worker.fetch(req('/demo-site.html',{Authorization:auth}),env);assert.equal(r.status,200);assert.equal(await r.text(),'ASSET');assert.match(r.headers.get('Cache-Control'),/no-store/);assert.match(r.headers.get('X-Robots-Tag'),/noindex/)});
+test('both demo pages available',async()=>{assert.equal((await worker.fetch(req('/demo-administration.html',{Authorization:auth}),env)).status,200)});
+test('unknown/API path denied even to invitees',async()=>{assert.equal((await worker.fetch(req('/api/state',{Authorization:auth}),env)).status,404);assert.equal((await worker.fetch(req('/index.html',{Authorization:auth}),env)).status,404)});
+test('write requests disabled',async()=>{assert.equal((await worker.fetch(req('/demo-site.html',{Authorization:auth},'POST'),env)).status,405)});
+test('root redirects only after auth',async()=>{const r=await worker.fetch(req('/',{Authorization:auth}),env);assert.equal(r.status,302);assert.equal(r.headers.get('Location'),'/demo-site.html')});
