@@ -173,6 +173,10 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - L'utilisateur a importé les 12 fichiers accessibles dans le brouillon de la page Châteaux. Correspondance exacte des noms de fichiers avec les références de l'ancien CDN ; 353 553 octets au total. Les deux références manquantes pat-011 (La Brosse) et pat-014 (ancien dessin de Senouche) sont signalées comme liens morts par l'utilisateur. Inventaire JSON mis à jour.
 - À sa demande, choix autonome du bandeau (pat-003, Château de la Motte), tri des 12 illustrations par lieu et ordre des notices, ajout des 36 métadonnées manquantes (texte alternatif, légende, source ancienne commune ; auteur non identifié). Les légendes sont dérivées des noms sources, sans inspection visuelle des fichiers réellement déposés. Brouillon vérifié, conservé en statut draft ; page publiée toujours en révision 2. Aucune publication forcée ni récupération de PDF. Il reste à contrôler visuellement et valider le brouillon dans le parcours normal du secrétariat.
 
+## E4 — publication de la galerie Châteaux (2 décembre 2026)
+
+- Validation et publication explicitement demandées par l'utilisateur. Brouillon révision 2, auteur administrateur actif ; contrôle des 12 références D1 et de la présence, taille et MIME des 12 objets R2, textes alternatifs et crédits renseignés. Transition draft → pending → published via déclencheur SQL de publication et journal `review:published:assisted`, contrôle de conflit et nouvelle révision 3 confirmée. 353 553 octets, bandeau Château de la Motte. Inventaire actualisé. Contrôle visuel authentifié toujours non réalisé ; deux liens morts laissés de côté.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
