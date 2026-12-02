@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))
+ return agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -104,4 +104,15 @@ function extendPublic(s){
  replace('<figure class="${E(cls)}">${linked?','<figure class="${E(cls)}${cls==="news-visual"&&fit==="contain"?" logo-contain":""}">${linked?');
  const css=`.entry.content-preview.news-card figure.news-visual:not(.logo-contain)>a>img{position:absolute;width:var(--crop-size,100%);height:var(--crop-size,100%);left:var(--crop-left,0%);top:var(--crop-top,0%);max-width:none;max-height:none;object-fit:cover;object-position:var(--crop-x,50%) var(--crop-y,50%)}.entry.content-preview.news-card figure.news-visual.logo-contain{background:white}.entry.content-preview.news-card figure.news-visual.logo-contain>a{box-sizing:border-box;padding:12px 12px 12px calc(var(--news-angle) + 10px)}.entry.content-preview.news-card figure.news-visual.logo-contain img{width:100%;height:100%;object-fit:contain;object-position:center;max-height:none}.entry.content-preview.news-card figure.news-visual.logo-contain:has(figcaption)>a{padding-bottom:35px}@media(max-width:380px){.entry.content-preview.news-card figure.news-visual.logo-contain>a{padding-left:12px}}`;
  return s.replace('</head>','<style id="srm-news-v29">'+css+'</style></head>');
+}
+
+// V2.10 — actualités liées à l’agenda sans duplication de données.
+function agendaPublic(s){
+ if(!s.includes('id="srm-news-v29"')||s.includes('function agendaNews('))throw Error('Unexpected public version');
+ const replace=(a,b)=>{if(!s.includes(a))throw Error('Missing marker '+a);s=s.replace(a,b)};
+ replace("const published=k=>db[k].filter(x=>x.published).sort(","function agendaNews(items){return items.filter(x=>x.published&&x.showInAgenda===true&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date||'')).map(x=>({...x,id:'news-'+x.id,agendaNewsId:x.id,allDay:true,end:''}))}\nconst published=k=>(k==='events'?[...db.events,...agendaNews(db.news)]:db[k]).filter(x=>x.published).sort(");
+ replace("function contentRoute(k,x){return '#/'","function contentRoute(k,x){if(k==='events'&&x.agendaNewsId)return '#/actualite?id='+encodeURIComponent(x.agendaNewsId);return '#/'");
+ replace("if(p==='evenement')return contentDetail('events',q);","if(p==='evenement'){const x=published('events').find(a=>a.id===q.get('id'));if(x?.agendaNewsId)return contentDetail('news',new URLSearchParams({id:x.agendaNewsId}));return contentDetail('events',q);}");
+ replace("for(const k of Object.keys(collections))for(const x of published(k))items.push(","for(const k of Object.keys(collections))for(const x of published(k).filter(x=>!x.agendaNewsId))items.push(");
+ return s;
 }
