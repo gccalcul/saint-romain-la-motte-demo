@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.10.2**.
+Version de référence du pilote : **V3.10.3**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -157,6 +157,10 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - À la demande de l'utilisateur, adaptation vectorielle pour les petits formats : contours renforcés, suppression des détails fins, gerbe de blé à gauche, cep de vigne à droite, tour noire ajourée sur motte verte au centre, champ blanc et vert. Blasonnement de la commune et du Département de la Loire respecté. SVG source dans pilot/blason-simplifie.svg, crédit Celbusro/Wikimedia et licence CC BY-SA 3.0 conservés, adaptation explicitement indiquée.
 - Rendu isolé contrôlé à 48, 70 et 110 px ; test de substitution du SVG et syntaxe du builder validés. Déploiement du module public effectué, autres modules et données inchangés. Validation visuelle de l'en-tête complet sur le pilote par l'utilisateur encore nécessaire.
+
+## V3.10.3 — dimensions initiales du blason simplifié (2 décembre 2026)
+
+- À la demande de l'utilisateur, retour aux dimensions d'origine (50 × 55 px sur ordinateur, 38 × 42 px sur mobile) et à l'en-tête initial, tout en conservant le SVG simplifié de V3.10.2. Suppression du CSS d'agrandissement dans le builder et le module public. Déploiement et présence des styles contrôlés ; pas de recette visuelle authentifiée. Autres modules et données inchangés.
 
 ## À faire — ordre de reprise proposé
 
