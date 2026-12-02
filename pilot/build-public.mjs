@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))))
+ return contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))))).replace('</head>',"<style id=\"srm-crest-v3101\">.head .wrap{min-height:92px}.brand{gap:12px}.brand .crest{flex:0 0 70px;width:70px;height:77px}.brand .crest img{width:100%;height:100%;object-fit:contain;image-rendering:auto;filter:none}@media(max-width:980px){.brand .crest{flex-basis:60px;width:60px;height:66px}}@media(max-width:680px){.head .wrap{min-height:72px}.brand{gap:8px}.brand .crest{flex-basis:48px;width:48px;height:53px}.brand strong{overflow-wrap:anywhere}.brand small{line-height:1.3}}</style></head>")
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
