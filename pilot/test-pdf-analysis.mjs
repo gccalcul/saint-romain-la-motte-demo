@@ -2,33 +2,8 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const html=readFileSync(new URL('./gestion.html',import.meta.url),'utf8');
-const source=html.split('\n').filter(l=>/^(const PDF_PAGE_CAP|const OCR_PAGE_CAP|function pdf(Clean|Date|Category|TitleWithSubject|Suggestions)\(|async function extractPdf\()/.test(l)).join('\n');
-const tests=async()=>{
-let pages,attempts,terminated,destroyed,failOcr;
-const native='Délibération municipale : texte natif conservé.';
-const recognized='Délibération municipale : texte français reconnu.';
-const pdfEngine=async()=>({getDocument:()=>({promise:Promise.resolve({numPages:pages.length,getMetadata:async()=>({info:{}}),getPage:async n=>({getTextContent:async()=>({items:[{str:pages[n-1].native||'',hasEOL:true}]}),cleanup(){},n})}),destroy:async()=>{destroyed++}})});
-const startOcr=async()=>{if(failOcr)throw Error('OCR indisponible');return {terminate:async()=>{terminated++}}};
-const recognizePage=async p=>{attempts++;return {text:pages[p.n-1].ocr||'',confidence:pages[p.n-1].confidence??95}};
-const setTimeout=()=>1,clearTimeout=()=>{};
-/* SOURCE */
-const cases=[
-['textuel',[{native}],false,a=>a.status==='ready'&&a.text===native&&attempts===0&&a.ocrPages===0],
-['scan',[{ocr:recognized}],false,a=>a.status==='ready'&&a.text===recognized&&a.ocrPages===1&&terminated===1],
-['mixte',[{native},{ocr:recognized}],false,a=>a.status==='ready'&&a.text===native+'\n\n'+recognized&&attempts===1],
-['confiance faible',[{ocr:recognized,confidence:65}],false,a=>a.status==='partial'&&a.ocrLow===1],
-['9 pages scannées',Array.from({length:9},()=>({ocr:recognized})),false,a=>a.status==='partial'&&a.ocrPages===8&&a.blank===1&&attempts===8],
-['OCR indisponible',[{native},{ocr:recognized}],true,a=>a.status==='partial'&&a.text===native&&a.blank===1],
-['41 pages textuelles',Array.from({length:41},()=>({native})),false,a=>a.status==='partial'&&a.processed===40],
-['texte > 16000',[{native:'a'.repeat(17000)}],false,a=>a.status==='partial'&&a.text.length===16000],
-['métadonnées et indexation',[{native:'Délibération municipale\nObjet : Budget communal'}],false,a=>a.category==='Délibérations'&&a.date==='2026-12-02'&&a.index===false&&a.title.includes('Budget communal')]
-];
-const results=[];
-for(const [name,p,fail,check] of cases){pages=p;attempts=terminated=destroyed=0;failOcr=fail;const a=await extractPdf(new ArrayBuffer(0),'deliberation_2026-12-02.pdf',()=>{});results.push({name,pass:check(a)&&destroyed===1});}
-for(const [input,expected] of [['PV_2026-12-02_final.pdf','2026-12-02'],['PV_02_12_2026.pdf','2026-12-02'],['PV_2026_12_02.pdf','2026-12-02'],['PV_2026-02-31.pdf','']])results.push({name:'date '+input,pass:pdfDate(input)===expected});
-return results;
-};
-const run=new Function('return ('+tests.toString().replace('/* SOURCE */',()=>source)+')()');
-const results=await run();
-for(const result of results)console.log(result.pass?'OK':'ÉCHEC',result.name);
-assert.ok(results.every(r=>r.pass),'Échec de la recette logique');
+const source=html.split('\n').filter(l=>/^(const PDF_PAGE_CAP|function pdf(Clean|Date|Category|TitleWithSubject|Suggestions|ResumeAllowed|BoundText)\(|async function extractPdf\()/.test(l)).join('\n');
+const tests="let pages,attempts,terminated,destroyed,failOcr,seen=[];const native='Délibération municipale : texte natif conservé.',recognized='Délibération municipale : texte français reconnu.';const pdfEngine=async()=>({getDocument:()=>({promise:Promise.resolve({numPages:pages.length,getMetadata:async()=>({info:{}}),getPage:async n=>{seen.push(n);return {getTextContent:async()=>({items:[{str:pages[n-1].native||'',hasEOL:true}]}),cleanup(){},n}}}),destroy:async()=>{destroyed++}})});const startOcr=async()=>{if(failOcr)throw Error('OCR indisponible');return {terminate:async()=>{terminated++}}};const recognizePage=async p=>{attempts++;return {text:pages[p.n-1].ocr||'',confidence:pages[p.n-1].confidence??95}};let timeoutFn;const setTimeout=fn=>{timeoutFn=fn;return 1},clearTimeout=()=>{};\n/* SOURCE */\nconst tests=[];const run=async(p,opts={},fail=false)=>{pages=p;attempts=terminated=destroyed=0;seen=[];failOcr=fail;return extractPdf(new ArrayBuffer(0),'deliberation_2026-12-02.pdf',()=>{},opts)};\nlet a=await run([{native}]);tests.push(['textuel',a.status==='ready'&&a.text===native&&!attempts&&destroyed===1]);\na=await run([{ocr:recognized}]);tests.push(['scan',a.status==='ready'&&a.ocrPages===1&&terminated===1]);\na=await run([{native},{ocr:recognized}]);tests.push(['mixte',a.text===native+'\\n\\n'+recognized&&a.status==='ready']);\na=await run([{ocr:recognized,confidence:65}]);tests.push(['confiance faible',a.status==='partial'&&a.ocrLow===1&&!a.resume]);\na=await run(Array.from({length:9},()=>({ocr:recognized})));tests.push(['9 pages OCR',a.status==='ready'&&a.ocrPages===9&&attempts===9]);\nconst many=Array.from({length:43},()=>({native}));a=await run(many);tests.push(['lot de 40',a.status==='partial'&&a.processed===40&&a.resume&&a.stopReason==='batch']);let b=await run(many,{previous:a});tests.push(['reprise du lot',b.status==='ready'&&b.processed===43&&seen.join(',')==='41,42,43'&&b.text.split('\\n\\n').length===43]);\na=await run([{native},{ocr:recognized}],{},true);tests.push(['OCR indisponible',a.resume&&a.processed===1&&a.text===native&&a.stopReason==='ocr']);b=await run([{native},{ocr:recognized}],{previous:a});tests.push(['reprise après OCR indisponible',b.status==='ready'&&seen.join(',')==='2'&&b.text===native+'\\n\\n'+recognized]);\nconst p=Array.from({length:5},()=>({ocr:recognized}));let ctrl=new AbortController();a=await run(p,{signal:ctrl.signal,onCheckpoint:x=>{if(x.processed===2)ctrl.abort()}});tests.push(['pause après 2',a.resume&&a.processed===2&&a.stopReason==='paused'&&a.ocrPages===2]);b=await run(p,{previous:{...a,text:'Texte corrigé',title:'Titre corrigé'}});tests.push(['reprise sans doublon et correction préservée',b.status==='ready'&&seen.join(',')==='3,4,5'&&b.text.startsWith('Texte corrigé\\n\\n')&&b.title==='Titre corrigé'&&b.ocrPages===5]);\na=await run(p,{onCheckpoint:x=>{if(x.processed===1)timeoutFn()}});tests.push(['délai avec conservation',a.resume&&a.processed===1&&a.stopReason==='timeout'&&a.text===recognized]);\na=await run([{native:'a'.repeat(17000)},{native}]);tests.push(['plafond caractères',a.status==='partial'&&a.text.length===16000&&a.stopReason==='text-limit'&&!a.resume]);\na=await run([{native:'€'.repeat(12000)}]);tests.push(['plafond octets',a.text.length===10000&&new TextEncoder().encode(a.text).length===30000&&!a.resume]);\na=await run([{native:'Délibération municipale\\nObjet : Budget communal'}]);tests.push(['métadonnées',a.category==='Délibérations'&&a.date==='2026-12-02'&&a.index===false&&a.title.includes('Budget communal')]);\nfor(const [input,expected] of [['PV_2026-12-02_final.pdf','2026-12-02'],['PV_02_12_2026.pdf','2026-12-02'],['PV_2026_12_02.pdf','2026-12-02'],['PV_2026-02-31.pdf','']])tests.push(['date '+input,pdfDate(input)===expected]);\nreturn tests;";
+const results=await new Function('return (async()=>{'+tests.replace('/* SOURCE */',()=>source)+'})()')();
+for(const [name,pass] of results)console.log(pass?'OK':'ÉCHEC',name);
+assert.ok(results.every(x=>x[1]),'Échec de la recette PDF');
