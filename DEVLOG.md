@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.5**.
+Version de référence du pilote : **V3.5.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -17,6 +17,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.4.1 | Correction des dates dans les noms PDF avec underscores, 13 tests logiques réussis, correctif déployé. |
 | V3.4.2 | Menu des salles et adresse libre dans le formulaire événement ; déployé. |
 | V3.5 | OCR des affiches, préremplissage des événements et conversion d'une page PDF en couverture JPEG ; déployé. |
+| V3.5.1 | OCR affiches trois lectures, prétraitement, choix du meilleur texte et garde-fou contre le bruit ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -52,7 +53,16 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - 23 contrôles logiques simulés réussis, dont dates, horaires, lieux, conservation des saisies, conversion de la page 2, original intact et couverture prioritaire. Script `node pilot/test-poster-analysis.mjs`. Syntaxe de l'interface contrôlée. Déploiement 100 % vérifié : empreinte de l'administration identique à GitHub, cinq autres modules inchangés, D1/R2/secret présents. Aucune donnée existante ni GC Calcul modifiés.
 - Limites : qualité OCR réelle, rendu JPEG, comportement du navigateur et parcours de validation à tester avec des fichiers réels et une session authentifiée. L'analyse PDF longue (8 tentatives OCR, délai 180 s) n'a pas été modifiée. Les heuristiques ne constituent pas une IA générative et peuvent se tromper sur les affiches complexes.
 
+## V3.5.1 — qualité OCR des affiches (2 décembre 2026)
+
+- Retour utilisateur sur une affiche de brocante : transcription fortement bruitée, titre significatif noyé, date illisible. Le fichier image exact n'est pas disponible pour une nouvelle recette ici ; aucun résultat visuel réel amélioré n'est revendiqué.
+- Trois passages Tesseract avec segmentations 11, 3 et 6 : image couleur, niveaux de gris/contraste, binarisation Otsu et inversion si fond sombre dominant. Agrandissement jusqu'à 2×, limite 3200 px et 8 mégapixels, délai global 180 s ; meilleur résultat disponible conservé en cas de dépassement. Aucun service externe supplémentaire.
+- Priorité aux lignes contenant un intitulé événementiel. Classement heuristique des lectures par confiance, cohérence et bruit ; préremplissage automatique uniquement si titre et date concordent entre deux lectures, confiance et qualité suffisantes. Sinon correction manuelle. Pour les PDF ayant recours à l'OCR, reprise des champs sur demande ; le texte natif cohérent peut encore être repris automatiquement. Les saisies existantes ne sont pas écrasées.
+- 30 contrôles simulés réussis (23 précédents + 7 régressions), notamment transcription bruitée anonymisée, date invalide, lectures contradictoires. Syntaxe contrôlée ; nouvelle administration déployée à 100 %, empreinte identique à GitHub, cinq autres modules inchangés, D1/R2/secret conservés. Réessai réel de la même affiche nécessaire. Si insuffisant, évaluer une approche OCR spécialisée ou vision multimodale, avec validation préalable des coûts et de la confidentialité.
+
 ## À faire — ordre de reprise proposé
+
+- [ ] Retester la même affiche après V3.5.1 et mesurer la qualité, pas seulement la confiance du moteur. 
 
 - [x] Développer l’analyse des affiches et le préremplissage des événements avant l’extension OCR des PDF longs.
 - [x] Proposer une page PDF comme image de publication sans altérer l'original.
