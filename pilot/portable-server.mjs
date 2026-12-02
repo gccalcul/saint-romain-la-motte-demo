@@ -1,7 +1,8 @@
 // Exécution locale indépendante de Cloudflare, Node.js >= 22.13.
 // Ne pas exposer directement sur Internet : serveur de reprise / test en boucle locale.
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { buildPublic } from './build-public.mjs';
@@ -33,6 +34,10 @@ class Statement{
  async run(){const result=sqlite.prepare(this.sql).run(...this.params);return {meta:{changes:Number(result.changes)}}}
 }
 const DB={prepare(sql){return new Statement(sql)},async batch(statements){sqlite.exec('BEGIN IMMEDIATE');try{let result=[];for(const stmt of statements)result.push(await stmt.run());sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}}};
+// R2-compatible filesystem adapter; original objects are never overwritten.
+const mediaDir=resolve(process.env.SRM_MEDIA||'srm-pilote-media');mkdirSync(mediaDir,{recursive:true});
+function mediaPath(key){if(!/^originals\/[0-9a-f-]{36}$/.test(key))throw Error('Clé média invalide');return resolve(mediaDir,key)}
+const MEDIA={async put(key,data){mkdirSync(resolve(mediaDir,'originals'),{recursive:true});writeFileSync(mediaPath(key),data,{flag:'wx',mode:0o600})},async get(key){const path=mediaPath(key);if(!existsSync(path))return null;return {body:readFileSync(path),size:statSync(path).size}},async head(key){const path=mediaPath(key);return existsSync(path)?{size:statSync(path).size}:null}};
 const worker=createWorker({site,admin});
 const port=Number(process.env.PORT||8787);if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT invalide');
 const origin='http://localhost:'+port;
@@ -41,7 +46,7 @@ const server=createServer(async(req,res)=>{
  if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host||'')){res.writeHead(400);res.end('Invalid Host');return}
  const requestUrl='http://'+req.headers.host+req.url;
  const request=new Request(requestUrl,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:Readable.toWeb(req),duplex:'half'})});
- const result=await worker.fetch(request,{DB,PILOT_PASSWORD:process.env.PILOT_PASSWORD});
+ const result=await worker.fetch(request,{DB,MEDIA,PILOT_PASSWORD:process.env.PILOT_PASSWORD});
  res.writeHead(result.status,Object.fromEntries(result.headers));
  if(req.method==='HEAD'||!result.body)res.end();else Readable.fromWeb(result.body).pipe(res);
  }catch{if(!res.headersSent)res.writeHead(500);res.end('Erreur locale.')}
