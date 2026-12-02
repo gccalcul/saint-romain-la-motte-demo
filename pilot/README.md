@@ -7,8 +7,8 @@ Le pilote est distinct de la démonstration V1.8 et de GC Calcul. Les données r
 - D1 dédiée : 556 contenus initiaux (51 pages, 377 références documentaires, 68 fiches d'annuaire, 45 événements, 13 actualités, réglages et alerte) et 556 révisions initiales.
 - Aucun compte ni proposition au moment du contrôle.
 - Construction du site public et syntaxe JavaScript des deux interfaces vérifiées. Pas de test authentifié de bout en bout à ce stade.
-- Secret PILOT_PASSWORD absent : le Worker refuse l'accès par défaut. Ne pas supprimer cette protection.
-- R2 non activé sur le compte Cloudflare ; aucun stockage R2 créé. Ne pas activer de service payant sans accord.
+- Secret PILOT_PASSWORD absent lors de la reprise initiale ; configuré depuis (voir V2.1). Ne pas supprimer cette protection.
+- R2 non activé lors de la reprise initiale ; raccordé depuis (voir V2.1). Surveiller les quotas.
 
 ## Première ouverture (propriétaire uniquement)
 1. Dans Cloudflare > Workers & Pages > saint-romain-la-motte-pilote > Settings > Variables and Secrets, ajouter un secret nommé PILOT_PASSWORD (mot de passe unique et aléatoire, 20 caractères minimum).
@@ -26,3 +26,15 @@ Le pilote est distinct de la démonstration V1.8 et de GC Calcul. Les données r
 
 ## À faire avant une utilisation réelle
 Tests authentifiés des permissions, publication concurrente, sauvegarde/restauration complète, gestion des médias, récupération des comptes, durcissement de l'authentification, contrôle des coûts, conformité et validation municipale. Le pilote reste un environnement de test, non un site officiel.
+
+## V2.1 — médiathèque raccordée (2 décembre 2026)
+
+- PILOT_PASSWORD configuré et conservé, base D1 et bucket R2 privé `saint-romain-la-motte-pilote-media` raccordés. Bucket Standard en Europe occidentale, URL R2 publique désactivée. Le pilote reste protégé par Basic Auth et par ses comptes individuels.
+- 556 contenus initiaux toujours présents. Aucun compte ni fichier au contrôle suivant le déploiement. Le propriétaire doit initialiser le premier secrétariat avant de partager le mot de passe d'accès.
+- Import navigateur PDF/JPEG/PNG/WebP : taille et signature de fichier vérifiées, SHA-256, dédoublonnage par déposant, confirmation des droits, 5 Mio/fichier, six pièces par contenu, plafond de test global de 256 Mio. Aperçu et téléchargement au secrétariat avant publication. Contrôle serveur des accès aux objets, pas de lien R2 public.
+- Export JSON avec manifeste et liens d'accès aux originaux. Téléchargement séparé nécessaire ; ZIP complet et restauration d'export à développer. Adaptateur local : fichiers sous SRM_MEDIA/originals/<id>, Node.js et SQLite. Aucun identifiant de service dans l'export public.
+- Tests unitaires simulés : signatures PDF/PNG, rejet du HTML, propriétaire, accès interdit aux autres contributeurs, crédit/alt requis, accès admin, refus d'accès au fichier non publié, fichier publié et HEAD. Syntaxe des interfaces vérifiée. Le test réel depuis le navigateur reste à faire après création du compte.
+- Pas d'antivirus ni de traitement documentaire automatique à ce stade. Une signature de fichier valide ne garantit pas qu'un fichier est sain. Ne pas importer de fichiers confidentiels ni de fichiers d'origine douteuse.
+
+### Politique de compression retenue
+Conserver chaque original officiel sans modification et contrôler son empreinte SHA-256. Générer séparément des copies de consultation, en préservant le texte vectoriel et la lisibilité des plans et petits caractères. Prioriser les documents de plus de deux ans, avec optimisation forte adaptative et contrôle humain avant remplacement de la copie de consultation. OCR sur les scans lorsque nécessaire, index plein texte, métadonnées et état du traitement. Repartir de l'original à chaque nouvelle optimisation. Aucun gain chiffré garanti avant mesure des fichiers réels. Prévoir export des originaux et des copies avec manifeste. Le plafond de test actuel sera réévalué avant la migration de masse, en tenant compte des quotas et des coûts ; le stockage des originaux s'ajoute à celui des copies.
