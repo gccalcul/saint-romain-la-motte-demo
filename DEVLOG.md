@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.5.2**.
+Version de référence du pilote : **V3.6**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -19,6 +19,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.5 | OCR des affiches, préremplissage des événements et conversion d'une page PDF en couverture JPEG ; déployé. |
 | V3.5.1 | OCR affiches trois lectures, prétraitement, choix du meilleur texte et garde-fou contre le bruit ; déployé. |
 | V3.5.2 | Avertissement sur les affiches IA et consigne de rédaction prête à copier ; déployé. |
+| V3.6 | OCR PDF par lots, barre de progression, pause et reprise, sauvegarde des pages terminées ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -67,6 +68,15 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - Ajout dans l'analyse image et PDF des événements et actualités d'un avertissement sur les limites OCR des affiches générées par IA ou très illustrées, et d'une consigne à copier dans son IA pour obtenir un texte structuré, sans invention. Le texte peut être collé dans le corps de la publication ou la zone de reconnaissance lorsqu'elle est disponible. Aucune transmission automatique à une IA externe ; rappel de confidentialité.
 - Cinq vérifications logiques du rendu et syntaxe JS réussies. Déploiement à 100 % vérifié, empreinte de l'administration identique à GitHub, autres modules inchangés, D1/R2/secret conservés. Le clic de copie et le rendu réel dans le navigateur restent à vérifier. Pas de changement du moteur OCR ni de GC Calcul.
 
+## V3.6 — traitement progressif des PDF longs (2 décembre 2026)
+
+- Suppression du plafond de huit pages scannées. Chaque session traite jusqu'à 40 pages ou 180 secondes ; reprise à la prochaine page non terminée si le document dépasse ces limites. PDF.js et Tesseract restent exécutés localement, sans nouveau service externe.
+- Ajout d'une barre de progression, d'une commande de pause et d'une commande de reprise. Chaque page terminée est enregistrée dans le brouillon local ; la reprise conserve le texte déjà obtenu (et les corrections apportées entre les sessions). Si le navigateur est fermé avant enregistrement serveur, récupérer le brouillon sur le même appareil. Lors d'un enregistrement serveur, le point de reprise est désormais conservé dans les métadonnées privées du PDF.
+- En cas d'échec OCR, le traitement s'arrête avant la page concernée afin de pouvoir la reprendre. Le texte déjà extrait est conservé. L'original reste intact ; l'indexation est décochée lors d'une nouvelle analyse et demande une nouvelle validation humaine.
+- Limites conservées : 5 Mio par fichier, 16 000 caractères et 30 000 octets UTF-8 par texte extrait, 42 000 octets cumulés par publication. Lorsque le plafond de texte est atteint, l'analyse est signalée comme partielle et la reprise n'est pas proposée tant que cette limite empêche de poursuivre. Pas de promesse d'indexation exhaustive pour les longs documents.
+- 19 tests logiques simulés réussis, notamment neuf pages OCR, lot de 40 pages et reprise des trois dernières sur 43, interruption après deux pages, délai dépassé, reprise après échec OCR, conservation des corrections, limites caractères/octets et métadonnées. Contrôle séparé de normalisation des métadonnées serveur réussi ; syntaxe JS de l'administration contrôlée. Script `node pilot/test-pdf-analysis.mjs` actualisé. Le premier essai simulé a nécessité une adaptation du banc de test pour reproduire les API navigateur absentes de l'environnement d'exécution.
+- Déploiement à 100 % vérifié : empreintes de l'administration et du Worker identiques à GitHub, quatre autres modules inchangés, D1/R2/secret présents. Aucune modification de contenu existant ni de GC Calcul. Les parcours réels de pause/reprise et la sauvegarde serveur doivent encore être vérifiés dans un navigateur authentifié avec un véritable PDF de plus de huit pages.
+
 ## À faire — ordre de reprise proposé
 
 - [x] Retester la même affiche après V3.5.1 : amélioration signalée par l'utilisateur, mais insuffisante pour une reprise sans correction.
@@ -80,7 +90,8 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - [ ] Tester PDF textuel, mixte, scan dégradé, tableaux et document de plus de huit pages ; vérifier le comportement à la limite.
 - [ ] Vérifier publication, indexation plein texte et téléchargement de l'original intact.
 - [x] Ajouter les salles prédéfinies et l’adresse personnalisée aux événements.
-- [ ] Envisager le traitement progressif des longs PDF, avec progression, interruption et reprise.
+- [x] Mettre en œuvre le traitement progressif des longs PDF, avec progression, interruption et reprise (V3.6).
+- [ ] Tester dans le navigateur la pause, la reprise, la récupération après rechargement et la reprise après enregistrement serveur sur un PDF scanné de plus de huit pages.
 - [ ] Valider les imports réels d'images et de pièces jointes ainsi que les parcours collaboratifs (aperçu, modification, validation, publication).
 - [x] Vérifier la concordance des modules administration/Worker avec le pilote déployé (V3.4.1).
 - [x] Ajouter une recette logique reproductible et corriger la détection des dates PDF avec underscores.
