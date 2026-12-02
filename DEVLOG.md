@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.10**.
+Version de référence du pilote : **V3.10.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -147,6 +147,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Limite des pièces jointes : 60 sur les pages permanentes, six sur les autres types de contenus. Décision de conception pour les albums de 49 paysages et 40 cartes postales. Validation des références par requêtes D1 groupées (une requête médias, au plus une pour les copies PDF), contrôle propriétaire et métadonnées conservé. Plafond de 100 ko des requêtes JSON inchangé : descriptions excessivement longues peuvent réduire la capacité effective. Le tutoriel d'import ne dit plus que la compression reste à ajouter ; refonte complète du tutoriel et de la visite guidée toujours à faire.
 - 18 contrôles logiques simulés réussis (12 import et 6 pièces jointes) : références autorisées, refus URL arbitraire, mauvaise page, HTML, MIME incohérent, taille excessive et erreur hébergeur ; 60 images, refus 61, limite 6 maintenue, droits, crédits, doublons et copies PDF. Syntaxe JS vérifiée. Recette : node pilot/test-legacy-images.mjs.
 - Déploiement à 100 % vérifié : version Cloudflare 85493be0-eba3-4cec-ab91-15ba7df6e3b5. Empreintes admin et Worker identiques à GitHub, backup-runtime régénéré et Worker embarqué identique. D1/R2/secret conservés ; quatre autres modules inchangés. Aucun changement de contenu ni suppression. Aucun fichier image réellement importé lors de cette session : tester l'accès de Cloudflare à l'ancien CDN depuis le secrétariat, comparer et valider les fichiers ; compléter le catalogue d'autres albums une fois accessibles. Ne pas annoncer la migration photographique terminée. PDF manquants toujours en attente utilisateur.
+
+## V3.10.1 — lisibilité du blason (2 décembre 2026)
+
+- Agrandissement du SVG existant, dessin et crédit Wikimedia inchangés : 70 × 77 px sur ordinateur, 60 × 66 px jusqu'à 980 px, 48 × 53 px sur mobile jusqu'à 680 px. En-tête adapté (92 px minimum, 72 px sur mobile), texte autorisé à revenir à la ligne sur petit écran. Aucun blason généré par IA utilisé.
+- Correctif intégré à pilot/build-public.mjs et au module site.html déployé ; autres modules, données et bindings inchangés. Syntaxe du builder vérifiée, déploiement confirmé et présence du CSS et du SVG contrôlée. Pas de recette visuelle authentifiée dans un navigateur ; vérifier notamment le menu sur mobile.
 
 ## À faire — ordre de reprise proposé
 
