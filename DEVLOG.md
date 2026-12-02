@@ -119,7 +119,18 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Déploiement 100 % vérifié : version Cloudflare 4ee3d751-dae2-42cf-90e4-2f98277ae812 ; administration, Worker, entrée et paquet logiciel vérifiés. D1/R2/secret conservés, modules site et PDF.js inchangés. Pour chaque évolution suivante, régénérer backup-runtime.txt via pilot/build-backup-runtime.mjs ou à partir des mêmes sources, et contrôler que le Worker inclus correspond à celui déployé. Aucun contenu modifié ni original supprimé.
 - À tester : téléchargement ZIP réel authentifié, restauration et navigation complètes sur une instance isolée avec vraies ressources, sauvegarde automatique, procédure de reprise sur hébergement externe. Pas de restauration en production ni de purge activée.
 
+## Révision éditoriale E1 — 2 décembre 2026 (logiciel V3.9 inchangé)
+
+- Instruction utilisateur : attendre son envoi pour les PDF manquants. Aucun téléchargement, import, ajout ou modification documentaire effectué.
+- Comparaison du plan officiel (48 entrées dans la version ouverte, Agriculture visible dans une autre capture) et des huit sous-rubriques Patrimoine avec les 51 pages et les collections du pilote. Tableau détaillé dans [pilot/INVENTAIRE-CONTENUS.md](pilot/INVENTAIRE-CONTENUS.md). Correspondances structurelles établies, pas une preuve d'exhaustivité de chaque contenu. Certaines sources sont anciennes ou inaccessibles ; ne pas rétrograder les informations récentes sur cette base.
+- Neuf pages actualisées avec sources et historique : urbanisme, eau, enfance, periscolaire, mediatheque, ormes, ponts, loup, confidentialite. Patch public [pilot/editorial-2026-12-02.json](pilot/editorial-2026-12-02.json), garde-fou révision 1 et contenu identique à la référence avant modification. Neuf révisions 2 vérifiées dans D1 et neuf entrées d'historique créées. Données du site officiel et de la Roannaise de l'Eau reformulées ; confidentialité alignée sur le fonctionnement réel du pilote, à valider avant ouverture officielle.
+- Comptages après modification inchangés : 51 pages, 68 fiches d'annuaire, 379 entrées documentaires, 45 événements, 14 actualités, une alerte et un réglage (559 entrées). Aucun changement logiciel, aucune suppression, aucun changement de ressources ni de GC Calcul.
+- Reste : contrôle détaillé des autres notices et des annuaires, photos et droits, dates récentes, vérification authentifiée du rendu, recette générale. PDF en attente utilisateur.
+
 ## À faire — ordre de reprise proposé
+
+- [x] Inventaire structurel des rubriques et première révision éditoriale E1 (neuf pages).
+- [ ] PDF manquants : attendre l'envoi utilisateur, sans récupération autonome.
 
 - [x] Export ZIP autonome et restauration locale sur fixture (V3.9).
 - [ ] Télécharger une sauvegarde réelle depuis le secrétariat, vérifier la restauration et la navigation complète dans une instance isolée.
@@ -148,7 +159,7 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - [ ] Valider les imports réels d'images et de pièces jointes ainsi que les parcours collaboratifs (aperçu, modification, validation, publication).
 - [x] Vérifier la concordance des modules administration/Worker avec le pilote déployé (V3.4.1).
 - [x] Ajouter une recette logique reproductible et corriger la détection des dates PDF avec underscores.
-- [ ] Achever l'inventaire et l'enrichissement des 51 pages éditoriales et des archives ; contrôler l'exhaustivité par rapport à l'ancien site.
+- [ ] Poursuivre la comparaison détaillée des notices, annuaires et archives non PDF ; vérifier les sources, les photos et leurs droits. Ne pas récupérer les PDF avant envoi utilisateur.
 - [ ] Recette générale : mobile, accessibilité, liens, recherche, exports et administration.
 
 ## Exigences à conserver
