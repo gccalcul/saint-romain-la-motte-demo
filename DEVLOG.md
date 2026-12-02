@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.11**.
+Version de référence du site unique : **V3.12**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -190,6 +190,13 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Inspection visuelle par planches des 289 images : paysages, cartes postales, église, croix, patrimoine, bâtiments et activités ; des captures de documents, logos génériques et photographies de personnes nécessitent un tri avant publication. Le WebP qualité 95, conservé uniquement lorsqu’il réduit la taille, représente environ 106 161 728 octets avant exclusion et déduplication ; mesure locale en mémoire, aucun fichier optimisé conservé ni téléversé. Pour les cartes et documents illustrés, conserver le sans-perte ou l’original.
 - État réel vérifié : dépôt `main` à `dcf99c3` au départ ; Worker `saint-romain-la-motte-pilote` en V3.11 (`d264c6ab-e4c8-4911-8a07-6872b60826f8`, 100 %), D1 : 559 documents, 16 médias totalisant 2 111 995 octets. Le Worker `saint-romain-la-motte-demo`, dont l’URL a été fournie, est distinct et reste en V1.8 (`c60909b8-d288-48b5-bebe-1ae190a7e80d`). La galerie Châteaux E4 demeure publiée sur le pilote. Plafond applicatif des médias : 256 Mio.
 - Blocage technique constaté : accès binaire au CDN ancien et au fichier signé depuis l’exécuteur Cloudflare refusé (HTTP 403) ; le checkout local n’a pas d’identifiants GitHub pour pousser ni de session Cloudflare CLI. Aucune image importée, aucune donnée D1/R2 ou version Worker modifiée, aucune recette visuelle du site après changement revendiquée. Reprendre par un canal binaire autorisé vers R2, puis associer les médias à D1 avec révisions, vérifier et déployer.
+
+## V3.12 — unification du site public et du pilote (2 décembre 2026)
+
+- Décision utilisateur : un seul site actif, le pilote sert également de démonstration. Adresse canonique : https://saint-romain-la-motte-pilote.contact-gccalcul.workers.dev/ ; espace privé /gestion. L'ancien Worker saint-romain-la-motte-demo a été supprimé sans force après vérification de l'absence de liaison de données ou de dépendance du pilote. Le modèle V1.8 reste dans le dépôt GitHub pour l'historique et la génération du site public ; ne jamais redéployer ce modèle comme Worker séparé.
+- Contrôle d'accès : seules les lectures de /, /site, /api/public et /media/ sont accessibles sans mot de passe général. Pour les médias, seuls les fichiers rattachés aux contenus publiés sont accessibles anonymement ; les privilèges sur les médias privés nécessitent le mot de passe général ET une session individuelle valide. Toutes les autres routes conservent le contrôle général et les droits individuels existants. noindex et absence de cache conservés (projet non officiel).
+- Déploiement Cloudflare confirmé à 100 % : version 84abd0ce-d8a8-49af-8a60-d7f693660aa1. Les sept modules correspondent aux fichiers attendus ; seuls worker.mjs et backup-runtime.txt ont été modifiés, le Worker embarqué dans la sauvegarde correspond au Worker déployé. Les trois bindings DB, MEDIA et PILOT_PASSWORD sont conservés. Les 559 contenus D1 sont toujours présents après suppression de la démonstration. Aucun média, contenu, compte ou révision supprimé ; aucune intervention sur GC Calcul. Les secrets propres à l'ancien Worker ne sont plus nécessaires.
+- Recette HTTP réelle par navigateur Cloudflare sans authentification : /, /site et /api/public répondent 200, 51 pages recensées, HEAD d'une image publiée 200 ; /gestion, /api/status, /api/workspace, /api/export, /api/backup.zip, /api/catalog, /api/media et ressource OCR répondent 401 ; UUID média inexistant 404. La liste Cloudflare ne contient plus que le Worker pilote. Pas de recette individuelle authentifiée complète ni de contrôle visuel exhaustif ; les droits des médias et la validation municipale restent à vérifier avant ouverture officielle. La migration photographique E5 n'est pas réalisée par cette intervention.
 
 ## À faire — ordre de reprise proposé
 
