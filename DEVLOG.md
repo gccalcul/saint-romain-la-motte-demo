@@ -77,7 +77,16 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - 19 tests logiques simulés réussis, notamment neuf pages OCR, lot de 40 pages et reprise des trois dernières sur 43, interruption après deux pages, délai dépassé, reprise après échec OCR, conservation des corrections, limites caractères/octets et métadonnées. Contrôle séparé de normalisation des métadonnées serveur réussi ; syntaxe JS de l'administration contrôlée. Script `node pilot/test-pdf-analysis.mjs` actualisé. Le premier essai simulé a nécessité une adaptation du banc de test pour reproduire les API navigateur absentes de l'environnement d'exécution.
 - Déploiement à 100 % vérifié : empreintes de l'administration et du Worker identiques à GitHub, quatre autres modules inchangés, D1/R2/secret présents. Aucune modification de contenu existant ni de GC Calcul. Les parcours réels de pause/reprise et la sauvegarde serveur doivent encore être vérifiés dans un navigateur authentifié avec un véritable PDF de plus de huit pages.
 
+## Décision de conception — compression et rétention (2 décembre 2026)
+
+Conserver l'original importé sans modification et contrôler son empreinte SHA-256. Générer séparément une copie PDF optimisée, en préservant le texte, la pagination, les plans et la lisibilité des petits caractères. Le stockage du site conserve les originaux pendant deux ans maximum à compter de leur import (convention de calcul proposée, à confirmer avant activation). À échéance, conserver seulement la copie optimisée validée, les métadonnées et le texte indexé. Exception de sécurité : aucune suppression tant que la copie optimisée n'est pas vérifiée, et pour un document administratif officiel tant que l'original authentique n'est pas confirmé conservé dans les archives de la commune ou qu'une élimination régulière n'est pas autorisée. Le site n'est pas un système d'archivage légal. Préserver les URL publiques et distinguer explicitement original et copie de consultation ; journaliser la vérification et la purge. Ne jamais présenter un PDF recompressé comme un original signé. Prévoir export avec manifeste avant purge et un mode simulation sans suppression ; aucune règle R2 d'expiration aveugle. Aucun gain chiffré garanti avant mesure des fichiers réels. Cette politique est une décision de conception, pas une fonctionnalité active.
+
+- Décision utilisateur : deux ans maximum pour les originaux, puis uniquement les versions compressées sur le site. Les garde-fous d'archivage sont une condition de mise en œuvre ; référence : [Code du patrimoine, articles L212-1 à L212-14](https://www.legifrance.gouv.fr/codes/id/LEGISCTA000006177301).
+- Prochaine étape : pipeline de compression, contrôle qualité, mesure des gains et simulation de rétention avant toute activation de purge. Pas de suppression ni modification Cloudflare lors de cette décision.
+
 ## À faire — ordre de reprise proposé
+
+- [ ] Développer et tester la compression PDF avec distinction original/copie, URL stables, contrôle qualité et simulation du retrait des originaux à deux ans.
 
 - [x] Retester la même affiche après V3.5.1 : amélioration signalée par l'utilisateur, mais insuffisante pour une reprise sans correction.
 - [x] Ajouter une aide pour obtenir directement le texte auprès de l'IA ayant créé l'affiche. 
@@ -103,7 +112,7 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - Administration collaborative pour les actualités, événements et contributions : import navigateur d'images et documents, pièces jointes multiples, aperçu, suppression/remplacement, légende, crédit et texte alternatif.
 - À chaque nouveau PDF, et pas seulement pendant la migration : validation du fichier, extraction texte/métadonnées, détection scan/OCR, proposition titre/catégorie/date, indexation et proposition HTML lorsque pertinente.
 - Prévoir aide contextuelle « Tuto », états de traitement et correction/reprise manuelle ; validation humaine avant publication.
-- Ne jamais altérer les originaux officiels ; distinguer les copies optimisées et les PDF générés.
+- Ne jamais altérer les originaux officiels ; distinguer les copies optimisées et les PDF générés. Appliquer la politique de rétention des originaux du site décrite ci-dessus, sous réserve de la conservation des archives légales.
 - Actualités : conserver les sources et la présentation V2.4.
 - Priorité : contenu plus complet que l'ancien site, simplicité d'usage et coûts récurrents faibles.
 - Isoler le site communal de GC Calcul ; préserver les environnements et secrets existants. Ne jamais inscrire de secrets, données internes ou documents non publics dans ce dépôt public.
