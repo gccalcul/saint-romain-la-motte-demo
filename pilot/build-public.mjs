@@ -23,5 +23,8 @@ export function buildPublic(source){
  // Some public pages call pageFilesMarkup; retain it and remove only the administration entry and listeners later.
  const submit=s.indexOf("document.addEventListener('submit',async e=>"),hash=s.indexOf("window.addEventListener('hashchange'",submit);if(submit<0||hash<0)throw Error('Event markers missing');
  s=s.slice(0,submit)+"document.addEventListener('submit',e=>{const f=e.target;if(!(f instanceof HTMLFormElement))return;e.preventDefault();const v=Object.fromEntries(new FormData(f));if(f.id==='searchform')go('recherche?q='+encodeURIComponent(v.q.trim()));if(f.id==='categoryform')go(collectionUrl(f.dataset.route,{g:f.dataset.group,type:v.type,q:(v.q||'').trim(),year:v.year}).slice(2));});document.addEventListener('change',e=>{if(e.target.closest('#categoryform')&&e.target.name==='type')e.target.form.requestSubmit()});document.addEventListener('click',e=>{if(e.target.closest('#skip')){e.preventDefault();document.getElementById('main')?.focus()}});\n"+s.slice(hash);
+ // Only server-issued UUIDs become same-origin attachment URLs.
+ replace('function renderAttachments(x){', "function attachmentUrl(a){return typeof a?.id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(a.id)?'/media/'+a.id:safeFile(a?.data)}\nfunction renderAttachments(x){");
+ s=s.replaceAll('safeFile(a.data)','attachmentUrl(a)').replaceAll('safeFile(firstImage.data)','attachmentUrl(firstImage)').replaceAll('safeFile(x.data))}" alt="${E(x.alt','attachmentUrl(x))}" alt="${E(x.alt').replaceAll('safeFile(x.data))}">Télécharger','attachmentUrl(x))}">Télécharger');
  return s
 }
