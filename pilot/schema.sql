@@ -65,3 +65,11 @@ CREATE TABLE IF NOT EXISTS media (
  created_at TEXT NOT NULL, processing TEXT NOT NULL DEFAULT 'original' CHECK(processing IN ('original','pending','ready','failed'))
 );
 CREATE INDEX IF NOT EXISTS media_owner ON media(owner_id);
+
+-- Copies de consultation : séparées de l'original, validation explicite du secrétariat.
+CREATE TABLE IF NOT EXISTS media_copies (
+ media_id TEXT PRIMARY KEY REFERENCES media(id), object_key TEXT NOT NULL UNIQUE,
+ size INTEGER NOT NULL CHECK(size>0), sha256 TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('uploading','pending','approved')),
+ created_at TEXT NOT NULL, approved_at TEXT, approved_by TEXT REFERENCES accounts(id)
+);
