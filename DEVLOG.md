@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.4.1**.
+Version de référence du pilote : **V3.4.2**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -15,6 +15,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V2.4 | Actualités : texte à gauche, image à droite (28 %), fond vectoriel thématique par catégorie en l'absence d'image, adaptation mobile. |
 | V3.4 | Import PDF avec extraction directe par PDF.js et OCR Tesseract en français pour les pages scannées ; prise en charge annoncée des PDF mixtes. |
 | V3.4.1 | Correction des dates dans les noms PDF avec underscores, 13 tests logiques réussis, correctif déployé. |
+| V3.4.2 | Menu des salles et adresse libre dans le formulaire événement ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -35,11 +36,21 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - Limites actuelles confirmées dans le code : 5 Mio/fichier, 40 pages, 8 tentatives OCR, 16 000 caractères/fichier, 42 ko cumulés par publication, délai global 180 s. Un dépassement de délai peut faire perdre l’analyse en cours : amélioration à prévoir.
 - La recette authentifiée avec PDF réels, la qualité effective de reconnaissance, l’indexation publique et le téléchargement de l’original restent à vérifier.
 
+## V3.4.2 — lieux des événements (2 décembre 2026)
+
+- Menu des lieux : salle municipale, salle E.R.A. (gymnase), salle paroissiale, autre lieu/adresse personnalisée. Adresse préremplie et modifiable ; valeur existante conservée à la réouverture ; champ facultatif. Seul `place` est enregistré, sans changement du schéma.
+- Sources : [salle municipale](https://www.roannais-tourisme.com/equipement/salle-municipale-salle-a-louer/), [salle E.R.A.](https://www.loiretourisme.com/offres/salle-e-r-a-gymnase-salle-a-louer-saint-romain-la-motte-fr-3634097/), [présentation de la commune](https://www.roannais-tourisme.com/commerces-et-services/mairie-de-saint-romain-la-motte/). Rue de la salle paroissiale à confirmer, aucun numéro inventé. Liste initiale codée dans l’interface ; gestion des lieux par le secrétariat à envisager.
+- Syntaxe JS et sept cas de logique simulés vérifiés. Déploiement à 100 %, empreinte du module administration identique à GitHub, autres modules inchangés, D1/R2/secret conservés. Test interactif authentifié encore à faire.
+- Nouvelle priorité fonctionnelle : permettre à une association d’importer son affiche PNG/JPEG/WebP/PDF et proposer automatiquement les champs d’un événement (titre, date, horaires, lieu parmi les salles ou adresse libre, organisateur, description et tarif si explicites). OCR image local puis interprétation prudente, aucune donnée inventée, relecture obligatoire. Pas encore implémenté.
+
 ## À faire — ordre de reprise proposé
+
+- [ ] Développer l’analyse des affiches et le préremplissage des événements avant l’extension OCR des PDF longs.
 
 - [ ] Confirmer l'extraction OCR du PDF témoin et contrôler le texte obtenu.
 - [ ] Tester PDF textuel, mixte, scan dégradé, tableaux et document de plus de huit pages ; vérifier le comportement à la limite.
 - [ ] Vérifier publication, indexation plein texte et téléchargement de l'original intact.
+- [x] Ajouter les salles prédéfinies et l’adresse personnalisée aux événements.
 - [ ] Envisager le traitement progressif des longs PDF, avec progression, interruption et reprise.
 - [ ] Valider les imports réels d'images et de pièces jointes ainsi que les parcours collaboratifs (aperçu, modification, validation, publication).
 - [x] Vérifier la concordance des modules administration/Worker avec le pilote déployé (V3.4.1).
