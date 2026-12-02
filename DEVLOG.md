@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.9**.
+Version de référence du pilote : **V3.10**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -24,6 +24,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.7.1 | Rétention anticipée simulée pour originaux >3 Mo et gain ≥60 % ; déployé. |
 | V3.8 | Tableau de stockage du secrétariat, statistiques et retour à l'original sans suppression ; déployé. |
 | V3.9 | Sauvegarde ZIP autonome, manifeste et restauration SQLite locale ; déployé. |
+| V3.10 | Import serveur des illustrations recensées, galeries de 60 médias sur pages permanentes ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -140,12 +141,20 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Inventaire de 16 références d'images de l'ancien hébergeur (14 châteaux, 2 histoire de l'église), dont 10 visualisées via l'outil web. URLs exactes et noms originaux dans [pilot/inventaire-images-ancien-site.json](pilot/inventaire-images-ancien-site.json). Aucune image copiée : téléchargement binaire depuis le conteneur indisponible (DNS et téléchargement direct échoués). Les galeries de paysages, cartes postales, croix et grands-couverts n'ont pas pu être ouvertes directement ; leurs références de pages sont conservées pour une reprise ultérieure. Les deux photos déjà intégrées et créditées restent inchangées.
 - Reste : obtenir les fichiers sources, dédupliquer, conserver crédits et texte alternatif, importer et vérifier les galeries. Ne pas confondre images recensées et images effectivement migrées. Vérifier également le rendu des quatre notices, puis recette générale du pilote.
 
+## V3.10 — transfert assisté des illustrations anciennes (2 décembre 2026)
+
+- Les quatre anciennes galeries retestées restent inaccessibles via l'outil web ; le conteneur ne permettait pas le téléchargement binaire lors de E3. Nouvelle voie : import serveur depuis l'administration, réservé au secrétariat, dans les pages Église (2 références) et Châteaux (14). Les 16 adresses précises du fichier inventaire-images-ancien-site.json constituent une liste fermée dans le Worker et l'interface. L'API n'accepte ni URL arbitraire, ni redirection, ni page différente de celle enregistrée. Délai de 15 s, limite de 5 Mio, validation MIME et signature de fichier, déduplication SHA-256 par propriétaire via la médiathèque existante, quota global 256 Mio inchangé. Confirmation des droits, crédit provisoire à vérifier et texte alternatif à renseigner ; le fichier est joint au brouillon sans publication automatique. Aucun transfert de PDF.
+- Limite des pièces jointes : 60 sur les pages permanentes, six sur les autres types de contenus. Décision de conception pour les albums de 49 paysages et 40 cartes postales. Validation des références par requêtes D1 groupées (une requête médias, au plus une pour les copies PDF), contrôle propriétaire et métadonnées conservé. Plafond de 100 ko des requêtes JSON inchangé : descriptions excessivement longues peuvent réduire la capacité effective. Le tutoriel d'import ne dit plus que la compression reste à ajouter ; refonte complète du tutoriel et de la visite guidée toujours à faire.
+- 18 contrôles logiques simulés réussis (12 import et 6 pièces jointes) : références autorisées, refus URL arbitraire, mauvaise page, HTML, MIME incohérent, taille excessive et erreur hébergeur ; 60 images, refus 61, limite 6 maintenue, droits, crédits, doublons et copies PDF. Syntaxe JS vérifiée. Recette : node pilot/test-legacy-images.mjs.
+- Déploiement à 100 % vérifié : version Cloudflare 85493be0-eba3-4cec-ab91-15ba7df6e3b5. Empreintes admin et Worker identiques à GitHub, backup-runtime régénéré et Worker embarqué identique. D1/R2/secret conservés ; quatre autres modules inchangés. Aucun changement de contenu ni suppression. Aucun fichier image réellement importé lors de cette session : tester l'accès de Cloudflare à l'ancien CDN depuis le secrétariat, comparer et valider les fichiers ; compléter le catalogue d'autres albums une fois accessibles. Ne pas annoncer la migration photographique terminée. PDF manquants toujours en attente utilisateur.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Refonte du tutoriel et des aides contextuelles avant la recette finale : reprendre les parcours secrétariat, équipe communale et associations à partir de la version effectivement déployée. Montrer import d'affiche, OCR et ses limites, consigne IA à copier, préremplissage et lieux, PDF comme couverture, pause/reprise des PDF longs, indexation après relecture, compression et validation des copies, stockage et rétention (simulation tant que la purge n'est pas activée), export ZIP confidentiel et restauration locale. Remettre en service et actualiser la visite guidée de présentation du pilote (demande explicite de l'utilisateur) : visite publique, parcours distincts par rôle, chapitres sur les nouvelles fonctionnalités, démonstrations non destructives et vérification de chaque étape dans le navigateur. Adapter ou neutraliser l'ancien mécanisme de retour d'avis vers GitHub public pour éviter la transmission de données personnelles. Ne pas documenter comme actives les fonctions encore prévues.
 
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
-- [ ] Transférer les fichiers images de l'ancien site (accès binaire indisponible pendant E3), préserver crédits et confirmer droits de tiers avant ouverture.
+- [x] Développer une voie d'import serveur des 16 illustrations recensées et élargir les galeries permanentes (V3.10).
+- [ ] Tester le téléchargement réel depuis le secrétariat, importer les fichiers, conserver les crédits, compléter les albums et confirmer les droits de tiers avant ouverture.
 
 - [x] Première comparaison détaillée des annuaires : 50/67 fiches individuelles retrouvées, 8 corrections E2.
 - [ ] Confirmer les 17 fiches restantes, les coordonnées divergentes et les changements récents auprès des responsables ou de sources à jour.
