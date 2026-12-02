@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.5.1**.
+Version de référence du pilote : **V3.5.2**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -18,6 +18,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.4.2 | Menu des salles et adresse libre dans le formulaire événement ; déployé. |
 | V3.5 | OCR des affiches, préremplissage des événements et conversion d'une page PDF en couverture JPEG ; déployé. |
 | V3.5.1 | OCR affiches trois lectures, prétraitement, choix du meilleur texte et garde-fou contre le bruit ; déployé. |
+| V3.5.2 | Avertissement sur les affiches IA et consigne de rédaction prête à copier ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -60,9 +61,16 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - Priorité aux lignes contenant un intitulé événementiel. Classement heuristique des lectures par confiance, cohérence et bruit ; préremplissage automatique uniquement si titre et date concordent entre deux lectures, confiance et qualité suffisantes. Sinon correction manuelle. Pour les PDF ayant recours à l'OCR, reprise des champs sur demande ; le texte natif cohérent peut encore être repris automatiquement. Les saisies existantes ne sont pas écrasées.
 - 30 contrôles simulés réussis (23 précédents + 7 régressions), notamment transcription bruitée anonymisée, date invalide, lectures contradictoires. Syntaxe contrôlée ; nouvelle administration déployée à 100 %, empreinte identique à GitHub, cinq autres modules inchangés, D1/R2/secret conservés. Réessai réel de la même affiche nécessaire. Si insuffisant, évaluer une approche OCR spécialisée ou vision multimodale, avec validation préalable des coûts et de la confidentialité.
 
+## V3.5.2 — aide à la rédaction depuis une affiche IA (2 décembre 2026)
+
+- Retour utilisateur après V3.5.1 : reconnaissance améliorée sur la même affiche, titre et plusieurs coordonnées lisibles, mais texte toujours incomplet et date absente. Ne pas considérer la reconnaissance comme fiable sans relecture.
+- Ajout dans l'analyse image et PDF des événements et actualités d'un avertissement sur les limites OCR des affiches générées par IA ou très illustrées, et d'une consigne à copier dans son IA pour obtenir un texte structuré, sans invention. Le texte peut être collé dans le corps de la publication ou la zone de reconnaissance lorsqu'elle est disponible. Aucune transmission automatique à une IA externe ; rappel de confidentialité.
+- Cinq vérifications logiques du rendu et syntaxe JS réussies. Déploiement à 100 % vérifié, empreinte de l'administration identique à GitHub, autres modules inchangés, D1/R2/secret conservés. Le clic de copie et le rendu réel dans le navigateur restent à vérifier. Pas de changement du moteur OCR ni de GC Calcul.
+
 ## À faire — ordre de reprise proposé
 
-- [ ] Retester la même affiche après V3.5.1 et mesurer la qualité, pas seulement la confiance du moteur. 
+- [x] Retester la même affiche après V3.5.1 : amélioration signalée par l'utilisateur, mais insuffisante pour une reprise sans correction.
+- [x] Ajouter une aide pour obtenir directement le texte auprès de l'IA ayant créé l'affiche. 
 
 - [x] Développer l’analyse des affiches et le préremplissage des événements avant l’extension OCR des PDF longs.
 - [x] Proposer une page PDF comme image de publication sans altérer l'original.
