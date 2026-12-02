@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return coverNews(angleNews(patchNews(s)))
+ return cropPublic(coverNews(angleNews(patchNews(s))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -73,4 +73,15 @@ function coverNews(s){
  const css=`.entry.content-preview.news-card figure.news-visual{padding:0;min-height:145px}.entry.content-preview.news-card figure.news-visual>a{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0}.entry.content-preview.news-card figure.news-visual img{display:block;width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;object-position:50% 50%}.entry.content-preview.news-card figure.news-visual figcaption{position:absolute;z-index:1;bottom:0;left:0;right:0;margin:0;padding:5px 8px 5px 16px;background:rgba(20,45,70,.76);color:white;line-height:1.3;pointer-events:none}@media(max-width:680px){.entry.content-preview.news-card figure.news-visual{min-height:110px}}@media(max-width:380px){.entry.content-preview.news-card figure.news-visual{min-height:0;aspect-ratio:16/9}}`;
  const pos=s.lastIndexOf('</head>');if(pos<0)throw Error('Missing head');
  return s.slice(0,pos)+'<style id="srm-news-v26">'+css+'</style>'+s.slice(pos);
+}
+
+// V2.7 — cadrage par image, conservé dans les métadonnées.
+function cropPublic(s){
+ if(!s.includes('id="srm-news-v26"')||s.includes('id="srm-news-v27"'))throw Error('Unexpected public version');
+ const old='const image=`<img loading="lazy" decoding="async" src="${E(url)}" alt="${E(a.alt||\'\')}">`';
+ const next='const crop=v=>typeof v==="number"&&Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):50;const image=`<img loading="lazy" decoding="async" src="${E(url)}" alt="${E(a.alt||\'\')}"${cls==="news-visual"?` style="--crop-x:${crop(a.cropX)}%;--crop-y:${crop(a.cropY)}%"`:""}>`';
+ if(!s.includes(old))throw Error('Missing image marker');
+ s=s.replace(old,next);
+ const css='.entry.content-preview.news-card figure.news-visual img{object-position:var(--crop-x,50%) var(--crop-y,50%)}';
+ return s.replace('</head>','<style id="srm-news-v27">'+css+'</style></head>');
 }
