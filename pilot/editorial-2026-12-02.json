@@ -1,0 +1,146 @@
+{
+  "format": "srm-editorial-patch-v1",
+  "date": "2026-12-02",
+  "scope": "Pages uniquement ; aucun ajout ni téléchargement PDF.",
+  "patches": [
+    {
+      "id": "urbanisme",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Vos démarches d’urbanisme\n- Permis de construire\n- Déclarations préalables\n- Certificats d’urbanisme\n- Plan local d’urbanisme (PLU)\n\n## Dépôt en ligne\nLe guichet numérique de Roannais Agglomération permet le dépôt de demandes en ligne.\n\n> Se renseigner avant le démarrage des travaux.\n\n## Documents du PLU\nLa révision a été adoptée le 18 avril 2017 ; la modification n° 1 le 28 septembre 2021. Une mise à jour des annexes concerne le classement sonore routier. Retrouvez les règlements, orientations et plans de zonage dans les documents municipaux. Les documents 2017 sont conservés à titre historique ; vérifiez auprès du service urbanisme la version opposable à votre projet.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149084/urbanisme-plu-et-demarches"
+      },
+      "after": {
+        "body": "## Vos démarches d’urbanisme\n- Permis de construire\n- Déclarations préalables\n- Certificats d’urbanisme\n- Permis d’aménager et permis de démolir\n- Plan local d’urbanisme (PLU)\n\n## Dépôt en ligne\nUtilisez le bouton « Guichet en ligne » pour déposer votre dossier sur le GNAU de Roannais Agglomération. Le secrétariat de mairie (04 77 64 50 43) peut vous orienter sur les modalités de dépôt papier et les dossiers particuliers.\n\nAvant d’engager les travaux, renseignez-vous sur le zonage de votre parcelle et les prescriptions applicables. Un certificat d’urbanisme peut notamment vous aider à connaître les règles qui concernent votre terrain.\n\n> Se renseigner avant le démarrage des travaux.\n\n## Documents du PLU\nLa révision a été adoptée le 18 avril 2017 ; la modification n° 1 le 28 septembre 2021. Une mise à jour des annexes concerne le classement sonore routier. Retrouvez les règlements, orientations et plans de zonage dans les documents municipaux. Les documents 2017 sont conservés à titre historique ; vérifiez auprès du service urbanisme la version opposable à votre projet.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149084/urbanisme-plu-et-demarches"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2149084/urbanisme-plu-et-demarches",
+        "https://gnau.roannais-agglomeration.fr"
+      ]
+    },
+    {
+      "id": "eau",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Qui contacter ?\nLa Roannaise de l’Eau assure la distribution d’eau potable, le traitement des eaux usées et la gestion des eaux pluviales. Elle intervient aussi dans la protection des cours d’eau et la prévention des inondations.\n\n## Coordonnées\n- 63 rue Jean Jaurès, CS 30215, 42313 Roanne Cedex.\n- Téléphone : **04 77 68 54 31**.\n- Courriel : contact@roannaise-de-leau.fr.\n- Site : www.roannaise-de-leau.fr.\n\n> Vérifiez les horaires d’accueil auprès du syndicat avant votre déplacement.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2150605/eau-potable-et-assainissement-3"
+      },
+      "after": {
+        "body": "## Qui contacter ?\nLa Roannaise de l’Eau intervient sur l’eau potable, l’assainissement, les eaux pluviales et la protection des milieux aquatiques.\n\n## Agence clientèle de Roanne\n**98 rue Jean Jaurès, 42300 Roanne.**\n- Lundi : 10 h–12 h 30.\n- Mardi à jeudi : 10 h–12 h 30 et 13 h 30–17 h.\n- Vendredi : 10 h–12 h 30 et 13 h 30–16 h.\n\n## Urgence sur le réseau\n**04 77 68 54 31**, joignable 24 h/24 pour les urgences : interruption d’alimentation, fuite sur le réseau public, anomalie d’aspect ou d’odeur de l’eau, débordement sur la voie publique. Une fuite après compteur relève en principe de l’installation privée.\n\n## Autres démarches\nPour un abonnement, une facture, un changement de coordonnées ou une demande technique, utilisez les formulaires de la Roannaise de l’Eau accessibles via le lien de référence ci-dessous.\n\n## Adresse postale\n63 rue Jean Jaurès, CS 30215, 42313 Roanne Cedex.\n\n> Horaires et modalités de contact indiqués par le service d’eau ; vérifiez-les avant votre déplacement.",
+        "url": "https://roannaise-de-leau.fr/aide-et-contact/"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2150605/eau-potable-et-assainissement-3",
+        "https://roannaise-de-leau.fr/aide-et-contact/",
+        "https://roannaise-de-leau.fr/mes-demarches/",
+        "https://roannaise-de-leau.fr/quand-contacter-le-service-durgences-de-roannaise-de-leau/"
+      ]
+    },
+    {
+      "id": "enfance",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## École primaire publique\n**Adresse :** 174 rue de Trébande.\n**Téléphone :** 04 77 64 52 24.\n\n## Horaires de classe\n- Matin : 8 h 30–11 h 45\n- Après-midi : 13 h 45–16 h 30\n\nAccueil dix minutes avant les cours.\n\n## Effectifs et équipe 2026–2027\n**124 élèves**, répartis en six classes.\n- PS–MS : 20 élèves, Sandrine Durantet.\n- MS–GS : 20 élèves, Maryline Neslias.\n- GS–CP : 19 élèves, Sandra Entat.\n- CE1–CE2 : 22 élèves, Marie Gayet.\n- CE2–CM1 : 21 élèves, Sophie Arlaud.\n- CM1–CM2 : 22 élèves, Pascale Hermer (direction) et Adeline Meunier.\nPersonnel municipal : deux ATSEM, un agent de service et un cuisinier.\n\n## Inscriptions pour septembre 2027\nÉcrire à **ce.0421560t@ac-lyon.fr** avec les nom, prénom et date de naissance de l’enfant, les coordonnées des responsables légaux et leur adresse.\n\n## Restauration scolaire\nDeux services entre 11 h 45 et 13 h 30. Repas préparés par le cuisinier sur place. Tarif enfant : 4,50 € (6,50 € en cas de retard). Voir les tarifs communaux pour les autres situations.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149149/vie-scolaire-54"
+      },
+      "after": {
+        "body": "## École primaire publique\n**Adresse :** 174 rue de Trébande.\n**Téléphone :** 04 77 64 52 24.\n\n## Horaires de classe\n- Matin : 8 h 30–11 h 45\n- Après-midi : 13 h 45–16 h 30\n\nAccueil à partir de 8 h 20 et 13 h 35.\n\n## Effectifs et équipe 2026–2027\n**124 élèves**, répartis en six classes.\n- PS–MS : 20 élèves, Sandrine Durantet.\n- MS–GS : 20 élèves, Maryline Neslias.\n- GS–CP : 19 élèves, Sandra Entat.\n- CE1–CE2 : 22 élèves, Marie Gayet.\n- CE2–CM1 : 21 élèves, Sophie Arlaud.\n- CM1–CM2 : 22 élèves, Pascale Hermer (direction) et Adeline Meunier.\nPersonnel municipal : deux ATSEM, un agent de service et un cuisinier.\nLa directrice bénéficie d’un jour de décharge chaque jeudi et un lundi sur trois. Pour les inscriptions, privilégiez le courriel ou contactez l’école pendant ces créneaux.\n\n## Inscriptions pour septembre 2027\nÉcrire à **ce.0421560t@ac-lyon.fr** avec les nom, prénom et date de naissance de l’enfant, les coordonnées des responsables légaux et leur adresse.\n\n## Restauration scolaire\nDeux services entre 11 h 45 et 13 h 30. Repas préparés par le cuisinier sur place. Tarif enfant : 4,50 € (6,50 € en cas de retard). Voir les tarifs communaux pour les autres situations.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149149/vie-scolaire-54"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2149149/vie-scolaire-54"
+      ]
+    },
+    {
+      "id": "periscolaire",
+      "expectedRevision": 1,
+      "before": {
+        "body": "L’Île des enfants accueille les enfants de **3 à 11 ans**.\n\n## Horaires d’accueil\n- Périscolaire du matin : 7 h 30–8 h 30 à l’école.\n- Périscolaire du soir : 16 h 30–18 h 30 au centre.\n- Mercredis et vacances : 7 h 30–18 h 30.\n\n## Contact\n**Adresse :** 60 place de l’Église.\n**Téléphone :** 04 77 62 10 67.\n**Courriel :** liledesenfantsclsh@gmail.com.\n\n## Fonctionnement\nL’association L’Île des enfants (loi 1901) gère le centre de loisirs. L’accueil avant et après l’école est organisé avec la commune ; les mercredis et vacances avec Roannais Agglomération, pour les 3–11 ans de la commune et des environs.\n## Quel accueil pour mon enfant ?\n| Situation | Accueil |\n| --- | --- |\n| Avant la classe | À l’école |\n| Après la classe | Au centre de loisirs |\n| Mercredi ou vacances scolaires | Accueil extrascolaire au centre |\n| Enfant non scolarisé ou de moins de 3 ans | Se renseigner auprès de la mairie |\n\n## Inscription et réservation\nContactez l’association pour connaître les places disponibles, les conditions d’inscription, les tarifs et les modalités de réservation. Les tarifs communaux du périscolaire sont consultables dans la rubrique Tarifs. Les programmes de vacances et les dossiers d’inscription doivent être fournis par l’association avant intégration.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149188/accueil-des-enfants-et-adolescents"
+      },
+      "after": {
+        "body": "L’Île des enfants accueille les enfants de **3 à 11 ans**.\n\n## Horaires d’accueil\n- Périscolaire du matin : 7 h 30–8 h 30 à l’école.\n- Périscolaire du soir : 16 h 30–18 h 30 au centre.\n- Mercredis et vacances : 7 h 30–18 h 30.\n\n## Contact\n**Adresse :** 60 place de l’Église.\n**Téléphone :** 04 77 62 10 67.\n**Courriel :** liledesenfantsclsh@gmail.com.\n\n## Fonctionnement\nL’association L’Île des enfants (loi 1901) gère le centre de loisirs. L’accueil avant et après l’école est organisé avec la commune ; les mercredis et vacances avec Roannais Agglomération, pour les 3–11 ans de la commune et des environs.\n## Quel accueil pour mon enfant ?\n| Situation | Accueil |\n| --- | --- |\n| Avant la classe | À l’école |\n| Après la classe | Au centre de loisirs |\n| Mercredi ou vacances scolaires | Accueil extrascolaire au centre |\n| Enfant non scolarisé ou de moins de 3 ans | Se renseigner auprès de la mairie sur les modes de garde, notamment les assistantes maternelles |\n\n## Inscription et réservation\nContactez l’association pour connaître les places disponibles, les conditions d’inscription, les tarifs et les modalités de réservation. Les tarifs communaux du périscolaire sont consultables dans la rubrique Tarifs. Les programmes de vacances et les dossiers d’inscription doivent être fournis par l’association avant intégration.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149188/accueil-des-enfants-et-adolescents"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2149188/accueil-des-enfants-et-adolescents"
+      ]
+    },
+    {
+      "id": "mediatheque",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Horaires et contact\n12 place de l’Église. Tél. **04 77 64 50 91** ; mediathequesrm@orange.fr.\n- Mardi à samedi : 8 h 30–11 h 45.\n- Mardi : également 16 h 30–18 h.\n\n## Emprunter gratuitement\nLivres, CD, DVD, ouvrages adaptés aux personnes malvoyantes ou dyslexiques. Carte commune au réseau intercommunal, réservations en ligne et circulation hebdomadaire des documents entre établissements.\n\n## Vie de la médiathèque\nChristine, Nathalie et les bénévoles accueillent notamment les élèves et les enfants du centre de loisirs. En 2025 : 153 inscrits et 3 839 emprunts.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149266/mediatheque-70"
+      },
+      "after": {
+        "body": "## Horaires et contact\n12 place de l’Église. Tél. **04 77 64 50 91** ; mediathequesrm@orange.fr.\n- Mardi à samedi : 8 h 30–11 h 45.\n- Mardi : également 16 h 30–18 h.\n\n## Emprunter gratuitement\nLivres, CD, DVD, ouvrages adaptés aux personnes malvoyantes ou dyslexiques. Carte commune au réseau intercommunal, réservations en ligne et circulation hebdomadaire des documents entre établissements.\n\nVous pouvez rapporter des documents empruntés dans les établissements partenaires du réseau, notamment à Roanne, Mably, Le Coteau, Ambierle, Lentigny et Renaison. Renseignez-vous à la médiathèque pour connaître les modalités d’inscription et de réservation.\n\n## Vie de la médiathèque\nChristine, Nathalie et les bénévoles accueillent notamment les élèves et les enfants du centre de loisirs. En 2025 : 153 inscrits et 3 839 emprunts.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149266/mediatheque-70"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2149266/mediatheque-70"
+      ]
+    },
+    {
+      "id": "ormes",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Un patrimoine naturel rare\nLe site municipal signale six ormes champêtres à l’intersection de la RN7 et du chemin Guyodin. Ces arbres étaient autrefois appréciés dans les haies, notamment pour le fourrage.\n\n## La graphiose\nÀ partir des années 1970, cette maladie fongique propagée par les scolytes a décimé les populations d’ormes. Les arbres survivants sont précieux pour la biodiversité : insectes, chenilles et leurs prédateurs y trouvent refuge.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149591/les-ormes"
+      },
+      "after": {
+        "body": "## Un patrimoine naturel rare\nLe site municipal signale six ormes champêtres à l’intersection de la RN7 et du chemin Guyodin. Ces arbres étaient autrefois appréciés dans les haies, notamment pour le fourrage.\n\n## La graphiose\nÀ partir des années 1970, cette maladie fongique propagée par les scolytes a décimé les populations d’ormes. Les arbres survivants sont précieux pour la biodiversité : insectes, chenilles et leurs prédateurs y trouvent refuge.\n\n## Un refuge pour la biodiversité\nLes ormes accueillent de nombreux insectes et larves, qui servent à leur tour de nourriture à d’autres espèces. Les haies comportant ces arbres participent ainsi à la diversité du paysage rural.\n\n> Le nombre d’arbres indiqué correspond au recensement présenté sur le site communal ; il ne constitue pas un inventaire récent sur le terrain.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149591/les-ormes"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2149591/les-ormes"
+      ]
+    },
+    {
+      "id": "ponts",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Traverser les cours d’eau\nLes anciennes passerelles de planches, souvent détruites par les crues, ont laissé des traces dans les noms de lieux : Planche du Soir, Palteau et Méselier.\n\n## Les ouvrages recensés\nMalgarnie, trois ponts sous la RN7, chemin du Moulin, Places, Chamarande, Mareuil, Raillière et Chevenottes. La galerie du P’tit Curieux date de 2017.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2340938/ponts"
+      },
+      "after": {
+        "body": "## Traverser les cours d’eau\nLes ouvrages anciens étaient parfois de simples passerelles de bois, vulnérables aux crues. Leur souvenir subsiste dans des noms locaux comme la Planche du Soir, Palteau et Méselier.\n\n## Les ouvrages recensés\nLa série photographique réalisée en 2017 pour le P’tit Curieux présente notamment :\n- Le pont de la Malgarnie et trois ponts sous la RN7.\n- Les ponts près du chemin du Moulin et des Places.\n- Les ponts de Chamarande et de Mareuil.\n- Les ponts de la Raillière et des Chevenottes.\n\n## Les sources de cette mémoire\nLes notices communales s’appuient sur les archives, le dictionnaire géographique du canton de Saint-Haon-le-Châtel publié par Frédéric Noëlas en 1867, ainsi que sur les souvenirs des habitants. Les dates de construction et les localisations de certains ouvrages restent incertaines. Les photographies d’origine sont consultables sur le site communal.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2340938/ponts"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2340938/ponts"
+      ]
+    },
+    {
+      "id": "loup",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Une mémoire locale\nD’après le témoignage recueilli en 2001 auprès de la famille Debougy, un loup aurait été tué près du château de La Brosse entre 1900 et 1910, après une attaque de moutons. Une ancienne mare, agrandie en étang, a conservé le nom de Creux du Loup.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2340912/dernier-loup-a-st-romain"
+      },
+      "after": {
+        "body": "## Une mémoire locale\nD’après le témoignage recueilli en 2001 auprès de la famille Debougy, un loup aurait été tué près du château de La Brosse entre 1900 et 1910, après une attaque de moutons. Une ancienne mare, agrandie en étang, a conservé le nom de Creux du Loup.\n\n## L’origine du nom « Creux du Loup »\nDans ce récit familial transmis au P’tit Curieux, le point d’eau où s’abreuvait le bétail fut ensuite agrandi avec des bœufs. L’entretien a été réalisé le 15 décembre 2001. Cette anecdote relève de la mémoire orale locale, et non d’un événement daté par une archive administrative.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2340912/dernier-loup-a-st-romain"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2340912/dernier-loup-a-st-romain"
+      ]
+    },
+    {
+      "id": "confidentialite",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Démonstration et données locales\nLe prototype est hébergé par Cloudflare et protégé par un mot de passe commun. Les essais de modification des contenus utilisent le stockage du navigateur ; les comptes collaboratifs sont simulés. Ne saisissez aucune information confidentielle.\n\n## Avis de fin de visite\nSi vous donnez explicitement votre accord, vos notes et votre commentaire sont transmis à un fichier TXT du dépôt GitHub public du projet. Aucun nom ni adresse IP n'est ajouté au fichier. N'incluez aucune donnée personnelle dans le commentaire. Vous pouvez terminer la visite sans répondre.\n\n## Site définitif\nUne politique de confidentialité et les modalités d'exercice des droits devront être définies et validées par la commune avant mise en production.",
+        "url": ""
+      },
+      "after": {
+        "body": "## Un pilote privé, non officiel\nCe site est un environnement de démonstration indépendant. Il ne remplace pas le site officiel de la mairie. L’accès général est protégé par mot de passe ; les personnes autorisées à contribuer disposent de comptes individuels soumis à validation.\n\n## Données de fonctionnement\nLe pilote conserve les informations de compte, les contributions, les documents importés et l’historique des modifications dans une base de données et une médiathèque hébergées sur Cloudflare. Une session de connexion est utilisée pour l’administration. Les brouillons de secours peuvent être conservés dans le navigateur.\nLe traitement OCR des fichiers se fait dans le navigateur. Les originaux et les copies optimisées sont stockés sur l’infrastructure du pilote. Aucun envoi automatique des affiches à un service d’IA générative n’est prévu.\n\n## Précautions pendant les essais\nUtilisez des données fictives ou des informations déjà destinées à la publication. N’importez pas de documents confidentiels ni de données personnelles non nécessaires. Les sauvegardes complètes doivent être conservées dans un espace privé et sécurisé.\n\n## Avant une ouverture officielle\nLe responsable du traitement, les finalités, les durées de conservation, les sous-traitants, les modalités d’exercice des droits et les coordonnées de contact devront être définis et validés par la commune. Cette notice décrit le pilote ; elle ne constitue pas la politique de confidentialité définitive du futur site municipal.",
+        "url": ""
+      },
+      "sources": [
+        "Code du pilote : pilot/worker.mjs, pilot/gestion.html, pilot/build-public.mjs, DEVLOG.md"
+      ]
+    }
+  ]
+}
