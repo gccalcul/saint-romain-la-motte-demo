@@ -43,3 +43,17 @@ CREATE TABLE IF NOT EXISTS audit (
  id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- Publication atomique : une proposition obsolète est refusée sans écraser un changement concurrent.
+CREATE TRIGGER IF NOT EXISTS publish_proposal BEFORE UPDATE OF status ON proposals
+WHEN NEW.status='published' AND OLD.status='pending' BEGIN
+ SELECT CASE WHEN NEW.reviewer_id IS NULL OR NOT EXISTS(
+ SELECT 1 FROM accounts WHERE id=NEW.reviewer_id AND role='admin' AND status='active'
+ ) THEN RAISE(ABORT,'reviewer_not_authorized') END;
+ SELECT CASE WHEN COALESCE((SELECT revision FROM documents WHERE kind=NEW.kind AND item_id=NEW.item_id),0)<>NEW.base_revision
+ THEN RAISE(ABORT,'revision_conflict') END;
+ INSERT INTO documents(kind,item_id,revision,payload,modified_at,actor)
+ VALUES(NEW.kind,NEW.item_id,NEW.base_revision+1,NEW.payload,NEW.modified_at,NEW.reviewer_id)
+ ON CONFLICT(kind,item_id) DO UPDATE SET revision=excluded.revision,payload=excluded.payload,
+ modified_at=excluded.modified_at,actor=excluded.actor;
+END;
