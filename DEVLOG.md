@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.7.1**.
+Version de référence du pilote : **V3.8**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -22,6 +22,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.6 | OCR PDF par lots, barre de progression, pause et reprise, sauvegarde des pages terminées ; déployé. |
 | V3.7 | Compression locale des scans simples, copie de consultation validée, simulation de rétention ; déployé. |
 | V3.7.1 | Rétention anticipée simulée pour originaux >3 Mo et gain ≥60 % ; déployé. |
+| V3.8 | Tableau de stockage du secrétariat, statistiques et retour à l'original sans suppression ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -102,11 +103,19 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Règle intégrée au panneau de compression et à l'endpoint de simulation réservé au secrétariat /api/media-retention. Seules les copies approuvées avec gain utile entrent dans la simulation ; le résultat indique le motif et le gain. Aucune purge activée, aucune suppression effectuée. L'original officiel doit rester dans les archives municipales lorsque requis.
 - 7 cas de seuil vérifiés côté serveur et 7 côté interface ; syntaxe contrôlée et tests ajoutés au script de compression. Déploiement 100 % vérifié, empreintes administration et Worker conformes au dépôt, autres modules et bindings inchangés. Recette authentifiée de bout en bout et contrôle de la compression réelle encore nécessaires.
 
+## V3.8 — tableau de suivi du stockage documentaire (2 décembre 2026)
+
+- Nouvel onglet « Stockage documentaire », réservé au secrétariat. Compteurs des PDF, copies, poids enregistrés en base, copies à contrôler, originaux éligibles et économies potentielles. Filtres toutes les copies / en attente / validées / éligibles / dépôts en cours ; dates d'import, échéances calendaires à deux ans, motifs d'éligibilité, accès aux deux versions.
+- Validation depuis le tableau. Nouveau retour non destructif à l'original : réservé au secrétariat, contrôle de présence et taille de l'original, remise de la copie en attente, journalisation ; aucun fichier supprimé. La copie peut être revalidée après contrôle. Le remplacement et le rejet définitif de copies restent à développer. La purge réelle reste désactivée ; vérification archivistique obligatoire.
+- 14 tests logiques réussis (8 serveur, 6 rendu interface), script pilot/test-retention-dashboard.mjs. Syntaxe JS contrôlée. Déploiement 100 % vérifié, empreintes administration/Worker conformes à GitHub, quatre autres modules inchangés, D1/R2/secret conservés. Requêtes de comptage D1 réelles réussies : 2 PDF importés, 327 502 octets d'originaux, aucune copie. Les poids excluent les images et ressources techniques. Pas de test authentifié de navigation ni de validation/retour réel d'une copie à ce stade. Aucune suppression et aucune modification de GC Calcul.
+
 ## À faire — ordre de reprise proposé
 
 - [x] Développer la compression des scans simples, distinction original/copie, URL stables et simulation de rétention (V3.7).
 - [ ] Recette réelle : mesurer le gain du PDF témoin, vérifier lisibilité, validation par le secrétariat, URL publique et accès à l'original.
-- [ ] Étendre l'optimisation sans perte aux PDF textuels/mixtes si utile ; prévoir rejet/remplacement de copie et interface de rétention.
+- [x] Ajouter le tableau de suivi de rétention et le retour non destructif à l'original (V3.8).
+- [ ] Étendre l'optimisation sans perte aux PDF textuels/mixtes si utile ; prévoir rejet/remplacement des copies.
+- [ ] Recette authentifiée de la validation, du retour à l'original et du tableau de stockage.
 - [ ] Activer la purge à deux ans ou anticipée (>3 Mo et gain ≥60 %) uniquement après contrôle archivistique et validation du processus.
 
 - [x] Retester la même affiche après V3.5.1 : amélioration signalée par l'utilisateur, mais insuffisante pour une reprise sans correction.
