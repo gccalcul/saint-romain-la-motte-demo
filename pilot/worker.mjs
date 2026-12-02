@@ -66,7 +66,7 @@ async function route(req,env,assets){
  }
  if(p.startsWith('/media/')&&['GET','HEAD'].includes(method))return serveMedia(req,env,p.slice(7));
  if(p==='/api/public'&&method==='GET')return json(await publicData(db));
- if(p==='/api/status'&&method==='GET'){const a=await session(req,db),n=await first(db,"SELECT count(*) AS n FROM accounts WHERE role='admin'");return json({initialized:n.n>0,user:a,associationOptions:await associations(db)})}
+ if(p==='/api/status'&&method==='GET'){const a=await session(req,db),n=await first(db,"SELECT count(*) AS n FROM accounts WHERE role='admin'");const categories=await rows(db,"SELECT DISTINCT kind,json_extract(payload,'$.kind') AS label FROM documents WHERE kind IN ('news','events','docs','assos') AND json_extract(payload,'$.published')=1 AND json_extract(payload,'$.kind') IS NOT NULL ORDER BY label");return json({initialized:n.n>0,user:a,associationOptions:await associations(db),categoryOptions:categories})}
  if(method==='POST'&&['/api/bootstrap','/api/register','/api/login'].includes(p)){
   const b=await body(req),name=username(b.username);
   if(p==='/api/login'){
