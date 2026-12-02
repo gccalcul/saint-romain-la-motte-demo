@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.4.2**.
+Version de référence du pilote : **V3.5**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -16,6 +16,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.4 | Import PDF avec extraction directe par PDF.js et OCR Tesseract en français pour les pages scannées ; prise en charge annoncée des PDF mixtes. |
 | V3.4.1 | Correction des dates dans les noms PDF avec underscores, 13 tests logiques réussis, correctif déployé. |
 | V3.4.2 | Menu des salles et adresse libre dans le formulaire événement ; déployé. |
+| V3.5 | OCR des affiches, préremplissage des événements et conversion d'une page PDF en couverture JPEG ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -41,11 +42,21 @@ Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un n
 - Menu des lieux : salle municipale, salle E.R.A. (gymnase), salle paroissiale, autre lieu/adresse personnalisée. Adresse préremplie et modifiable ; valeur existante conservée à la réouverture ; champ facultatif. Seul `place` est enregistré, sans changement du schéma.
 - Sources : [salle municipale](https://www.roannais-tourisme.com/equipement/salle-municipale-salle-a-louer/), [salle E.R.A.](https://www.loiretourisme.com/offres/salle-e-r-a-gymnase-salle-a-louer-saint-romain-la-motte-fr-3634097/), [présentation de la commune](https://www.roannais-tourisme.com/commerces-et-services/mairie-de-saint-romain-la-motte/). Rue de la salle paroissiale à confirmer, aucun numéro inventé. Liste initiale codée dans l’interface ; gestion des lieux par le secrétariat à envisager.
 - Syntaxe JS et sept cas de logique simulés vérifiés. Déploiement à 100 %, empreinte du module administration identique à GitHub, autres modules inchangés, D1/R2/secret conservés. Test interactif authentifié encore à faire.
-- Nouvelle priorité fonctionnelle : permettre à une association d’importer son affiche PNG/JPEG/WebP/PDF et proposer automatiquement les champs d’un événement (titre, date, horaires, lieu parmi les salles ou adresse libre, organisateur, description et tarif si explicites). OCR image local puis interprétation prudente, aucune donnée inventée, relecture obligatoire. Pas encore implémenté.
+- Nouvelle priorité fonctionnelle : permettre à une association d’importer son affiche PNG/JPEG/WebP/PDF et proposer automatiquement les champs d’un événement (titre, date, horaires, lieu parmi les salles ou adresse libre, organisateur, description et tarif si explicites). OCR image local puis interprétation prudente, aucune donnée inventée, relecture obligatoire. Implémenté en V3.5 (voir ci-dessous).
+
+## V3.5 — affiches associatives et couvertures PDF (2 décembre 2026)
+
+- Formulaire événement : import en premier. Analyse automatique des PNG/JPEG/WebP par Tesseract français local (segmentation texte dispersé, dimension de travail maximale 2400 px, 120 s) et des PDF par le moteur existant. Préremplissage des champs vides si confiance OCR >=75 ou extraction PDF prête ; commande manuelle après correction du texte pour les résultats partiels. Actualités : analyse et reprise sur demande.
+- Suggestions heuristiques : titre, texte, catégorie événementielle, date française avec année explicite, horaires, lieu parmi les salles connues ou adresse explicitement indiquée, téléphone et courriel uniques. Organisateur, tarif et autres informations restent dans le texte reconnu ; pas de champs dédiés ni de reformulation générative. Dates multiples, invalides ou sans année laissées vides ; horaires ambigus non repris ; salles extérieures explicites conservées en texte libre. Les champs saisis ne sont pas écrasés. Relecture humaine indispensable. Texte OCR image conservé dans le brouillon local, pas dans les métadonnées serveur ; champs repris enregistrés normalement. Pas d'indexation séparée du texte OCR image, mais le corps repris est recherchable selon le fonctionnement existant.
+- PDF : choix de la page, bouton Créer l'image de couverture, confirmation des droits, rendu PDF.js local puis JPEG (1800 px max, qualité 0,9), upload comme fichier distinct et insertion en tête des pièces jointes. PDF et images précédentes conservés. Le texte alternatif proposé est modifiable ; crédit à compléter. Couverture disponible pour événements, actualités, documents et fiches associatives ; mode image entière choisi lorsque le rendu public le permet. Six pièces jointes et 5 Mio par fichier restent applicables. Aucun changement de schéma ni service payant supplémentaire.
+- 23 contrôles logiques simulés réussis, dont dates, horaires, lieux, conservation des saisies, conversion de la page 2, original intact et couverture prioritaire. Script `node pilot/test-poster-analysis.mjs`. Syntaxe de l'interface contrôlée. Déploiement 100 % vérifié : empreinte de l'administration identique à GitHub, cinq autres modules inchangés, D1/R2/secret présents. Aucune donnée existante ni GC Calcul modifiés.
+- Limites : qualité OCR réelle, rendu JPEG, comportement du navigateur et parcours de validation à tester avec des fichiers réels et une session authentifiée. L'analyse PDF longue (8 tentatives OCR, délai 180 s) n'a pas été modifiée. Les heuristiques ne constituent pas une IA générative et peuvent se tromper sur les affiches complexes.
 
 ## À faire — ordre de reprise proposé
 
-- [ ] Développer l’analyse des affiches et le préremplissage des événements avant l’extension OCR des PDF longs.
+- [x] Développer l’analyse des affiches et le préremplissage des événements avant l’extension OCR des PDF longs.
+- [x] Proposer une page PDF comme image de publication sans altérer l'original.
+- [ ] Tester réellement une affiche associative générée par IA (PNG puis PDF), corriger les champs et vérifier le rendu public de sa couverture.
 
 - [ ] Confirmer l'extraction OCR du PDF témoin et contrôler le texte obtenu.
 - [ ] Tester PDF textuel, mixte, scan dégradé, tableaux et document de plus de huit pages ; vérifier le comportement à la limite.
