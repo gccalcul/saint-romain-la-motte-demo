@@ -1,0 +1,70 @@
+{
+  "format": "srm-directory-patch-v1",
+  "date": "2026-12-02",
+  "patches": [
+    {
+      "id": "a5",
+      "expectedRevision": 1,
+      "fields": {
+        "title": "Association pour la création et la gestion de la MARPA"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/as/2520936/annuaire-des-associations-193"
+    },
+    {
+      "id": "a6",
+      "expectedRevision": 1,
+      "fields": {
+        "url": "https://st-romain-la-motte.fr/fr/as/2520936/384165/assr-basket"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/as/2520936/384165/assr-basket"
+    },
+    {
+      "id": "a8",
+      "expectedRevision": 1,
+      "fields": {
+        "body": "L’Île des enfants organise l’accueil périscolaire, les mercredis et les vacances scolaires pour les enfants de 3 à 11 ans. Pour les inscriptions, les horaires et les réservations, consultez la rubrique Enfance et jeunesse ou contactez le centre de loisirs."
+      },
+      "source": "https://st-romain-la-motte.fr/fr/rb/2149188/accueil-des-enfants-et-adolescents"
+    },
+    {
+      "id": "a10",
+      "expectedRevision": 1,
+      "fields": {
+        "url": "https://st-romain-la-motte.fr/fr/as/2520936/375715/comite-des-fetes-171"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/as/2520936/375715/comite-des-fetes-171"
+    },
+    {
+      "id": "pro7",
+      "expectedRevision": 1,
+      "fields": {
+        "url": "https://st-romain-la-motte.fr/fr/bu/2520975/500632/epicerie-vival-4"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/bu/2520975/500632/epicerie-vival-4"
+    },
+    {
+      "id": "pro14",
+      "expectedRevision": 1,
+      "fields": {
+        "url": "https://st-romain-la-motte.fr/fr/bu/2520975/500762/la-baguette-authentique"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/bu/2520975/500762/la-baguette-authentique"
+    },
+    {
+      "id": "pro30",
+      "expectedRevision": 1,
+      "fields": {
+        "url": "https://st-romain-la-motte.fr/fr/bu/2520975/501438/petrol-and-co"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/bu/2520975/501438/petrol-and-co"
+    },
+    {
+      "id": "pro32",
+      "expectedRevision": 1,
+      "fields": {
+        "url": "https://st-romain-la-motte.fr/fr/bu/2520975/500853/pizza-delice"
+      },
+      "source": "https://st-romain-la-motte.fr/fr/bu/2520975/500853/pizza-delice"
+    }
+  ]
+}
