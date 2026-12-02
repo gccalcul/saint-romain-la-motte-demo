@@ -1,0 +1,68 @@
+{
+  "format": "srm-editorial-patch-v1",
+  "date": "2026-12-02",
+  "patches": [
+    {
+      "id": "eglise",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Le mobilier et les œuvres\nL’église conserve notamment le Christ au roseau, une peinture du XVIIIe siècle protégée au titre des monuments historiques depuis le 25 avril 1961. Le tabernacle remonte à 1901 et les tambours de portes à 1931. Le tableau des fonts baptismaux en pin pourrait provenir de La Chaise-Dieu.\n\n## Les vitraux\nLes vitraux du chœur et les rosaces ont été réalisés en 1922 par l’atelier Borie du Puy-en-Velay. Les vitraux latéraux rappellent leurs donateurs, dont les vignerons pour saint Vincent et les laboureurs pour saint Isidore.\n\n## À découvrir\nLa page patrimoniale d’origine rassemble des galeries de l’autel, des statues et des vitraux.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149799/eglise-41"
+      },
+      "after": {
+        "body": "## Construction de l’église actuelle\nLa première pierre est bénie le 30 août 1842. Les travaux, dirigés par l’architecte Paul Bonnard, aboutissent en 1844, à l’exception de la partie supérieure du clocher. Le curé Nicolas Granjon contribue personnellement au financement, avec la commune et les habitants. Le presbytère est construit en 1850.\n\n## Un clocher singulier\nLa partie haute du clocher et le fronton sont l’œuvre de l’architecte Paszkowicz. Quatre petites flèches ornaient autrefois le promenoir ; elles ont été retirées après la chute de l’une d’elles avant la Première Guerre mondiale.\n\n## Le mobilier et les œuvres\nUn bénitier de pierre et un Christ de bois du XVIIIe siècle proviennent de l’ancienne chapelle. L’aménagement du XIXe siècle associe le marbre des autels et des fonts baptismaux au noyer des stalles et des confessionnaux.\nL’église conserve notamment le Christ au roseau, une peinture du XVIIIe siècle protégée au titre des monuments historiques depuis le 25 avril 1961. Le tabernacle remonte à 1901 et les tambours de portes à 1931. Le tableau des fonts baptismaux en pin pourrait provenir de La Chaise-Dieu.\n\n## Les vitraux\nLes vitraux du chœur et les rosaces ont été réalisés en 1922 par l’atelier Borie du Puy-en-Velay. Les vitraux latéraux rappellent leurs donateurs, dont les vignerons pour saint Vincent et les laboureurs pour saint Isidore.\n\n## À découvrir\nLa page patrimoniale d’origine rassemble des galeries de l’autel, des statues et des vitraux.\n\nSource complémentaire : notice historique communale consacrée à la construction de l’église (rubrique Un peu d’histoire).",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149799/eglise-41"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2187408/un-peu-dhistoire-76",
+        "https://st-romain-la-motte.fr/fr/rb/2149799/eglise-41"
+      ]
+    },
+    {
+      "id": "chateaux",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Château de la Motte\nAncien domaine lié à Boisy, il a appartenu à Jacques Cœur puis aux Gouffier. Une forteresse est attestée vers 1250. Jacques Bernay du Coudray réédifie le château en 1670 en utilisant les vestiges anciens, dont les fossés et deux salles basses. Les tours d’angle prévues n’ont jamais été réalisées.\n\n## La motte et la maison forte de La Forest\nÀ environ 500 mètres l’une de l’autre, ces deux fortifications de terre illustrent l’organisation féodale. La maison forte présente une plateforme carrée d’environ 40 mètres de côté, haute de deux mètres, entourée d’un fossé. Henry Dupont a retrouvé le site en 1947 ; il est mentionné dans les archives dès 1301.\n\n## Mareuil\nLa propriété est citée en 1302. Elle passe notamment aux Gros dits Buret au XVe siècle, puis à la famille Delorme au XIXe siècle.\n\n## Château de Vaux\nConstruit durant la première moitié du XVIe siècle, il est fortifié vers 1590. Son abandon ultérieur entraîne sa dégradation.\n\n## Senouche et autres demeures\nLe manoir de Senouche conserve des éléments anciens du XVe siècle. La commune documente également Chamarande, La Brosse, La Raillère, Le Temple et Haute-Maison, dont la chapelle pourrait dater des années 1860.\n\n## Trébande, la mairie actuelle\nCette demeure, également appelée Petit Mareuil, abrite aujourd’hui la mairie. Son nom pourrait dériver d’un terme lié aux revenus ecclésiastiques.\n\n> Ces notices résument les recherches historiques communales. Les propriétés citées ne sont pas nécessairement ouvertes au public ; aucune visite ni autorisation d’accès n’est présumée.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2339768/chateaux"
+      },
+      "after": {
+        "body": "## Château de la Motte\nAncien domaine lié à Boisy, il a appartenu à Jacques Cœur puis aux Gouffier. Une forteresse est attestée vers 1250. Jacques Bernay du Coudray réédifie le château en 1670 en utilisant les vestiges anciens, dont les fossés et deux salles basses. Les tours d’angle prévues n’ont jamais été réalisées.\n\n## La motte et la maison forte de La Forest\nLe tertre de la Motte mesure près de 80 mètres de diamètre. La motte castrale associait généralement une tour et un espace d’habitation surélevé à une basse-cour. À La Forest, les fossés entourent une plateforme peu élevée ; une basse-cour attenante est une hypothèse des recherches archéologiques, et non une certitude.\nÀ environ 500 mètres l’une de l’autre, ces deux fortifications de terre illustrent l’organisation féodale. La maison forte présente une plateforme carrée d’environ 40 mètres de côté, haute de deux mètres, entourée d’un fossé. Henry Dupont a retrouvé le site en 1947 ; il est mentionné dans les archives dès 1301.\n\n## Mareuil\nLa propriété est citée en 1302. Elle passe notamment aux Gros dits Buret au XVe siècle, puis à la famille Delorme au XIXe siècle.\n\n## Château de Vaux\nConstruit durant la première moitié du XVIe siècle, il est fortifié vers 1590. Son abandon ultérieur entraîne sa dégradation.\n\n## Senouche et autres demeures\nLe manoir de Senouche conserve des éléments anciens du XVe siècle. La commune documente également Chamarande, La Brosse, La Raillère, Le Temple et Haute-Maison, dont la chapelle pourrait dater des années 1860.\n\n## La chapelle de Haute-Maison\nLa chapelle familiale présente un plan octogonal et une crypte. D’après les recherches historiques communales, elle pourrait avoir été achevée en 1865 ou 1866 ; cette datation demeure hypothétique.\n\n## Le Temple\nCe domaine rural dépendait de la commanderie de Saint-Jean-des-Prés à Montbrison, sans être lui-même une commanderie. La tradition locale rapporte un repas ouvert aux passants lors de la Saint-Jean.\n\n## Trébande, la mairie actuelle\nCette demeure, également appelée Petit Mareuil, abrite aujourd’hui la mairie. Son nom pourrait dériver d’un terme lié aux revenus ecclésiastiques.\n\n> Ces notices résument les recherches historiques communales. Les propriétés citées ne sont pas nécessairement ouvertes au public ; aucune visite ni autorisation d’accès n’est présumée.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2339768/chateaux"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2339768/chateaux"
+      ]
+    },
+    {
+      "id": "grands-couverts",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## Architecture rurale roannaise\nCes vastes bâtiments agricoles, dont certains remontent aux XVIe et XVIIe siècles, sont caractérisés par une charpente de chêne, de longues portées et une couverture en tuiles canal pouvant atteindre 600 m².\n\n## Usages\nFourrage, étables, matériel, cuvage, cave et parfois habitation étaient réunis sous un même toit. L’inventaire de Patrimoine Haut-Beaujolais recensait environ 200 édifices de ce type dans le Roannais. La source communale présente des exemples locaux.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2340860/grands-couverts"
+      },
+      "after": {
+        "body": "## Architecture rurale roannaise\nCes vastes bâtiments agricoles, dont certains remontent aux XVIe et XVIIe siècles, sont caractérisés par une charpente de chêne, de longues portées et une couverture en tuiles canal pouvant atteindre 600 m².\n\n## Reconnaître un grand-couvert\nLe toit possède deux longs versants et des croupes aux extrémités. Les supports de la charpente sont installés sur des bases maçonnées, en pierre ou en brique. Les dates inscrites sur les éléments de bois ne permettent pas toujours de dater le bâtiment, car les matériaux pouvaient être réemployés.\n\n## Usages\nFourrage, étables, matériel, cuvage, cave et parfois habitation étaient réunis sous un même toit. L’inventaire de Patrimoine Haut-Beaujolais recensait environ 200 édifices de ce type dans le Roannais. La source communale présente des exemples locaux.\n\n## Un patrimoine à préserver\nLes études de Robert Bouiller et les travaux d’inventaire du patrimoine rural permettent de mieux comprendre ces bâtiments liés à l’élevage. La notice communale renvoie également aux recherches de Danièle Miguet et Thierry Lager.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2340860/grands-couverts"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2340860/grands-couverts"
+      ]
+    },
+    {
+      "id": "patrimoine",
+      "expectedRevision": 1,
+      "before": {
+        "body": "## D’où vient le nom du village ?\nRomain rappelle un évêque de Rouen du VIIe siècle. La motte désigne un tertre fortifié : les traces de la maison forte de La Forest évoquent deux enceintes quadrangulaires. Le cartulaire de Savigny mentionne déjà Saint-Romain au XIIe siècle ; une archive de 1387 cite le territoire de la Motte.\n\n## Mareuil, aux origines de la commune\nÀ Mareuil, ancien lieu-dit d’origine gauloise, une église dépendant de Cluny fut dédiée à saint Pierre en 995. Elle demeura paroissiale jusqu’au XIIe siècle. Des fouilles du XIXe siècle ont livré des sarcophages, des poteries et des monnaies romaines.\n\n## Des vestiges à découvrir au musée Joseph Déchelette\nLa collection Lhéritier conserve des objets en bronze trouvés à Mareuil : bracelets, haches, épée et lance. En 1858, des fossiles furent également recensés lors des travaux ferroviaires de la Raillère, dont des dents de mammouth et des os de renne.\n\n## Transmettre la mémoire locale\nLes habitants peuvent proposer à la commission communication leurs témoignages, photographies et documents anciens. Les cartes de Cassini et les illustrations archéologiques restent à intégrer à cette galerie.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149955/un-peu-dhistoire-79"
+      },
+      "after": {
+        "body": "## D’où vient le nom du village ?\nRomain rappelle un évêque de Rouen du VIIe siècle. La motte désigne un tertre fortifié : les traces de la maison forte de La Forest évoquent deux enceintes quadrangulaires. Le cartulaire de Savigny mentionne déjà Saint-Romain au XIIe siècle ; une archive de 1387 cite le territoire de la Motte.\n\n## Mareuil, aux origines de la commune\nÀ Mareuil, ancien lieu-dit d’origine gauloise, une église dépendant de Cluny fut dédiée à saint Pierre en 995. Elle demeura paroissiale jusqu’au XIIe siècle. Des fouilles du XIXe siècle ont livré des sarcophages, des poteries et des monnaies romaines.\n\n## Des vestiges à découvrir au musée Joseph Déchelette\nLa collection Lhéritier conserve des objets en bronze trouvés à Mareuil : bracelets, haches, épée et lance. En 1858, des fossiles furent également recensés lors des travaux ferroviaires de la Raillère, dont des dents de mammouth et des os de renne.\n\n## Repères pour poursuivre les recherches\nPlusieurs ouvrages régionaux servent de référence aux notices communales : l’étude de l’histoire de Roanne par Alphonse Coste (1868), les travaux de l’abbé Prajoux sur les châteaux du Roannais, et les publications de Frédéric Noëlas sur le Forez. Ces sources anciennes éclairent la mémoire locale et doivent être lues dans leur contexte historique.\n\n## Transmettre la mémoire locale\nLes habitants peuvent proposer à la commission communication leurs témoignages, photographies et documents anciens. Les cartes de Cassini et les illustrations archéologiques restent à intégrer à cette galerie.",
+        "url": "https://st-romain-la-motte.fr/fr/rb/2149955/un-peu-dhistoire-79"
+      },
+      "sources": [
+        "https://st-romain-la-motte.fr/fr/rb/2149955/un-peu-dhistoire-79",
+        "https://st-romain-la-motte.fr/fr/rb/2187408/un-peu-dhistoire-76"
+      ]
+    }
+  ]
+}
