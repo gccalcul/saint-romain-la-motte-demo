@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))
+ return restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -115,4 +115,16 @@ function agendaPublic(s){
  replace("if(p==='evenement')return contentDetail('events',q);","if(p==='evenement'){const x=published('events').find(a=>a.id===q.get('id'));if(x?.agendaNewsId)return contentDetail('news',new URLSearchParams({id:x.agendaNewsId}));return contentDetail('events',q);}");
  replace("for(const k of Object.keys(collections))for(const x of published(k))items.push(","for(const k of Object.keys(collections))for(const x of published(k).filter(x=>!x.agendaNewsId))items.push(");
  return s;
+}
+
+// V2.11 — export calendrier réservé aux contenus effectivement inscrits à l’agenda.
+function restrictCalendar(s){
+ if(!s.includes('function agendaNews(')||s.includes('function canExportCalendar('))throw Error('Unexpected public version');
+ const old="['news','events'].includes(k)&&x.date&&dt(x.date)";
+ if(s.split(old).length!==3)throw Error('Missing button conditions');
+ s=s.replaceAll(old,'canExportCalendar(k,x)');
+ s=s.replace('function agendaNews(items)',"function canExportCalendar(k,x){return !!(x?.published&&x.date&&dt(x.date)&&(k==='events'||k==='news'&&x.showInAgenda===true))}\nfunction agendaNews(items)");
+ const marker="if(x&&x.date){const item=k==='news'?";
+ if(!s.includes(marker))throw Error('Missing export guard');
+ return s.replace(marker,"if(canExportCalendar(k,x)){const item=k==='news'?");
 }
