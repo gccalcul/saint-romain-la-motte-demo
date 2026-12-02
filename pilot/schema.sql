@@ -57,3 +57,11 @@ WHEN NEW.status='published' AND OLD.status='pending' BEGIN
  ON CONFLICT(kind,item_id) DO UPDATE SET revision=excluded.revision,payload=excluded.payload,
  modified_at=excluded.modified_at,actor=excluded.actor;
 END;
+
+-- Médiathèque : les objets originaux sont immuables, les droits sont évalués côté serveur.
+CREATE TABLE IF NOT EXISTS media (
+ id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES accounts(id), object_key TEXT NOT NULL UNIQUE,
+ name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL CHECK(size>0), sha256 TEXT NOT NULL,
+ created_at TEXT NOT NULL, processing TEXT NOT NULL DEFAULT 'original' CHECK(processing IN ('original','pending','ready','failed'))
+);
+CREATE INDEX IF NOT EXISTS media_owner ON media(owner_id);
