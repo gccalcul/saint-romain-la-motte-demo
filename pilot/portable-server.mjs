@@ -33,7 +33,7 @@ class Statement{
  async all(){return {results:sqlite.prepare(this.sql).all(...this.params)}}
  async run(){const result=sqlite.prepare(this.sql).run(...this.params);return {meta:{changes:Number(result.changes)}}}
 }
-const DB={prepare(sql){return new Statement(sql)},async batch(statements){sqlite.exec('BEGIN IMMEDIATE');try{let result=[];for(const stmt of statements)result.push(await stmt.run());sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}}};
+const DB={prepare(sql){return new Statement(sql)},async batch(statements){sqlite.exec('BEGIN IMMEDIATE');try{let result=[];for(const stmt of statements)result.push(/^\s*SELECT\b/i.test(stmt.sql)?await stmt.all():await stmt.run());sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 // R2-compatible filesystem adapter; original objects are never overwritten.
 const mediaDir=resolve(process.env.SRM_MEDIA||'srm-pilote-media');mkdirSync(mediaDir,{recursive:true});
 function mediaPath(key){if(!/^(?:originals|optimized)\/[0-9a-f-]{36}$/.test(key))throw Error('Clé média invalide');return resolve(mediaDir,key)}
