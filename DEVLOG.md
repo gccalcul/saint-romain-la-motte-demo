@@ -142,6 +142,8 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## À faire — ordre de reprise proposé
 
+- [ ] Refonte du tutoriel et des aides contextuelles avant la recette finale : reprendre les parcours secrétariat, équipe communale et associations à partir de la version effectivement déployée. Montrer import d'affiche, OCR et ses limites, consigne IA à copier, préremplissage et lieux, PDF comme couverture, pause/reprise des PDF longs, indexation après relecture, compression et validation des copies, stockage et rétention (simulation tant que la purge n'est pas activée), export ZIP confidentiel et restauration locale. Actualiser également la visite guidée de présentation si elle est remise en service sur le pilote ; vérifier chaque étape dans le navigateur. Ne pas documenter comme actives les fonctions encore prévues.
+
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
 - [ ] Transférer les fichiers images de l'ancien site (accès binaire indisponible pendant E3), préserver crédits et confirmer droits de tiers avant ouverture.
 
