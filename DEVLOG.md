@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 2 décembre 2026  
-Version de référence du pilote : **V3.8**.
+Version de référence du pilote : **V3.9**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -23,6 +23,7 @@ Ce fichier est le point de reprise entre les conversations et les sessions de d�
 | V3.7 | Compression locale des scans simples, copie de consultation validée, simulation de rétention ; déployé. |
 | V3.7.1 | Rétention anticipée simulée pour originaux >3 Mo et gain ≥60 % ; déployé. |
 | V3.8 | Tableau de stockage du secrétariat, statistiques et retour à l'original sans suppression ; déployé. |
+| V3.9 | Sauvegarde ZIP autonome, manifeste et restauration SQLite locale ; déployé. |
 
 Les jalons ci-dessus sont issus des comptes rendus de développement, non d'un nouvel audit du code. Les versions intermédiaires non documentées ne sont pas reconstituées artificiellement.
 
@@ -109,7 +110,20 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Validation depuis le tableau. Nouveau retour non destructif à l'original : réservé au secrétariat, contrôle de présence et taille de l'original, remise de la copie en attente, journalisation ; aucun fichier supprimé. La copie peut être revalidée après contrôle. Le remplacement et le rejet définitif de copies restent à développer. La purge réelle reste désactivée ; vérification archivistique obligatoire.
 - 14 tests logiques réussis (8 serveur, 6 rendu interface), script pilot/test-retention-dashboard.mjs. Syntaxe JS contrôlée. Déploiement 100 % vérifié, empreintes administration/Worker conformes à GitHub, quatre autres modules inchangés, D1/R2/secret conservés. Requêtes de comptage D1 réelles réussies : 2 PDF importés, 327 502 octets d'originaux, aucune copie. Les poids excluent les images et ressources techniques. Pas de test authentifié de navigation ni de validation/retour réel d'une copie à ce stade. Aucune suppression et aucune modification de GC Calcul.
 
+## V3.9 — sauvegarde autonome et restauration SQLite (2 décembre 2026)
+
+- Onglet « Sauvegarde et transfert » du secrétariat : téléchargement ZIP complet, export JSON historique conservé. Archive srm-backup-v1 contenant un instantané des huit tables métier (dont comptes et empreintes de mots de passe, historiques, propositions, journal, métadonnées et médiathèque), originaux et copies, logiciel exécutable, schéma SQL, page publique et administration, ressources PDF.js et OCR françaises, manifeste SHA-256 et guide de restauration. Sessions, tentatives de connexion et secret général PILOT_PASSWORD exclus. Le ZIP n'est pas chiffré : à conserver sur un support privé chiffré ; aucune donnée réelle exportée pendant cette intervention.
+- ZIP32 en flux, sans dépendance de compression, lecture d'un média à la fois, CRC32 et SHA-256. Instantané des tables par batch SELECT, export bloqué si une copie est en dépôt ; incohérence d'objet ou empreinte invalide interrompt le flux. Plafond de données JSON de 32 Mio pour le pilote ; fichiers importés soumis aux limites précédentes. Les liens externes et brouillons locaux non enregistrés au serveur ne sont pas inclus. Les limites de durée/CPU pour les archives volumineuses restent à mesurer.
+- Restauration : extraire dans un dossier privé, installer Node.js >=22.13, exécuter node restore.mjs instance, définir un nouveau PILOT_PASSWORD puis node server.mjs instance. Vérification du manifeste, création d'un nouveau dossier SQLite/médias, contrôle des références et des comptes, historique préservé. Refus d'écraser une instance existante. Serveur local uniquement (localhost), pas d'hébergement public direct. Manifeste d'intégrité, pas une signature d'authenticité ; ne pas exécuter d'archive non fiable.
+- 7 contrôles logiques ZIP/instantané réussis. Petit ZIP produit avec le vrai générateur et les API cryptographiques de l'environnement Cloudflare, ouvert avec Python zipfile : CRC et SHA-256 corrects, texte UTF-8 préservé. Restauration réelle sous Node.js 22.16 sur fixture : huit tables, deux médias fictifs, sessions vides, historique fonctionnel, intégrité SQLite, refus d'écrasement et d'altération. Les empreintes Git des scripts de restauration et du schéma testés concordent. Les autres ressources logicielles de cette fixture sont factices : pas de recette complète du serveur restauré. L'accès réseau direct au dépôt depuis le conteneur de test était indisponible ; vérifications par copie à empreinte contrôlée.
+- Déploiement 100 % vérifié : version Cloudflare 4ee3d751-dae2-42cf-90e4-2f98277ae812 ; administration, Worker, entrée et paquet logiciel vérifiés. D1/R2/secret conservés, modules site et PDF.js inchangés. Pour chaque évolution suivante, régénérer backup-runtime.txt via pilot/build-backup-runtime.mjs ou à partir des mêmes sources, et contrôler que le Worker inclus correspond à celui déployé. Aucun contenu modifié ni original supprimé.
+- À tester : téléchargement ZIP réel authentifié, restauration et navigation complètes sur une instance isolée avec vraies ressources, sauvegarde automatique, procédure de reprise sur hébergement externe. Pas de restauration en production ni de purge activée.
+
 ## À faire — ordre de reprise proposé
+
+- [x] Export ZIP autonome et restauration locale sur fixture (V3.9).
+- [ ] Télécharger une sauvegarde réelle depuis le secrétariat, vérifier la restauration et la navigation complète dans une instance isolée.
+- [ ] Prévoir sauvegardes périodiques sécurisées et procédure de reprise externe.
 
 - [x] Développer la compression des scans simples, distinction original/copie, URL stables et simulation de rétention (V3.7).
 - [ ] Recette réelle : mesurer le gain du PDF témoin, vérifier lisibilité, validation par le secrétariat, URL publique et accès à l'original.
