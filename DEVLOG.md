@@ -127,7 +127,16 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Comptages après modification inchangés : 51 pages, 68 fiches d'annuaire, 379 entrées documentaires, 45 événements, 14 actualités, une alerte et un réglage (559 entrées). Aucun changement logiciel, aucune suppression, aucun changement de ressources ni de GC Calcul.
 - Reste : contrôle détaillé des autres notices et des annuaires, photos et droits, dates récentes, vérification authentifiée du rendu, recette générale. PDF en attente utilisateur.
 
+## Révision éditoriale E2 — annuaire (2 décembre 2026)
+
+- 68 entrées conservées : 23 associations, 44 professionnels et une fiche générique de renvoi vers l'annuaire économique. Comparaison des noms et activités de 50 fiches individuelles avec cinq pages de listes officielles accessibles : associations pages 1–2 (20) et professionnels pages 1, 2 et 4 (30). Les 50 sont déjà présentes. Pages associations 3 et professionnels 3 et 5 non accessibles malgré nouvelles tentatives ; 17 fiches individuelles restent à contrôler. Les captures des listes officielles datent de plusieurs mois et ne prouvent pas l'activité actuelle de chaque structure.
+- Huit fiches enrichies : dénomination MARPA, description du centre de loisirs, six liens directs vers des fiches officielles accessibles (basket, comité des fêtes, épicerie, boulangerie, station-service, pizzeria). Patch limité aux champs publics non personnels dans [pilot/annuaire-2026-12-02.json](pilot/annuaire-2026-12-02.json). Garde-fou révision 1 et payload courant, huit révisions 2 et historique vérifiés dans D1. Aucune modification des numéros, adresses, noms de responsables ou autres coordonnées personnelles ; divergence de téléphone pour l'accueil pèlerins et le centre de loisirs entre certaines captures et les données de référence, à confirmer avec les responsables. Pas de changement des catégories sur une simple différence de taxonomie. Ancienne rubrique Boule lyonnaise redirige vers une 404, ancienne rubrique PG-CATM inaccessible ; fiches existantes conservées.
+- Comptages identiques : 559 entrées dont 68 d'annuaire, 51 pages, 379 documents, 45 événements, 14 actualités. Aucun PDF ni média téléchargé, aucune suppression, aucun changement logiciel (V3.9). Ne pas présenter l'annuaire comme exhaustivement à jour. Prochaine étape : enrichissement historique et photographique avec vérification des droits, puis recette générale.
+
 ## À faire — ordre de reprise proposé
+
+- [x] Première comparaison détaillée des annuaires : 50/67 fiches individuelles retrouvées, 8 corrections E2.
+- [ ] Confirmer les 17 fiches restantes, les coordonnées divergentes et les changements récents auprès des responsables ou de sources à jour.
 
 - [x] Inventaire structurel des rubriques et première révision éditoriale E1 (neuf pages).
 - [ ] PDF manquants : attendre l'envoi utilisateur, sans récupération autonome.
