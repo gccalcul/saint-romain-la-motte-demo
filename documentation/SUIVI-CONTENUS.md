@@ -1,4 +1,4 @@
-# Suivi documentaire — V1.7
+# Suivi documentaire — V1.8
 Mise à jour : 2 décembre 2026.
 
 Le tableau indique le contenu réellement présent dans le jeu de données de la démonstration ; ce n’est pas un certificat d’exhaustivité ni une validation municipale.
@@ -57,7 +57,7 @@ Le tableau indique le contenu réellement présent dans le jeu de données de la
 | ponts | 362 | Galerie du P’tit Curieux et légendes individuelles. |
 | loup | 267 | Comparer au contenu intégral de la source et vérifier les pièces jointes. |
 
-Inventaire embarqué : 51 pages, 96 références documentaires, 68 fiches d’annuaire, 2 photographies dans le jeu de données.
+Inventaire embarqué : 51 pages éditoriales, 377 références documentaires, 68 fiches d’annuaire, 13 actualités, 45 événements et deux photographies dans le jeu de données. Le plan du site et la présentation Localiti sont des pages générées séparément.
 
 ## Points bloquants
 
@@ -65,3 +65,11 @@ Inventaire embarqué : 51 pages, 96 références documentaires, 68 fiches d’an
 - Photos : obtenir les originaux et autorisations avant reproduction. Ne pas confondre lien source et image intégrée.
 - Administration : démonstration locale, D1/R2 non raccordés. Aucun acte officiel généré à partir d'une transcription.
 - Toute information datée ou tarif doit être validée par la mairie avant mise en production.
+
+## Mise à jour V1.8 — 2 décembre 2026
+
+- 281 références documentaires directes ajoutées à partir de `rapport-documents.csv` : 171 délibérations, 57 ordres du jour / procès-verbaux du conseil, 41 documents du CCAS, 7 du conseil municipal des enfants, 2 de vie pratique et 3 d’urbanisme.
+- Les références sont identifiées par numéro et date lorsque possible, sans reproduction de mentions nominatives. Les originaux ne sont pas réhébergés et leur contenu n’a pas été vérifié.
+- L’inventaire local recense 680 PDF uniques par SHA256 ; toutes leurs références n’ont pas encore été intégrées. Les références aux arrêtés, dont certaines sans titre fiable, doivent être vérifiées individuellement.
+- Cinq actualités complémentaires, accès Localiti, plan du site ; calendrier 2027 complet non trouvé.
+- Ne pas considérer les 377 références comme 377 fichiers hébergés ou comme une validation de leur exhaustivité.
