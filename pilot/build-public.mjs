@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return compactFooter(panoramicHome(villageTheme(pageBannerPatch(simplifyCrest(contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))))))))))
+ return outlineServiceIcons(compactFooter(panoramicHome(villageTheme(pageBannerPatch(simplifyCrest(contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))))))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -198,4 +198,16 @@ function panoramicHome(s){
 function compactFooter(s){
  if(!s.includes('id="srm-panorama-v3131"')||s.includes('id="srm-footer-v3132"'))throw Error('Version publique inattendue');
  return s.replace('</head>','<style id="srm-footer-v3132">'+"\n/* V3.13.2 — Pied de page compact, liens conservés. */\n.foot{padding:18px 0 10px;margin-top:0}\n.foot .wrap{grid-template-columns:1.15fr .9fr 1.65fr;gap:12px 24px;align-items:start}\n.foot h3{margin:0 0 6px;font-size:.98rem;line-height:1.3}\n.foot p{margin:2px 0;font-size:.84rem;line-height:1.45}\n.foot a{font-size:.84rem;line-height:1.4;margin:3px 0}\n.foot .wrap>div:nth-child(3){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}\n.foot .wrap>div:nth-child(3) h3{grid-column:1/-1}\n.foot .bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;padding-top:8px;line-height:1.4}\n.foot .bottom small{font-size:.73rem;line-height:1.4}\n.foot .blason-credit a{font-size:inherit;margin:0}\n@media(max-width:850px){.foot .wrap{grid-template-columns:1fr 1fr;gap:12px 18px}.foot .wrap>div:nth-child(3){grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}}\n@media(max-width:480px){.foot{padding:14px 0 9px}.foot .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}.foot .wrap>div:nth-child(3){grid-template-columns:repeat(2,minmax(0,1fr))}.foot h3{font-size:.9rem}.foot p,.foot a{font-size:.8rem;overflow-wrap:anywhere}.foot .bottom{flex-direction:column;gap:3px}}\n"+'</style></head>');
+}
+
+function outlineServiceIcons(s){
+ if(!s.includes('id="srm-footer-v3132"'))throw Error('Version publique inattendue');
+ for(const [key,art] of Object.entries({"school":"<path d=\"M5 22 32 9 59 22 32 35Z\"/><path d=\"M16 28v15q16 12 32 0V28M56 24v17\"/><path d=\"M56 41l-3.5 9h7Z\"/>","trash":"<path d=\"M19 19l3 36h20l3-36M14 19h36M25 19v-7h14v7M28 29v16M36 29v16\"/>"})){
+ const marker=new RegExp("(^\\s*"+key+":)'[^'\\n]*'(,)$","m");
+ if(!marker.test(s))throw Error('Pictogramme introuvable : '+key);
+ s=s.replace(marker,(_,a,b)=>a+JSON.stringify(art)+b);
+ }
+ const old='stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${art}';
+ if(s.split(old).length!==2)throw Error('Trait des pictogrammes introuvable');
+ return s.replace(old,()=>old.replace('3.5','3.1'));
 }
