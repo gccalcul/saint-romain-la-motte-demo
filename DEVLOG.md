@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.14.1**.
+Version de référence du site unique : **V3.14.2**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -279,6 +279,10 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Demande utilisateur : bouton Supprimer dans Espace mairie → Contenus, Modifier et Historique conservés. Réservé au secrétariat pour actualités, événements, documents et annuaire. Confirmation nominative, retrait du site par published=false, marqueur deleted=true, nouvelle révision, journal d'audit et corbeille par rubrique. Historique permet de restaurer une version antérieure non supprimée. Les originaux restent conservés ; pages permanentes, identité et alerte protégées pour éviter de casser la navigation. Les propositions visant un contenu supprimé sont bloquées et les propositions déjà en attente deviennent obsolètes par conflit de révision.
 - Huit tests logiques réussis (retrait, révision, conservation des fichiers, audit, droits, protection des pages et conflit), syntaxe admin/Worker et déploiement 100 % vérifiés, runtime ZIP synchronisé. Aucun contenu réellement supprimé pendant les tests. Recette authentifiée de suppression/restauration restant à faire.
+
+## V3.14.2 — photo de l’église en accueil (3 décembre 2026)
+
+- Photo WebP 576 × 768 fournie par l’utilisateur, 117 368 octets, empreinte SHA-256 vérifiée avant déploiement. Cadrage portrait conservé sur ordinateur, déport à droite, fond flouté issu de la même photo ; sur mobile recadrage haut et cartouche en bas. Aucune retouche du monument. Crédit à confirmer avant ouverture officielle. Photo intégrée au builder et au module public, ancien visuel conservé dans les sources. Déploiement 100 % vérifié, six autres modules inchangés. Contrôle visuel réel à effectuer.
 
 ## À faire — ordre de reprise proposé
 
