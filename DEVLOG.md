@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.13**.
+Version de référence du site unique : **V3.13.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -241,6 +241,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Retour utilisateur : présentation trop scolaire / portail administratif, souhait de couleurs joyeuses et d'un design plus moderne. Comparaison éditoriale des accueils de Villerest (https://www.villerest.fr/ : identité locale, accès en un clic et actualités illustrées), Renaison (https://www.renaison.fr/ : cadre de vie) et Saint-Haon-le-Châtel (https://www.sainthaonlechatel.fr/fr/ : village de caractère). Consultation textuelle des pages, pas de capture visuelle des sites voisins ; palette et composition originales, sans copie de leur graphisme.
 - Première variante réversible via villageTheme() dans pilot/build-public.mjs : accueil photographique en grand bloc asymétrique vert profond, accents miel et corail, fond crème, accès « Découvrir notre village », pictogrammes existants recolorés par rubrique, cartes et boutons arrondis, adaptation mobile et mouvement réduit. Navigation, recherche, présentation des actualités (image à droite), blason simplifié, administration et contenu inchangés.
 - Déploiement confirmé à 100 %, empreinte site.html f16d2e26159883065e4ce084ed33893c523a38a6 ; six autres modules et D1/R2/secret conservés. Syntaxe du builder, substitution, trois palettes, accueil, blason et bandeau contrôlés. Aucun changement de brouillons E5, aucune publication ni suppression. Recette visuelle réelle et retour utilisateur nécessaires ; variante esthétique non définitive.
+
+## V3.13.1 — bandeau panoramique compact (3 décembre 2026)
+
+- Retour utilisateur : éviter les grandes zones vides, photo pleine largeur, titre dans le quart supérieur gauche avec fond légèrement transparent. Bandeau pleine largeur de 340 à 440 px, cartouche crème translucide de 26 % (255–355 px) et adaptation mobile 260–350 px. Recherche déplacée sous le bandeau, espacements verticaux et hauteurs des tuiles réduits. Textes éditoriaux, photo et crédit conservés ; aucune nouvelle image ni modification des données. Patch réversible panoramicHome() dans le builder.
+- Premier test de positionnement corrigé : la recherche de marqueur incluait le CSS avant le HTML. Quatre contrôles de substitution réussis sur fixture et vérification sur module réel ; syntaxe du builder validée. Déploiement à 100 % vérifié, six autres modules et bindings préservés. Recette visuelle desktop/mobile à effectuer, notamment recadrage de la photo et cartouche sur écran étroit.
 
 ## À faire — ordre de reprise proposé
 
