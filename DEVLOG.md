@@ -200,16 +200,15 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 
 
-## E5 — imports de huit rubriques en brouillon (3 décembre 2026)
+## E5 — imports et optimisation en brouillon (3 décembre 2026)
 
-- Reprise de l’audit E5 et du rapport `rapport.csv`. Les brouillons vérifiés comprennent huit rubriques et 166 pièces jointes, toutes avec texte alternatif, légende et crédit ; aucun contenu E5 n’a été publié.
-- Optimisation WebP q95 conservée uniquement lorsqu’elle réduit le poids. Les huit rubriques comptent 101 WebP, un dessin PNG et 64 originaux conservés ; gain cumulé mesuré : 124 610 949 octets. L’archive scolaire ajoute deux WebP plus légers et neuf JPEG sources conservés. Cartes, documents illustrés et images sans gain restent dans leur format source.
-- Cartes : 40 cartes postales et vues historiques conservées dans leurs formats originaux. Agriculture : sept originaux conservés, les essais WebP q95 étant tous plus lourds. Les fichiers sources locaux n’ont pas été modifiés. Seuls les originaux précédemment joints au brouillon Paysages ont été retirés de cette page et remplacés par leurs WebP ; ils restent dans le dossier source.
-- Crédits : ancien site communal, auteur ou prêteur non identifié dans les fichiers fournis ; aucun nom inventé. La confirmation des droits de diffusion a été cochée dans l’administration selon l’instruction de Camille concernant les contenus repris de l’ancien site. Les photos de groupes d’Agriculture et d’École sont décrites sans identification individuelle. Le contrôle initial de photos à revoir couvre 21 candidats sur l’ensemble de l’archive.
-- Contrôle : les huit éléments E5 sont visibles à l’état « Brouillon » dans l’administration, avec pièces jointes, miniatures et métadonnées. L’aperçu de chaque brouillon et la recette mobile restent à faire.
-- Déduplication : les copies exactes internes sont repérées et une ressource commune est prévue pour les rattachements répétés. Aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers E5 ; les similitudes visuelles ne sont pas couvertes. Le corpus initial distinct de 235 images manque toujours ; comparaison à cette référence à faire. E4 Châteaux demeure publié et inchangé.
-- Suite : traiter les autres rubriques pertinentes, poursuivre la vérification des photos de personnes sans identification, comparer au corpus initial de 235 dès qu’il sera fourni et contrôler le rendu de chaque brouillon sans publication.
-
+- Reprise de l’audit E5 et de `rapport.csv`. Quinze rubriques sont maintenant proposées en brouillon avec 182 pièces jointes : les huit lots initiaux, puis Seniors, Médiathèque, Souvenirs, Fête des classes, Enfance, Horaires et Coutumes. Aucun contenu E5 n’a été publié.
+- Le lot comprend 101 WebP q95, une illustration PNG et 80 fichiers conservés dans leur format d’origine. Le gain WebP déjà importé reste de 124 610 949 octets. Les cartes, la brochure de la résidence, les archives illustrées, le logo et les fichiers sans gain restent dans leur format source.
+- Pour les rubriques ajoutées, la comparaison q95 locale a trouvé des gains supplémentaires sur plusieurs photographies. Ces versions n’ont pas toutes pu être jointes aux brouillons : le quota du pilote de 256 Mio a été atteint pendant l’import de la page Poste. Poste reste à terminer ; le pilote a refusé plusieurs fichiers et n’a pas enregistré cette rubrique parmi les brouillons.
+- Crédits et descriptions restent non nominatifs, à l’exception des crédits explicitement fournis par les sources. Les photos de personnes sont décrites sans identification individuelle. La réutilisation des éléments de l’ancien site suit l’instruction de l’utilisateur. Les sources locales n’ont pas été modifiées.
+- Contrôle : les quinze rubriques E5 figurent à l’état « Brouillon » dans l’administration avec leurs médias enregistrés. Le rendu de chaque brouillon et la recette mobile restent à faire ; aucune validation ni publication n’a été lancée.
+- Déduplication : copies exactes internes repérées ; aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers E5. Les similitudes visuelles ne sont pas couvertes. Le corpus initial distinct de 235 images reste introuvable dans les emplacements accessibles ; la comparaison à cette référence demeure en attente. E4 Châteaux reste publié et inchangé.
+- Suite : résoudre le plafond d’import, finir les médias Poste et les autres rubriques pertinentes, comparer au corpus initial de 235 dès qu’il sera fourni et vérifier les aperçus sans publier.
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
