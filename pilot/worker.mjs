@@ -112,6 +112,23 @@ async function listFeedback(db){
  return json({items:list.map(x=>JSON.parse(x.value))});
 }
 
+
+async function deleteContent(db,user,b){
+ admin(user);
+ const k=kind(b.kind),id=ident(b.id),base=b.base_revision;
+ if(!lists.includes(k))fail(400,'Les pages permanentes et paramètres sont protégés.');
+ if(!Number.isInteger(base)||base<1)fail(400,'Version invalide.');
+ const old=await current(db,k,id);
+ if(!old||old.revision!==base)fail(409,'Contenu introuvable ou modifié. Actualisez la liste.');
+ const payload=JSON.parse(old.payload);
+ if(payload.deleted===true)fail(409,'Ce contenu est déjà dans la corbeille.');
+ const stamp=now(),next=JSON.stringify({...payload,published:false,deleted:true,deletedAt:stamp});
+ const result=await exec(db,'UPDATE documents SET payload=?,revision=revision+1,modified_at=?,actor=? WHERE kind=? AND item_id=? AND revision=?',next,stamp,user.id,k,id,base);
+ if(!changed(result))fail(409,'Contenu modifié. Actualisez la liste.');
+ await audit(db,user.id,'delete:soft',k+':'+id);
+ return json({ok:true,revision:base+1});
+}
+
 async function route(req,env,assets){
  const u=new URL(req.url),p=u.pathname,method=req.method;
  // Only published read routes bypass the shared password; all other routes remain gated.
@@ -180,7 +197,7 @@ async function route(req,env,assets){
   if(!allowed(user,k,id,!!old))fail(403,'Modification non autorisée.');
   if(['pages','settings','alert'].includes(k)&&!old)fail(400,'Rubrique inconnue.');
   if(!['draft','pending'].includes(b.status))fail(400,'Statut invalide.');const draft=b.status==='draft',baseRev=Number(b.base_revision);if(!Number.isInteger(baseRev)||baseRev<0||baseRev>rev)fail(400,'Version de départ invalide.');if(!draft&&baseRev!==rev)fail(409,'Le contenu a changé. Votre brouillon est conservé. Rechargez sa version actuelle avant de soumettre.');
-  const previous=old?JSON.parse(old.payload):{};const payload=cleanPayload(k,id,b.payload,previous,draft);if(['pages','news','events','docs','assos'].includes(k)&&b.payload.attachments!==undefined)payload.attachments=await allowedAttachments(db,user,b.payload.attachments,previous.attachments||[],draft,attachmentLimit(k));
+  const previous=old?JSON.parse(old.payload):{};if(previous.deleted===true)fail(409,'Contenu dans la corbeille. Demandez sa restauration au secrétariat.');const payload=cleanPayload(k,id,b.payload,previous,draft);if(['pages','news','events','docs','assos'].includes(k)&&b.payload.attachments!==undefined)payload.attachments=await allowedAttachments(db,user,b.payload.attachments,previous.attachments||[],draft,attachmentLimit(k));
   if(user.role!=='admin'&&k==='assos'&&old)payload.kind=JSON.parse(old.payload).kind;
   const proposal=existing?.id||uuid();
   if(existing){const r=await exec(db,"UPDATE proposals SET base_revision=?,payload=?,status=?,modified_at=?,reviewer_id=NULL,reason=NULL WHERE id=? AND author_id=? AND status IN ('draft','refused')",baseRev,JSON.stringify(payload),b.status,now(),proposal,user.id);if(!changed(r))fail(409,'Proposition modifiée.')}
@@ -188,6 +205,7 @@ async function route(req,env,assets){
   return json({ok:true,id:proposal,item_id:id,base_revision:baseRev,status:b.status},201)
  }
  if(p==='/api/review'){admin(user);const id=ident(b.id),decision=b.decision;if(!['published','refused'].includes(decision))fail(400,'Décision invalide.');const reason=str(b.reason??'',1000);if(decision==='refused'&&!reason)fail(400,'Motif obligatoire.');let r;try{r=await exec(db,"UPDATE proposals SET status=?,reviewer_id=?,reason=?,modified_at=? WHERE id=? AND status='pending'",decision,user.id,reason,now(),id)}catch(e){if(String(e).includes('revision_conflict'))fail(409,'Une version plus récente existe. Refusez la proposition et demandez une nouvelle rédaction.');throw e}if(!changed(r))fail(409,'Proposition déjà traitée ou inconnue.');await audit(db,user.id,'review:'+decision,id);return json({ok:true})}
+ if(p==='/api/delete-content')return deleteContent(db,user,b);
  if(p==='/api/restore'){admin(user);const k=kind(b.kind),id=ident(b.id),rev=Number(b.revision),base=Number(b.base_revision);if(!Number.isInteger(rev)||!Number.isInteger(base))fail(400,'Version invalide.');const r=await exec(db,'UPDATE documents SET payload=(SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?),revision=revision+1,modified_at=?,actor=? WHERE kind=? AND item_id=? AND revision=? AND EXISTS(SELECT 1 FROM revisions WHERE kind=? AND item_id=? AND revision=?)',k,id,rev,now(),user.id,k,id,base,k,id,rev);if(!changed(r))fail(409,'Version introuvable ou contenu modifié.');await audit(db,user.id,'restore',k+':'+id);return json({ok:true})}
  fail(404,'Action inconnue.')
 }
