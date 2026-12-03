@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.13.1**.
+Version de référence du site unique : **V3.13.2**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -246,6 +246,10 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Retour utilisateur : éviter les grandes zones vides, photo pleine largeur, titre dans le quart supérieur gauche avec fond légèrement transparent. Bandeau pleine largeur de 340 à 440 px, cartouche crème translucide de 26 % (255–355 px) et adaptation mobile 260–350 px. Recherche déplacée sous le bandeau, espacements verticaux et hauteurs des tuiles réduits. Textes éditoriaux, photo et crédit conservés ; aucune nouvelle image ni modification des données. Patch réversible panoramicHome() dans le builder.
 - Premier test de positionnement corrigé : la recherche de marqueur incluait le CSS avant le HTML. Quatre contrôles de substitution réussis sur fixture et vérification sur module réel ; syntaxe du builder validée. Déploiement à 100 % vérifié, six autres modules et bindings préservés. Recette visuelle desktop/mobile à effectuer, notamment recadrage de la photo et cartouche sur écran étroit.
+
+## V3.13.2 — pied de page compact (3 décembre 2026)
+
+- À la demande utilisateur : marges verticales réduites (37/18 à 18/10 px), liens d'information en deux colonnes, crédits et mentions conservés, disposition mobile compacte. CSS réversible compactFooter(), HTML du footer strictement inchangé. Déploiement 100 % vérifié, six autres modules inchangés. Contrôle visuel sur navigateur restant à faire.
 
 ## À faire — ordre de reprise proposé
 
