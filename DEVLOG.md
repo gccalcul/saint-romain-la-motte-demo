@@ -200,15 +200,15 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 
 
-## E5 — imports de sept rubriques en brouillon (3 décembre 2026)
+## E5 — imports de huit rubriques en brouillon (3 décembre 2026)
 
-- Reprise de l’audit E5 et du rapport `rapport.csv`. Les brouillons vérifiés comprennent sept rubriques et 155 pièces jointes, toutes avec texte alternatif, légende et crédit ; aucun contenu E5 n’a été publié.
-- Optimisation WebP q95 conservée uniquement lorsqu’elle réduit le poids. Les sept rubriques comptent 99 WebP, un dessin PNG et 55 originaux conservés ; gain cumulé mesuré : 124 414 238 octets. Cartes, documents illustrés et images sans gain restent dans leur format source.
+- Reprise de l’audit E5 et du rapport `rapport.csv`. Les brouillons vérifiés comprennent huit rubriques et 166 pièces jointes, toutes avec texte alternatif, légende et crédit ; aucun contenu E5 n’a été publié.
+- Optimisation WebP q95 conservée uniquement lorsqu’elle réduit le poids. Les huit rubriques comptent 101 WebP, un dessin PNG et 64 originaux conservés ; gain cumulé mesuré : 124 610 949 octets. L’archive scolaire ajoute deux WebP plus légers et neuf JPEG sources conservés. Cartes, documents illustrés et images sans gain restent dans leur format source.
 - Cartes : 40 cartes postales et vues historiques conservées dans leurs formats originaux. Agriculture : sept originaux conservés, les essais WebP q95 étant tous plus lourds. Les fichiers sources locaux n’ont pas été modifiés. Seuls les originaux précédemment joints au brouillon Paysages ont été retirés de cette page et remplacés par leurs WebP ; ils restent dans le dossier source.
-- Crédits : ancien site communal, auteur ou prêteur non identifié dans les fichiers fournis ; aucun nom inventé. La confirmation des droits de diffusion a été cochée dans l’administration selon l’instruction de Camille concernant les contenus repris de l’ancien site. Deux photos d’Agriculture comportent des personnes ; textes descriptifs collectifs, sans nom ni identification. Le contrôle initial de photos à revoir couvre 21 candidats sur l’ensemble de l’archive.
-- Contrôle : les sept éléments E5 sont visibles à l’état « Brouillon » dans l’administration, avec pièces jointes, miniatures et métadonnées. L’aperçu de chaque brouillon et la recette mobile restent à faire.
+- Crédits : ancien site communal, auteur ou prêteur non identifié dans les fichiers fournis ; aucun nom inventé. La confirmation des droits de diffusion a été cochée dans l’administration selon l’instruction de Camille concernant les contenus repris de l’ancien site. Les photos de groupes d’Agriculture et d’École sont décrites sans identification individuelle. Le contrôle initial de photos à revoir couvre 21 candidats sur l’ensemble de l’archive.
+- Contrôle : les huit éléments E5 sont visibles à l’état « Brouillon » dans l’administration, avec pièces jointes, miniatures et métadonnées. L’aperçu de chaque brouillon et la recette mobile restent à faire.
 - Déduplication : les copies exactes internes sont repérées et une ressource commune est prévue pour les rattachements répétés. Aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers E5 ; les similitudes visuelles ne sont pas couvertes. Le corpus initial distinct de 235 images manque toujours ; comparaison à cette référence à faire. E4 Châteaux demeure publié et inchangé.
-- Suite : traiter les autres rubriques pertinentes, vérifier les photos de personnes sans identification, comparer au corpus initial de 235 dès qu’il sera fourni et contrôler le rendu de chaque brouillon sans publication.
+- Suite : traiter les autres rubriques pertinentes, poursuivre la vérification des photos de personnes sans identification, comparer au corpus initial de 235 dès qu’il sera fourni et contrôler le rendu de chaque brouillon sans publication.
 
 ## À faire — ordre de reprise proposé
 
