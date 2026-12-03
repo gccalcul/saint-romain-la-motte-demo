@@ -1,6 +1,6 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
-Dernière mise à jour : 2 décembre 2026  
+Dernière mise à jour : 3 décembre 2026  
 Version de référence du site unique : **V3.12**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
@@ -197,6 +197,16 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Contrôle d'accès : seules les lectures de /, /site, /api/public et /media/ sont accessibles sans mot de passe général. Pour les médias, seuls les fichiers rattachés aux contenus publiés sont accessibles anonymement ; les privilèges sur les médias privés nécessitent le mot de passe général ET une session individuelle valide. Toutes les autres routes conservent le contrôle général et les droits individuels existants. noindex et absence de cache conservés (projet non officiel).
 - Déploiement Cloudflare confirmé à 100 % : version 84abd0ce-d8a8-49af-8a60-d7f693660aa1. Les sept modules correspondent aux fichiers attendus ; seuls worker.mjs et backup-runtime.txt ont été modifiés, le Worker embarqué dans la sauvegarde correspond au Worker déployé. Les trois bindings DB, MEDIA et PILOT_PASSWORD sont conservés. Les 559 contenus D1 sont toujours présents après suppression de la démonstration. Aucun média, contenu, compte ou révision supprimé ; aucune intervention sur GC Calcul. Les secrets propres à l'ancien Worker ne sont plus nécessaires.
 - Recette HTTP réelle par navigateur Cloudflare sans authentification : /, /site et /api/public répondent 200, 51 pages recensées, HEAD d'une image publiée 200 ; /gestion, /api/status, /api/workspace, /api/export, /api/backup.zip, /api/catalog, /api/media et ressource OCR répondent 401 ; UUID média inexistant 404. La liste Cloudflare ne contient plus que le Worker pilote. Pas de recette individuelle authentifiée complète ni de contrôle visuel exhaustif ; les droits des médias et la validation municipale restent à vérifier avant ouverture officielle. La migration photographique E5 n'est pas réalisée par cette intervention.
+
+
+
+## E5 — premiers imports en brouillon (3 décembre 2026)
+
+- Reprise de l’audit E5 du 2 décembre. Les originaux restent dans le dossier source. Pour Paysages, les 49 pièces jointes originales ont été retirées du brouillon de cette page puis remplacées par 49 copies WebP q95 ; le brouillon serveur a été confirmé. Gain mesuré : 86 889 796 octets. Pour Croix, 11 WebP q95 avec alt, légendes et crédits ont été enregistrés en brouillon ; gain mesuré : 1 159 692 octets.
+- Ormes : cinq photographies q95 en WebP et un dessin explicatif du scolyte conservé en PNG, avec métadonnées renseignées. Gain WebP : 4 652 166 octets. L’enregistrement serveur a été demandé ; confirmation à relever avant de compter cette page comme sauvegardée.
+- Total préparé : 65 copies WebP et une illustration PNG conservée ; économie locale mesurée de 92 701 654 octets. Aucune page E5 n’a été publiée. L’hypothèse de droits de l’ancien site suit la consigne utilisateur ; les crédits indiquent que les auteurs n’étaient pas identifiés dans les fichiers.
+- Les 21 candidats de photos de personnes restent soumis à revue ; la photographie des ormes près de la RN7 ne figure pas dans cette liste. Le corpus de 235 images initiales manque toujours : comparaison complète et déduplication visuelle contre ce corpus et R2/E4 non revendiquées. Les 14 empreintes d’images R2 ne présentent aucune égalité SHA-256 avec les fichiers E5 contrôlés.
+- Suite : confirmer Ormes, poursuivre les rubriques du rapport.csv, conserver sans perte cartes et documents illustrés, puis vérifier visuellement les brouillons/aperçus. Aucune recette visuelle publique exhaustive effectuée.
 
 ## À faire — ordre de reprise proposé
 
