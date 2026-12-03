@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.16**.
+Version de référence du site unique : **V3.16.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -303,6 +303,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Rédaction : Enregistrer le brouillon (serveur, ferme), Soumettre à validation, Annuler avec confirmation. Annulation abandonne les changements locaux et la sélection non importée ; ne touche pas aux versions serveur ni aux fichiers déjà importés. En cas d’échec de retrait du brouillon local, formulaire conservé. Sauvegarde de secours automatique et silencieuse en cas de succès, avertissement en cas d’échec, saisies récupérables repliées sur le tableau de bord et contributions.
 - Calendrier : carré corail pour salle municipale / salle des fêtes, bleu pour salle E.R.A. / gymnase, violet pour salle paroissiale, gris pour autre lieu ; aucun marqueur pour lieu vide. Libellé et adresse disponibles, reconnaissance des alias courants et adresses préremplies, couleurs de statut maintenues. Repère de lieu déclaré seulement : aucune réservation de salle ni détection de conflits implémentée.
 - Tutoriel : 62 étapes (25 express) conservées ; 30 instantanés de gestion adaptés à la navigation et à la rédaction, tableaux de bord et calendriers régénérés, actions rapides et annulation simulées. Certains anciens instantanés détaillés conservent leurs options techniques dépliées ; les formulaires réels sont repliables. Sept tests d’annulation et 17 tests de classification/rendu réussis ; syntaxe des scripts et déploiement à 100 % vérifiés. Cinq autres modules inchangés, photo, avis, droits et base préservés. Aucun contenu modifié. Recette réelle desktop/mobile et authentifiée à effectuer, notamment barre d’actions, cadrage, récupération locale et parcours du tutoriel.
+
+## V3.16.1 — contributions à examiner et historique (3 décembre 2026)
+
+- Demande utilisateur : réduire les contributions déjà validées. Le secrétariat voit par défaut uniquement les contributions en attente et leur compteur ; les brouillons sont dans un panneau replié séparé, les contributions publiées et refusées dans « Historique des contributions » replié, avec compteurs et lignes synthétiques (titre, rubrique, date, statut), détails et actions existantes accessibles à l’ouverture. Aucun changement de droits, de données ni du circuit de validation. Les vues des autres profils restent inchangées.
+- Tutoriel synchronisé avec un exemple fictif d’historique ; 15 tests de classement/rendu/actions réussis, syntaxe JavaScript et déploiement à 100 % vérifiés. Cinq autres modules inchangés. Recette authentifiée visuelle restant à effectuer. Le plafond de 200 contributions renvoyées par le serveur reste inchangé.
 
 ## À faire — ordre de reprise proposé
 
