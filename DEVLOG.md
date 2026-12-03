@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.15.1**.
+Version de référence du site unique : **V3.16**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -297,6 +297,13 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Onze tests calendrier et six tests tutoriel réussis, syntaxe JavaScript vérifiée et déploiement à 100 % confirmé. Cinq autres modules inchangés, photo et avis préservés. Aucun événement réel créé pendant les tests. Recette authentifiée sur les trois profils, mobile et formulaire réel à effectuer.
 - Proposition esthétique (non appliquée en attente de choix utilisateur) : menu latéral, charte verte publique adaptée à l’administration, tableau de bord orienté actions, sections ouvertes, séparation liste/édition, aides et options techniques repliables, actions d’enregistrement persistantes.
 
+## V3.16 — refonte de l’espace mairie et calendrier des lieux (3 décembre 2026)
+
+- Accord utilisateur sur la refonte : charte verte assortie au site public, menu latéral avec rubriques de travail et administration distinctes (navigation horizontale sur petits écrans), titres et filets sobres, bandeau compact. Tableau de bord avec raccourcis de création autorisés par rôle et quatre prochains événements publiés. Avis reçus accessible au secrétariat dans le menu. Liste des contenus séparée de l’éditeur, barre d’actions collante, coordonnées complémentaires, cadrage et compression PDF repliables ; import et OCR restent accessibles, contrôles et droits inchangés.
+- Rédaction : Enregistrer le brouillon (serveur, ferme), Soumettre à validation, Annuler avec confirmation. Annulation abandonne les changements locaux et la sélection non importée ; ne touche pas aux versions serveur ni aux fichiers déjà importés. En cas d’échec de retrait du brouillon local, formulaire conservé. Sauvegarde de secours automatique et silencieuse en cas de succès, avertissement en cas d’échec, saisies récupérables repliées sur le tableau de bord et contributions.
+- Calendrier : carré corail pour salle municipale / salle des fêtes, bleu pour salle E.R.A. / gymnase, violet pour salle paroissiale, gris pour autre lieu ; aucun marqueur pour lieu vide. Libellé et adresse disponibles, reconnaissance des alias courants et adresses préremplies, couleurs de statut maintenues. Repère de lieu déclaré seulement : aucune réservation de salle ni détection de conflits implémentée.
+- Tutoriel : 62 étapes (25 express) conservées ; 30 instantanés de gestion adaptés à la navigation et à la rédaction, tableaux de bord et calendriers régénérés, actions rapides et annulation simulées. Certains anciens instantanés détaillés conservent leurs options techniques dépliées ; les formulaires réels sont repliables. Sept tests d’annulation et 17 tests de classification/rendu réussis ; syntaxe des scripts et déploiement à 100 % vérifiés. Cinq autres modules inchangés, photo, avis, droits et base préservés. Aucun contenu modifié. Recette réelle desktop/mobile et authentifiée à effectuer, notamment barre d’actions, cadrage, récupération locale et parcours du tutoriel.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Valider la direction esthétique V3.13 sur ordinateur et mobile ; ajuster l'accueil après retour utilisateur.
@@ -304,7 +311,7 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
 - [x] V3.14 : tutoriel actualisé, visite publique et parcours explicatifs par rôle, questionnaire privé rétabli.
-- [ ] Recette complète des 62 étapes (25 express) V3.15.1 sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
+- [ ] Recette complète des 62 étapes (25 express) V3.16 sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
 
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
 - [x] Développer une voie d'import serveur des 16 illustrations recensées et élargir les galeries permanentes (V3.10).
