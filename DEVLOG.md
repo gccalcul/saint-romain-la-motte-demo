@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.13.4**.
+Version de référence du site unique : **V3.13.5**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -259,6 +259,10 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Choix utilisateur : proposition 4, composition éditoriale sans grandes cartes arrondies. Accès rapides et tuiles des sous-rubriques en lignes ouvertes, pictogramme carré de 72 px avec un seul angle arrondi, fond coloré par catégorie, titre et flèche à droite, filet de séparation. Trois colonnes desktop, deux tablette, une mobile (pictogramme 54 px). Les illustrations des actualités, bandeau panoramique et pied de page sont conservés. Correctif réversible editorialTiles().
 - Syntaxe et restitution de la couleur contrôlées ; déploiement à 100 % vérifié, six autres modules inchangés. Aucun contenu modifié. Contrôle visuel desktop/mobile restant à effectuer.
+
+## V3.13.5 — titres des rubriques agrandis, sans flèches (3 décembre 2026)
+
+- À la demande utilisateur : suppression des flèches décoratives, titre porté de 1,04 à 1,16 rem sur ordinateur et de 0,98 à 1,08 rem sur mobile. Soulignement au survol et au focus clavier. Pictogrammes, composition et liens inchangés. Correctif CSS réversible refineEditorialLabels(). Syntaxe et marqueurs contrôlés, déploiement à 100 % vérifié, six autres modules inchangés. Rendu visuel à confirmer, en particulier les intitulés longs.
 
 ## À faire — ordre de reprise proposé
 
