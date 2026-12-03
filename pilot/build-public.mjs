@@ -1,3 +1,4 @@
+import {mobileGuideV3164} from './mobile-guide.mjs';
 // Build the read-only public pilot from the unchanged V1.8 presentation.
 export function buildPublic(source){
  let s=source;const replace=(a,b)=>{if(!s.includes(a))throw Error('Missing build marker: '+a.slice(0,100));s=s.replace(a,b)};
@@ -39,7 +40,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return reviewsPageGuideV3163(reviewDashboardV3162(contributionGuideV3161(adminRefonteV316(simplifyGuideActions(calendarGuide(guideV315(churchHome(restoreGuide(articleIllustrations(refineEditorialLabels(editorialTiles(outlineServiceIcons(compactFooter(panoramicHome(villageTheme(pageBannerPatch(simplifyCrest(contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))))))))))))))))))))))
+ return mobileGuideV3164(reviewsPageGuideV3163(reviewDashboardV3162(contributionGuideV3161(adminRefonteV316(simplifyGuideActions(calendarGuide(guideV315(churchHome(restoreGuide(articleIllustrations(refineEditorialLabels(editorialTiles(outlineServiceIcons(compactFooter(panoramicHome(villageTheme(pageBannerPatch(simplifyCrest(contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))))))))))))))))))))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
