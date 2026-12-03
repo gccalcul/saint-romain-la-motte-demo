@@ -39,7 +39,7 @@ export function buildPublic(source){
  replace("${pageFilesMarkup(data.attachments)}${referenceGallery(p)}</article>","${pageFilesMarkup(data.attachments)}${referenceGallery(p)}${sourceFooter(data,\"pages\")}</article>");
  // Dated announcements precede undated archival material.
  replace("(b.date||b.updated).localeCompare(a.date||a.updated)","(k==='news'?(b.date||'').localeCompare(a.date||'')||(b.updated||'').localeCompare(a.updated||''):(b.date||b.updated||'').localeCompare(a.date||a.updated||''))");
- return calendarGuide(guideV315(churchHome(restoreGuide(articleIllustrations(refineEditorialLabels(editorialTiles(outlineServiceIcons(compactFooter(panoramicHome(villageTheme(pageBannerPatch(simplifyCrest(contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s))))))))))))))))))))))
+ return simplifyGuideActions(calendarGuide(guideV315(churchHome(restoreGuide(articleIllustrations(refineEditorialLabels(editorialTiles(outlineServiceIcons(compactFooter(panoramicHome(villageTheme(pageBannerPatch(simplifyCrest(contextualPublic(pdfPublicPatch(restrictCalendar(agendaPublic(extendPublic(cropPublic(coverNews(angleNews(patchNews(s)))))))))))))))))))))))
 }
 
 // V2.4 — actualités : illustration à droite, catégorie par défaut.
@@ -286,5 +286,15 @@ function calendarGuide(s){
  if(!g.includes(old))throw Error('Navigation guide introuvable');
  g=g.replace(old,"if(act==='calendar-new'){if(go('event')){const f=wrap.querySelector('[data-form=proposal]');if(f?.elements.date){f.elements.date.value=v;const all=f.elements.allDay;if(all)all.checked=true;for(const n of ['start_time','end_time','end'])if(f.elements[n])f.elements[n].value='';notify('Simulation : date '+v+' préremplie.')}}return} if(act==='tab'){go(({home:'home',calendar:'calendar',catalog:'news'");
  g=g.replace("const key='srm-guide-v315',seen=key+'-seen';","const key='srm-guide-v3151',seen='srm-guide-v315-seen';");
+ return s.slice(0,i+8)+g+s.slice(j);
+}
+
+function simplifyGuideActions(s){
+ const i=s.lastIndexOf('<script>'),j=s.lastIndexOf('</script>');
+ if(i<0||j<i)throw Error('Guide introuvable');
+ let g=s.slice(i+8,j).replaceAll('Fermer sans perdre la saisie','Annuler').replaceAll('Saisie conservée automatiquement sur cet appareil.','');
+ const marker="if(act==='new'||act==='edit')";
+ if(!g.includes(marker))throw Error('Simulation introuvable');
+ g=g.replace(marker,"if(act==='cancel'){if(confirm('Abandonner la saisie fictive ?')){go('home');notify('Simulation : saisie abandonnée.')}return} "+marker);
  return s.slice(0,i+8)+g+s.slice(j);
 }
