@@ -91,10 +91,31 @@ async function backupSnapshot(db){const result=await db.batch(BACKUP_TABLES.map(
 async function backupObject(env,m){if(!/^(?:originals|optimized)\/[0-9a-f-]{36}$/.test(m.object_key)||!Number.isSafeInteger(m.size)||m.size<1||m.size>MEDIA_LIMIT||!env.MEDIA)throw Error('Média invalide ou stockage indisponible');const o=await env.MEDIA.get(m.object_key);if(!o||o.size!==m.size)throw Error('Média manquant');const bytes=o.arrayBuffer?new Uint8Array(await o.arrayBuffer()):new Uint8Array(o.body);if(bytes.length!==m.size||hex(await crypto.subtle.digest('SHA-256',bytes))!==m.sha256)throw Error('Intégrité média non vérifiée');return bytes}
 async function* backupEntries(req,env,assets,snapshot,data){yield {name:'backup.json',data};for(const [name,value] of Object.entries(assets.backupFiles)){if(typeof value!=='string')throw Error('Ressource de sauvegarde invalide');yield {name,data:encoder.encode(value)}}yield {name:'site.html',data:encoder.encode(assets.site)};yield {name:'gestion.html',data:encoder.encode(assets.admin)};for(const name of Object.keys(PDF_VENDOR)){const res=await pdfVendor(req,assets,name);yield {name:'vendor/pdfjs/'+name,data:new Uint8Array(await res.arrayBuffer())}}for(const name of Object.keys(OCR_ASSETS)){const res=await serveOcr(req,env,assets,name);yield {name:'vendor/ocr/'+name,data:new Uint8Array(await res.arrayBuffer())}}for(const m of [...snapshot.tables.media,...snapshot.tables.media_copies])yield {name:'media/'+m.object_key,data:await backupObject(env,m)}}
 async function exportBackup(req,env,assets,user){admin(user);if(!assets.backupFiles||!['worker.mjs','schema.sql','server.mjs','restore.mjs','LISEZ-MOI.txt'].every(k=>typeof assets.backupFiles[k]==='string'))fail(503,'Le paquet logiciel de sauvegarde est indisponible.');const snapshot=await backupSnapshot(env.DB),data=encoder.encode(JSON.stringify(snapshot));if(data.length>32*1024*1024)fail(413,'Données trop volumineuses pour cet export pilote.');return response(generatorStream(backupZip(backupEntries(req,env,assets,snapshot,data))),200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="srm-sauvegarde-'+now().slice(0,10)+'.zip"'})}
+
+const feedbackKeys=["design","navigation","contenus","gestion","secretariat","communal","associations","global"];
+function validateFeedback(b){
+ if(b.consent!==true||typeof b.submissionId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(b.submissionId))fail(400,'Consentement et référence requis.');
+ if(!b.ratings||typeof b.ratings!=='object'||Array.isArray(b.ratings)||Object.keys(b.ratings).some(k=>!feedbackKeys.includes(k)))fail(400,'Notes invalides.');
+ const ratings=Object.fromEntries(feedbackKeys.map(k=>[k,b.ratings[k]??null]));
+ if(Object.values(ratings).some(n=>n!==null&&(!Number.isInteger(n)||n<1||n>5))||!Object.values(ratings).some(Number.isInteger))fail(400,'Choisissez au moins une note valide.');
+ return {id:b.submissionId,ratings,comment:str(b.comment??'',2000),date:now(),version:'3.14'};
+}
+async function saveFeedback(req,db){
+ const x=validateFeedback(await body(req)),key='feedback:'+x.id;
+ if(await first(db,'SELECT key FROM metadata WHERE key=?',key))return json({ok:true,reference:x.id});
+ const result=await exec(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%')<500 AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%' AND substr(json_extract(value,'$.date'),1,10)=?)<100",key,JSON.stringify(x),x.date.slice(0,10));
+ if(!changed(result)&&!(await first(db,'SELECT key FROM metadata WHERE key=?',key)))fail(429,'Limite de retours atteinte. Contactez le secrétariat.');
+ return json({ok:true,reference:x.id},201);
+}
+async function listFeedback(db){
+ const list=await rows(db,"SELECT value FROM metadata WHERE key LIKE 'feedback:%' ORDER BY json_extract(value,'$.date') DESC LIMIT 500");
+ return json({items:list.map(x=>JSON.parse(x.value))});
+}
+
 async function route(req,env,assets){
  const u=new URL(req.url),p=u.pathname,method=req.method;
  // Only published read routes bypass the shared password; all other routes remain gated.
- const publicRead=((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public');
+ const publicRead=((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public')||(method==='POST'&&p==='/api/feedback');
  if(!publicRead){const blocked=await gate(req,env);if(blocked)return blocked;}
  const db=env.DB;if(!db)fail(503,'Base non raccordée.');
  if(!['GET','HEAD','POST'].includes(method))fail(405,'Méthode non autorisée.');
@@ -107,6 +128,7 @@ async function route(req,env,assets){
  if(p.startsWith('/vendor/pdfjs/')&&['GET','HEAD'].includes(method)){requireUser(await session(req,db));return pdfVendor(req,assets,p.slice('/vendor/pdfjs/'.length))}
  if(p.startsWith('/media/')&&['GET','HEAD'].includes(method))return serveMedia(req,env,p.slice(7));
  if(p==='/api/public'&&method==='GET')return json(await publicData(db));
+ if(p==='/api/feedback'&&method==='POST')return saveFeedback(req,db);
  if(p==='/api/status'&&method==='GET'){const a=await session(req,db),n=await first(db,"SELECT count(*) AS n FROM accounts WHERE role='admin'");const categories=await rows(db,"SELECT DISTINCT kind,json_extract(payload,'$.kind') AS label FROM documents WHERE kind IN ('news','events','docs','assos') AND json_extract(payload,'$.published')=1 AND json_extract(payload,'$.kind') IS NOT NULL ORDER BY label");return json({initialized:n.n>0,user:a,associationOptions:await associations(db),categoryOptions:categories})}
  if(method==='POST'&&['/api/bootstrap','/api/register','/api/login'].includes(p)){
   const b=await body(req),name=username(b.username);
@@ -128,6 +150,7 @@ async function route(req,env,assets){
   if(!changed(result))fail(409,'Initialisation déjà réalisée.');await audit(db,id,boot?'bootstrap':'register',id);return json({ok:true,status:boot?'active':'pending'},201)
  }
  const user=await session(req,db);requireUser(user);
+ if(p==='/api/feedback'&&method==='GET'){admin(user);return listFeedback(db)}
  if(p==='/api/media-copy'&&method==='GET'){const m=await copyOwner(db,user,u.searchParams.get('id'));return json({copy:copyView(await mediaCopy(db,m.id))})}
  if(p==='/api/media-copy'&&method==='POST')return uploadPdfCopy(req,env,user,u.searchParams.get('id'));
  if(p==='/api/media-copy/approve'&&method==='POST'){const v=await body(req);return approvePdfCopy(env,user,v.id)}
