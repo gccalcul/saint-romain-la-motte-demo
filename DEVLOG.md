@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.12**.
+Version de référence du site unique : **V3.13**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -236,7 +236,15 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Les aperçus d’administration et l’enregistrement serveur ont été vérifiés pour ces quatre brouillons ; le rendu public/mobile des brouillons n’a pas été vérifié. La comparaison visuelle et au corpus initial distinct de 235 images reste à faire.
 - Suite : continuer les rubriques admissibles de `rapport.csv` en utilisant les médias existants lorsqu’ils sont identiques, puis contrôler les aperçus et actualiser les totaux.
 
+## V3.13 — première variante esthétique « vitrine village » (3 décembre 2026)
+
+- Retour utilisateur : présentation trop scolaire / portail administratif, souhait de couleurs joyeuses et d'un design plus moderne. Comparaison éditoriale des accueils de Villerest (https://www.villerest.fr/ : identité locale, accès en un clic et actualités illustrées), Renaison (https://www.renaison.fr/ : cadre de vie) et Saint-Haon-le-Châtel (https://www.sainthaonlechatel.fr/fr/ : village de caractère). Consultation textuelle des pages, pas de capture visuelle des sites voisins ; palette et composition originales, sans copie de leur graphisme.
+- Première variante réversible via villageTheme() dans pilot/build-public.mjs : accueil photographique en grand bloc asymétrique vert profond, accents miel et corail, fond crème, accès « Découvrir notre village », pictogrammes existants recolorés par rubrique, cartes et boutons arrondis, adaptation mobile et mouvement réduit. Navigation, recherche, présentation des actualités (image à droite), blason simplifié, administration et contenu inchangés.
+- Déploiement confirmé à 100 %, empreinte site.html f16d2e26159883065e4ce084ed33893c523a38a6 ; six autres modules et D1/R2/secret conservés. Syntaxe du builder, substitution, trois palettes, accueil, blason et bandeau contrôlés. Aucun changement de brouillons E5, aucune publication ni suppression. Recette visuelle réelle et retour utilisateur nécessaires ; variante esthétique non définitive.
+
 ## À faire — ordre de reprise proposé
+
+- [ ] Valider la direction esthétique V3.13 sur ordinateur et mobile ; ajuster l'accueil après retour utilisateur.
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
