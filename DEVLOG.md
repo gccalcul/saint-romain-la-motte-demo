@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.14**.
+Version de référence du site unique : **V3.14.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -274,6 +274,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Rétablissement demandé par l’utilisateur des liens Visite guidée et Tuto en haut du site public et dans la gestion, plus accès au questionnaire (également en pied de page public). 34 étapes : 10 publiques avec navigation et mise en évidence des rubriques, 10 secrétariat, 7 équipe communale, 7 associations. Parcours de gestion explicatifs sans modification de données ; rôle sélectionnable pour présentation, aucun droit supplémentaire. Aide sur import multiple, bandeau, OCR affiches et PDF, consigne IA, métadonnées et indexation, pause/reprise, compression/rétention simulée, validation, historique et sauvegarde ZIP. Aides contextuelles existantes conservées.
 - Suite au rappel explicite de l’utilisateur, huit critères de notation historiques (1–5 ou non évalué), commentaire facultatif 2 000 caractères, consentement et avertissement de ne pas saisir de données personnelles. POST de même origine accessible depuis le site public, stockage privé dans metadata (clé feedback:UUID), déduplication par UUID, plafond 100 avis/jour et 500 au total. GET réservé au secrétariat authentifié, notes moyennes et commentaires affichés via textContent dans Tuto → Consulter les avis reçus. Pas de publication GitHub, pas de collecte nominative ni d’adresse IP dans ces enregistrements. Les avis entrent dans la sauvegarde ZIP via metadata. Ancien historique GitHub non importé. Pas de CAPTCHA, limites globales susceptibles d’être atteintes en cas d’abus ; à revoir avant ouverture officielle.
 - Sept tests de validation des avis, syntaxe des scripts public/admin, présence des accès et routes, concordance des scripts déployés et du Worker sauvegardé, déploiement à 100 % vérifiés. Aucun avis fictif enregistré, aucun contenu ou brouillon modifié. Recette réelle navigateur (navigation, clavier, mobile, formulaire et consultation authentifiée) à effectuer.
+
+## V3.14.1 — suppression réversible des contenus (3 décembre 2026)
+
+- Demande utilisateur : bouton Supprimer dans Espace mairie → Contenus, Modifier et Historique conservés. Réservé au secrétariat pour actualités, événements, documents et annuaire. Confirmation nominative, retrait du site par published=false, marqueur deleted=true, nouvelle révision, journal d'audit et corbeille par rubrique. Historique permet de restaurer une version antérieure non supprimée. Les originaux restent conservés ; pages permanentes, identité et alerte protégées pour éviter de casser la navigation. Les propositions visant un contenu supprimé sont bloquées et les propositions déjà en attente deviennent obsolètes par conflit de révision.
+- Huit tests logiques réussis (retrait, révision, conservation des fichiers, audit, droits, protection des pages et conflit), syntaxe admin/Worker et déploiement 100 % vérifiés, runtime ZIP synchronisé. Aucun contenu réellement supprimé pendant les tests. Recette authentifiée de suppression/restauration restant à faire.
 
 ## À faire — ordre de reprise proposé
 
