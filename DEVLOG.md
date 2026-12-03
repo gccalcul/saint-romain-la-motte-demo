@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.14.2**.
+Version de référence du site unique : **V3.15**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -284,6 +284,12 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Photo WebP 576 × 768 fournie par l’utilisateur, 117 368 octets, empreinte SHA-256 vérifiée avant déploiement. Cadrage portrait conservé sur ordinateur, déport à droite, fond flouté issu de la même photo ; sur mobile recadrage haut et cartouche en bas. Aucune retouche du monument. Crédit à confirmer avant ouverture officielle. Photo intégrée au builder et au module public, ancien visuel conservé dans les sources. Déploiement 100 % vérifié, six autres modules inchangés. Contrôle visuel réel à effectuer.
 
+## V3.15 — restauration de la visite guidée interactive (3 décembre 2026)
+
+- Demande utilisateur : rétablir les demandes historiques V1.6/V1.8 et les appliquer au pilote collaboratif. 59 étapes (32 publiques issues de l’ancien parcours, 27 de gestion actualisées) et 22 étapes express. Bienvenue au premier accès à l’accueil dans la session, choix complète/express/libre ou parcours par rôle ; chapitres et sélecteur d’étape permanents ; titre réel de page, exemples, progression et reprise après rechargement via sessionStorage. Sur le site public, cadrage haut de page par défaut, spotlight avec titre et onglet actif, barre de recherche mise en évidence ; bouton Voir la zone pour défiler volontairement. Navigation publique réelle, onglets actifs existants conservés.
+- Gestion : 27 instantanés HTML générés à partir du véritable moteur de rendu de gestion, sur données fictives, dans un Shadow DOM distinct du véritable espace de gestion ; champs modifiables, navigation et quelques actions simulées (brouillon, validation, corbeille, bandeau, métadonnées, etc.). Liens, fichiers et opérations serveur neutralisés ; aucun compte ni droit réel modifié. OCR, compression, sauvegarde et certaines commandes sont présentés/simulés, pas exécutés. Exemples et textes couvrent import multiple, salles, OCR affiche/PDF, indexation, compression, rétention, validation, corbeille, sauvegarde. Données de génération dans pilot/guide-v315-data.mjs, intégrées aux deux interfaces ; guideV315() dans builder et guide admin mis à jour. Régénérer les instantanés si le moteur d’administration évolue.
+- Questionnaire historique à huit critères conservé, accessible pendant la visite et en fin de parcours, retour au parcours possible ; stockage privé et lecture secrétariat inchangés. Aucun avis ni contenu fictif enregistré. 11 contrôles statiques, syntaxe JavaScript des deux interfaces et déploiement à 100 % vérifiés. Cinq autres modules inchangés, photo et bindings conservés. Recette réelle navigateur (desktop/mobile, focus clavier, spotlight, actions simulées et avis) encore nécessaire. Pas de test authentifié sur données réelles.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Valider la direction esthétique V3.13 sur ordinateur et mobile ; ajuster l'accueil après retour utilisateur.
@@ -291,7 +297,7 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
 - [x] V3.14 : tutoriel actualisé, visite publique et parcours explicatifs par rôle, questionnaire privé rétabli.
-- [ ] Recette complète des 34 étapes sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; affiner les démonstrations de gestion et la protection anti-abus.
+- [ ] Recette complète des 59 étapes (22 express) V3.15 sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
 
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
 - [x] Développer une voie d'import serveur des 16 illustrations recensées et élargir les galeries permanentes (V3.10).
