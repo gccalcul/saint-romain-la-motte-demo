@@ -227,6 +227,15 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Après accord de l’utilisateur, les quatre JPG distants détachés et sans référence D1/R2 ont été purgés (1 233 701 octets libérés). L’absence de lignes D1 et de clés R2 a été vérifiée. La page reste en brouillon.
 - Total E5 déclaré après cette étape : 17 pages en brouillon, 190 pièces jointes (112 WebP, 4 PNG et 74 fichiers conservés dans leur format source). Aucun E5 publié.
 
+## E5 — compléments patrimoniaux en brouillon (3 décembre 2026)
+
+- Quatre pages permanentes supplémentaires enregistrées en brouillon : Four (4 médias), Grands Couverts (3), Cimetières (1) et RN7 (2). Total E5 contrôlé dans l’administration : 21 pages en brouillon et 200 pièces jointes (114 WebP, 6 PNG et 80 fichiers conservés dans leur format source). Aucun contenu E5 n’a été publié.
+- Pour Four, deux photographies ont été remplacées dès l’import par leurs copies WebP q95, avec un gain mesuré de 984 473 octets. Les schémas, la carte illustrée et les photographies sans gain restent dans leurs formats d’origine. Les originaux locaux n’ont pas été modifiés.
+- Textes alternatifs, légendes et crédits renseignés à partir des sources, sans identification des personnes visibles. Les droits de réutilisation sont présumés suivant l’instruction de l’utilisateur sur l’ancien site.
+- Contrôle D1 au 3 décembre : 218 médias, 169 040 843 octets. Le plafond applicatif de 256 Mio laisse environ 99 394 613 octets. La comparaison SHA-256 locale montre des médias E5 déjà présents dans le pilote ; ils ont été conservés/réutilisés, sans nouvelle copie de stockage. Aucun doublon SHA-256 interne aux médias interrogés.
+- Les aperçus d’administration et l’enregistrement serveur ont été vérifiés pour ces quatre brouillons ; le rendu public/mobile des brouillons n’a pas été vérifié. La comparaison visuelle et au corpus initial distinct de 235 images reste à faire.
+- Suite : continuer les rubriques admissibles de `rapport.csv` en utilisant les médias existants lorsqu’ils sont identiques, puis contrôler les aperçus et actualiser les totaux.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
