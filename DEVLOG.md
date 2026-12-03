@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.16.1**.
+Version de référence du site unique : **V3.16.2**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -308,6 +308,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Demande utilisateur : réduire les contributions déjà validées. Le secrétariat voit par défaut uniquement les contributions en attente et leur compteur ; les brouillons sont dans un panneau replié séparé, les contributions publiées et refusées dans « Historique des contributions » replié, avec compteurs et lignes synthétiques (titre, rubrique, date, statut), détails et actions existantes accessibles à l’ouverture. Aucun changement de droits, de données ni du circuit de validation. Les vues des autres profils restent inchangées.
 - Tutoriel synchronisé avec un exemple fictif d’historique ; 15 tests de classement/rendu/actions réussis, syntaxe JavaScript et déploiement à 100 % vérifiés. Cinq autres modules inchangés. Recette authentifiée visuelle restant à effectuer. Le plafond de 200 contributions renvoyées par le serveur reste inchangé.
+
+## V3.16.2 — synthèse des avis reçus (3 décembre 2026)
+
+- Demande utilisateur : synthèse des avis dans l'espace mairie. Tableau de bord élargi, compteur des avis et commentaires, moyenne de l'appréciation générale, barres par critère avec effectif de notes, critères les mieux et moins bien notés (ex æquo conservés), répartition de la note générale. Commentaires et détail individuel repliés. Critères non évalués exclus des moyennes ; avertissement si moins de cinq avis. Actualisation manuelle.
+- Calcul statistique local, sans IA ni envoi externe. Aucun commentaire ni avis modifié. Accès réservé au secrétariat inchangé ; données et cinq autres modules inchangés. Treize tests de calcul et contrôle du code réussis, syntaxe JavaScript et déploiement à 100 % vérifiés. Contrôle visuel authentifié restant à effectuer.
 
 ## À faire — ordre de reprise proposé
 
