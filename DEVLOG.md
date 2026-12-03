@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.15**.
+Version de référence du site unique : **V3.15.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -290,6 +290,13 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Gestion : 27 instantanés HTML générés à partir du véritable moteur de rendu de gestion, sur données fictives, dans un Shadow DOM distinct du véritable espace de gestion ; champs modifiables, navigation et quelques actions simulées (brouillon, validation, corbeille, bandeau, métadonnées, etc.). Liens, fichiers et opérations serveur neutralisés ; aucun compte ni droit réel modifié. OCR, compression, sauvegarde et certaines commandes sont présentés/simulés, pas exécutés. Exemples et textes couvrent import multiple, salles, OCR affiche/PDF, indexation, compression, rétention, validation, corbeille, sauvegarde. Données de génération dans pilot/guide-v315-data.mjs, intégrées aux deux interfaces ; guideV315() dans builder et guide admin mis à jour. Régénérer les instantanés si le moteur d’administration évolue.
 - Questionnaire historique à huit critères conservé, accessible pendant la visite et en fin de parcours, retour au parcours possible ; stockage privé et lecture secrétariat inchangés. Aucun avis ni contenu fictif enregistré. 11 contrôles statiques, syntaxe JavaScript des deux interfaces et déploiement à 100 % vérifiés. Cinq autres modules inchangés, photo et bindings conservés. Recette réelle navigateur (desktop/mobile, focus clavier, spotlight, actions simulées et avis) encore nécessaire. Pas de test authentifié sur données réelles.
 
+## V3.15.1 — calendrier de gestion tous profils (3 décembre 2026)
+
+- Demande utilisateur : calendrier mensuel dans l’espace mairie pour secrétariat, équipe communale et associations. Navigation mois précédent/suivant, aujourd’hui et actualisation ; date et + ouvrent le formulaire Agenda existant avec date de début renseignée et journée entière par défaut (horaires modifiables). Événements publiés et actualités effectivement inscrites à l’agenda via /api/public ; propositions draft/pending disponibles via /api/workspace, selon droits existants. Secrétariat voit les propositions disponibles dans son tableau de bord (limite 200), les autres leurs propres propositions uniquement. Événements multi-jours et horaires pris en compte ; liens vers les fiches publiques, brouillons propres modifiables. Codes couleur et libellés de statut, navigation clavier et défilement horizontal mobile. Aucun nouveau droit de publication, serveur et base inchangés.
+- Tutoriel actualisé : 62 étapes complètes et 25 express, un calendrier fictif par rôle, sélection d’une date et préremplissage dans la simulation. Ancienne progression réinitialisée du fait des nouveaux indices, choix de bienvenue conservé. Instantanés et données du guide synchronisés.
+- Onze tests calendrier et six tests tutoriel réussis, syntaxe JavaScript vérifiée et déploiement à 100 % confirmé. Cinq autres modules inchangés, photo et avis préservés. Aucun événement réel créé pendant les tests. Recette authentifiée sur les trois profils, mobile et formulaire réel à effectuer.
+- Proposition esthétique (non appliquée en attente de choix utilisateur) : menu latéral, charte verte publique adaptée à l’administration, tableau de bord orienté actions, sections ouvertes, séparation liste/édition, aides et options techniques repliables, actions d’enregistrement persistantes.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Valider la direction esthétique V3.13 sur ordinateur et mobile ; ajuster l'accueil après retour utilisateur.
@@ -297,7 +304,7 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
 - [x] V3.14 : tutoriel actualisé, visite publique et parcours explicatifs par rôle, questionnaire privé rétabli.
-- [ ] Recette complète des 59 étapes (22 express) V3.15 sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
+- [ ] Recette complète des 62 étapes (25 express) V3.15.1 sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
 
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
 - [x] Développer une voie d'import serveur des 16 illustrations recensées et élargir les galeries permanentes (V3.10).
