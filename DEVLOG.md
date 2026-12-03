@@ -210,6 +210,12 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Contrôle : les seize rubriques E5 figurent à l’état « Brouillon » dans l’administration avec leurs médias enregistrés. Le rendu de chaque brouillon et la recette mobile restent à faire ; aucune validation ni publication n’a été lancée.
 - Déduplication : copies exactes internes repérées ; aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers E5. Les similitudes visuelles ne sont pas couvertes. Le corpus initial distinct de 235 images reste introuvable dans les emplacements accessibles ; la comparaison à cette référence demeure en attente. E4 Châteaux reste publié et inchangé.
 - Suite : résoudre le plafond d’import pour le quatrième fichier de Poste et les autres rubriques pertinentes, comparer au corpus initial de 235 dès qu’il sera fourni et vérifier les aperçus sans publier.
+## E5 — compléments d’import WebP (3 décembre 2026)
+
+- Six WebP q95 ajoutés aux brouillons Médiathèque, Horaires et Poste : cinq remplacent les JPG d’origine dans les pages, et un complète la galerie Poste. Les crédits, légendes et textes alternatifs ont été conservés ou renseignés. Les cartes postales, documents illustrés et logo restent dans leur format source. Les 16 pages E5 demeurent en brouillon ; aucune publication n’a été lancée.
+- Le lot comporte désormais 186 pièces jointes (108 WebP, 4 PNG et 74 fichiers conservés dans leur format source). Les cinq remplacements mesurent un gain cumulé de 986 066 octets par rapport aux JPG. Le purge des cinq anciens objets détachés du stockage du pilote reste à effectuer après confirmation au moment de cette suppression permanente ; les originaux locaux n’ont pas été modifiés.
+- La déduplication au corpus initial de 235 images et le contrôle visuel des rendus de brouillon restent à faire. E4 Châteaux n’a pas été modifié.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
