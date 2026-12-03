@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.16.2**.
+Version de référence du site unique : **V3.16.3**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -313,6 +313,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Demande utilisateur : synthèse des avis dans l'espace mairie. Tableau de bord élargi, compteur des avis et commentaires, moyenne de l'appréciation générale, barres par critère avec effectif de notes, critères les mieux et moins bien notés (ex æquo conservés), répartition de la note générale. Commentaires et détail individuel repliés. Critères non évalués exclus des moyennes ; avertissement si moins de cinq avis. Actualisation manuelle.
 - Calcul statistique local, sans IA ni envoi externe. Aucun commentaire ni avis modifié. Accès réservé au secrétariat inchangé ; données et cinq autres modules inchangés. Treize tests de calcul et contrôle du code réussis, syntaxe JavaScript et déploiement à 100 % vérifiés. Contrôle visuel authentifié restant à effectuer.
+
+## V3.16.3 — avis reçus en page intégrée (3 décembre 2026)
+
+- Demande utilisateur : supprimer la popup des avis. Rubrique native du menu latéral, onglet actif, page dans la zone de travail, synthèse et graphiques en deux colonnes sur ordinateur et une sur mobile. Indicateurs, commentaires et détails repliés, actualisation conservés. Accès secrétariat uniquement ; cache effacé à la déconnexion. Accès depuis le tutoriel réel redirigé vers la rubrique, démonstration fictive distincte accessible dans la navigation simulée.
+- Onze contrôles de rendu, états vide/chargement/erreur, échappement des commentaires et séparation des rôles réussis. Syntaxe JS et déploiement à 100 % vérifiés, cinq autres modules inchangés. Aucune modification des avis ni des droits. Contrôle visuel authentifié à effectuer.
 
 ## À faire — ordre de reprise proposé
 
