@@ -200,15 +200,15 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 
 
-## E5 — imports de six rubriques en brouillon (3 décembre 2026)
+## E5 — imports de sept rubriques en brouillon (3 décembre 2026)
 
-- Reprise de l’audit du ZIP et du rapport `rapport.csv`. Les brouillons serveur vérifiés sont : Paysages (49 pièces), Croix (11), Ormes (6), Ponts (10), Cartes (40) et Agriculture (7). Au total : 123 pièces avec alt, légendes et crédits renseignés ; chaque page conserve son contenu source et son URL. Aucun contenu E5 n’a été publié.
-- Optimisations q95 conservées uniquement si elles réduisent le poids : Paysages, 49 WebP (gain 86 889 796 octets) ; Croix, 11 WebP (1 159 692 octets) ; Ormes, cinq WebP plus le dessin du scolyte conservé en PNG (4 652 166 octets) ; Ponts, cinq WebP et cinq JPEG d’origine conservés car leurs WebP étaient plus lourds (gain 2 801 812 octets). Gain mesuré cumulé : 95 503 466 octets.
+- Reprise de l’audit E5 et du rapport `rapport.csv`. Les brouillons vérifiés comprennent sept rubriques et 155 pièces jointes, toutes avec texte alternatif, légende et crédit ; aucun contenu E5 n’a été publié.
+- Optimisation WebP q95 conservée uniquement lorsqu’elle réduit le poids. Les sept rubriques comptent 99 WebP, un dessin PNG et 55 originaux conservés ; gain cumulé mesuré : 124 414 238 octets. Cartes, documents illustrés et images sans gain restent dans leur format source.
 - Cartes : 40 cartes postales et vues historiques conservées dans leurs formats originaux. Agriculture : sept originaux conservés, les essais WebP q95 étant tous plus lourds. Les fichiers sources locaux n’ont pas été modifiés. Seuls les originaux précédemment joints au brouillon Paysages ont été retirés de cette page et remplacés par leurs WebP ; ils restent dans le dossier source.
 - Crédits : ancien site communal, auteur ou prêteur non identifié dans les fichiers fournis ; aucun nom inventé. La confirmation des droits de diffusion a été cochée dans l’administration selon l’instruction de Camille concernant les contenus repris de l’ancien site. Deux photos d’Agriculture comportent des personnes ; textes descriptifs collectifs, sans nom ni identification. Le contrôle initial de photos à revoir couvre 21 candidats sur l’ensemble de l’archive.
-- Contrôle : états « Brouillon » et pièces jointes visibles dans la revue de l’administration pour les six pages ; les miniatures et les métadonnées sont affichées. L’aperçu public des brouillons et la recette visuelle complète sur mobile restent à faire.
-- Déduplication : 10 copies binaires internes à l’archive sont recensées dans le manifeste existant. Aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers de l’archive. Ces vérifications n’établissent pas l’absence de doublons visuels. Le corpus initial distinct de 235 images manque toujours ; la comparaison à cette référence reste à faire. E4 Châteaux (12 images) demeure publié et n’a pas été modifié.
-- Suite : poursuivre les rubriques pertinentes de `rapport.csv`, traiter les photos de personnes sans identification et conserver cartes/documents illustrés sans perte ; comparer les images au corpus de 235 dès qu’il est disponible ; contrôler visuellement chaque brouillon sans publication.
+- Contrôle : les sept éléments E5 sont visibles à l’état « Brouillon » dans l’administration, avec pièces jointes, miniatures et métadonnées. L’aperçu de chaque brouillon et la recette mobile restent à faire.
+- Déduplication : les copies exactes internes sont repérées et une ressource commune est prévue pour les rattachements répétés. Aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers E5 ; les similitudes visuelles ne sont pas couvertes. Le corpus initial distinct de 235 images manque toujours ; comparaison à cette référence à faire. E4 Châteaux demeure publié et inchangé.
+- Suite : traiter les autres rubriques pertinentes, vérifier les photos de personnes sans identification, comparer au corpus initial de 235 dès qu’il sera fourni et contrôler le rendu de chaque brouillon sans publication.
 
 ## À faire — ordre de reprise proposé
 
