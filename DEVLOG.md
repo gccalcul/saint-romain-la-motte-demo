@@ -221,6 +221,12 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Après accord explicite de l’utilisateur, les cinq JPG remplacés et détachés ont été supprimés du stockage R2 et de leurs cinq lignes D1 correspondantes, après contrôle de zéro référence dans les documents, révisions, propositions et copies. 8 245 766 octets libérés. Les originaux locaux restent intacts.
 - Vérification après purge : les cinq lignes D1 et les cinq clés R2 sont absentes. Le brouillon conserve les copies WebP. Aucun contenu n’a été publié.
 
+## E5 — galerie Moulins et remplacement WebP (3 décembre 2026)
+
+- Quatre photographies de la page Moulins ont été optimisées en WebP q95, avec conservation du bandeau, crédits, légendes et textes alternatifs. Le brouillon contient les quatre WebP (607 664 octets) à la place des quatre JPG (1 233 701 octets), soit 626 037 octets de gain. Les originaux locaux n’ont pas été modifiés.
+- Après accord de l’utilisateur, les quatre JPG distants détachés et sans référence D1/R2 ont été purgés (1 233 701 octets libérés). L’absence de lignes D1 et de clés R2 a été vérifiée. La page reste en brouillon.
+- Total E5 déclaré après cette étape : 17 pages en brouillon, 190 pièces jointes (112 WebP, 4 PNG et 74 fichiers conservés dans leur format source). Aucun E5 publié.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
