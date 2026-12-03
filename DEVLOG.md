@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.13.5**.
+Version de référence du site unique : **V3.13.6**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -263,6 +263,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 ## V3.13.5 — titres des rubriques agrandis, sans flèches (3 décembre 2026)
 
 - À la demande utilisateur : suppression des flèches décoratives, titre porté de 1,04 à 1,16 rem sur ordinateur et de 0,98 à 1,08 rem sur mobile. Soulignement au survol et au focus clavier. Pictogrammes, composition et liens inchangés. Correctif CSS réversible refineEditorialLabels(). Syntaxe et marqueurs contrôlés, déploiement à 100 % vérifié, six autres modules inchangés. Rendu visuel à confirmer, en particulier les intitulés longs.
+
+## V3.13.6 — illustrations éditoriales des actualités (3 décembre 2026)
+
+- Demande utilisateur : compléter les dix premières actualités dépourvues d’image. Ordre public vérifié : date de publication décroissante, puis date de mise à jour et ordre des identifiants en cas d’égalité. L’article TEST comporte déjà une image et reste inchangé. Neuf illustrations vectorielles originales et distinctes, intégrées à la présentation publique (sécheresse, deux archives de coupures électriques, dégrèvement, horaires mairie, exposition MARPA, moustiques, BAFA, recensement). Légende Illustration graphique et texte alternatif ; aucune photographie fictive ni source tierce. Images affichées en liste et en détail, priorité absolue aux véritables pièces jointes. Choix technique : ressources intégrées au site, non ajoutées à la médiathèque ; aucun changement D1/R2 ou de contenu. Correctif réversible articleIllustrations().
+- Sept contrôles sur fixture et neuf contrôles de génération des SVG/HTML sur le module déployé, priorité de l’image existante confirmée. Déploiement à 100 % vérifié, six autres modules inchangés. Contrôle visuel des illustrations et du recadrage des vignettes dans un navigateur restant à faire.
 
 ## À faire — ordre de reprise proposé
 
