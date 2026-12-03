@@ -202,13 +202,13 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## E5 — imports et optimisation en brouillon (3 décembre 2026)
 
-- Reprise de l’audit E5 et de `rapport.csv`. Quinze rubriques sont maintenant proposées en brouillon avec 182 pièces jointes : les huit lots initiaux, puis Seniors, Médiathèque, Souvenirs, Fête des classes, Enfance, Horaires et Coutumes. Aucun contenu E5 n’a été publié.
-- Le lot comprend 101 WebP q95, une illustration PNG et 80 fichiers conservés dans leur format d’origine. Le gain WebP déjà importé reste de 124 610 949 octets. Les cartes, la brochure de la résidence, les archives illustrées, le logo et les fichiers sans gain restent dans leur format source.
-- Pour les rubriques ajoutées, la comparaison q95 locale a trouvé des gains supplémentaires sur plusieurs photographies. Ces versions n’ont pas toutes pu être jointes aux brouillons : le quota du pilote de 256 Mio a été atteint pendant l’import de la page Poste. Poste reste à terminer ; le pilote a refusé plusieurs fichiers et n’a pas enregistré cette rubrique parmi les brouillons.
+- Reprise de l’audit E5 et de `rapport.csv`. Seize rubriques sont proposées en brouillon avec 185 pièces jointes : les huit lots initiaux, puis Seniors, Médiathèque, Souvenirs, Fête des classes, Enfance, Horaires, Coutumes et Poste. Aucun contenu E5 n’a été publié.
+- Le lot comprend 102 WebP q95, quatre PNG et 79 fichiers conservés dans leur format d’origine. Le gain WebP importé mesuré est de 124 611 027 octets. Les cartes, la brochure de la résidence, les archives illustrées, le logo et les fichiers sans gain restent dans leur format source.
+- Pour les rubriques ajoutées, la comparaison q95 locale a trouvé des gains supplémentaires sur plusieurs photographies. Ces versions n’ont pas toutes pu être jointes : le quota du pilote de 256 Mio a été atteint pendant l’import de Poste. La page Poste est en brouillon avec trois de ses quatre médias ; le dernier fichier n’a pas pu être importé.
 - Crédits et descriptions restent non nominatifs, à l’exception des crédits explicitement fournis par les sources. Les photos de personnes sont décrites sans identification individuelle. La réutilisation des éléments de l’ancien site suit l’instruction de l’utilisateur. Les sources locales n’ont pas été modifiées.
-- Contrôle : les quinze rubriques E5 figurent à l’état « Brouillon » dans l’administration avec leurs médias enregistrés. Le rendu de chaque brouillon et la recette mobile restent à faire ; aucune validation ni publication n’a été lancée.
+- Contrôle : les seize rubriques E5 figurent à l’état « Brouillon » dans l’administration avec leurs médias enregistrés. Le rendu de chaque brouillon et la recette mobile restent à faire ; aucune validation ni publication n’a été lancée.
 - Déduplication : copies exactes internes repérées ; aucun des 14 SHA-256 d’image R2 ne correspond aux 289 fichiers E5. Les similitudes visuelles ne sont pas couvertes. Le corpus initial distinct de 235 images reste introuvable dans les emplacements accessibles ; la comparaison à cette référence demeure en attente. E4 Châteaux reste publié et inchangé.
-- Suite : résoudre le plafond d’import, finir les médias Poste et les autres rubriques pertinentes, comparer au corpus initial de 235 dès qu’il sera fourni et vérifier les aperçus sans publier.
+- Suite : résoudre le plafond d’import pour le quatrième fichier de Poste et les autres rubriques pertinentes, comparer au corpus initial de 235 dès qu’il sera fourni et vérifier les aperçus sans publier.
 ## À faire — ordre de reprise proposé
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
