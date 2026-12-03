@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.13.6**.
+Version de référence du site unique : **V3.14**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -269,13 +269,20 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Demande utilisateur : compléter les dix premières actualités dépourvues d’image. Ordre public vérifié : date de publication décroissante, puis date de mise à jour et ordre des identifiants en cas d’égalité. L’article TEST comporte déjà une image et reste inchangé. Neuf illustrations vectorielles originales et distinctes, intégrées à la présentation publique (sécheresse, deux archives de coupures électriques, dégrèvement, horaires mairie, exposition MARPA, moustiques, BAFA, recensement). Légende Illustration graphique et texte alternatif ; aucune photographie fictive ni source tierce. Images affichées en liste et en détail, priorité absolue aux véritables pièces jointes. Choix technique : ressources intégrées au site, non ajoutées à la médiathèque ; aucun changement D1/R2 ou de contenu. Correctif réversible articleIllustrations().
 - Sept contrôles sur fixture et neuf contrôles de génération des SVG/HTML sur le module déployé, priorité de l’image existante confirmée. Déploiement à 100 % vérifié, six autres modules inchangés. Contrôle visuel des illustrations et du recadrage des vignettes dans un navigateur restant à faire.
 
+## V3.14 — visite guidée, tutoriel et avis (3 décembre 2026)
+
+- Rétablissement demandé par l’utilisateur des liens Visite guidée et Tuto en haut du site public et dans la gestion, plus accès au questionnaire (également en pied de page public). 34 étapes : 10 publiques avec navigation et mise en évidence des rubriques, 10 secrétariat, 7 équipe communale, 7 associations. Parcours de gestion explicatifs sans modification de données ; rôle sélectionnable pour présentation, aucun droit supplémentaire. Aide sur import multiple, bandeau, OCR affiches et PDF, consigne IA, métadonnées et indexation, pause/reprise, compression/rétention simulée, validation, historique et sauvegarde ZIP. Aides contextuelles existantes conservées.
+- Suite au rappel explicite de l’utilisateur, huit critères de notation historiques (1–5 ou non évalué), commentaire facultatif 2 000 caractères, consentement et avertissement de ne pas saisir de données personnelles. POST de même origine accessible depuis le site public, stockage privé dans metadata (clé feedback:UUID), déduplication par UUID, plafond 100 avis/jour et 500 au total. GET réservé au secrétariat authentifié, notes moyennes et commentaires affichés via textContent dans Tuto → Consulter les avis reçus. Pas de publication GitHub, pas de collecte nominative ni d’adresse IP dans ces enregistrements. Les avis entrent dans la sauvegarde ZIP via metadata. Ancien historique GitHub non importé. Pas de CAPTCHA, limites globales susceptibles d’être atteintes en cas d’abus ; à revoir avant ouverture officielle.
+- Sept tests de validation des avis, syntaxe des scripts public/admin, présence des accès et routes, concordance des scripts déployés et du Worker sauvegardé, déploiement à 100 % vérifiés. Aucun avis fictif enregistré, aucun contenu ou brouillon modifié. Recette réelle navigateur (navigation, clavier, mobile, formulaire et consultation authentifiée) à effectuer.
+
 ## À faire — ordre de reprise proposé
 
 - [ ] Valider la direction esthétique V3.13 sur ordinateur et mobile ; ajuster l'accueil après retour utilisateur.
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
-- [ ] Refonte du tutoriel et des aides contextuelles avant la recette finale : reprendre les parcours secrétariat, équipe communale et associations à partir de la version effectivement déployée. Montrer import d'affiche, OCR et ses limites, consigne IA à copier, préremplissage et lieux, PDF comme couverture, pause/reprise des PDF longs, indexation après relecture, compression et validation des copies, stockage et rétention (simulation tant que la purge n'est pas activée), export ZIP confidentiel et restauration locale. Remettre en service et actualiser la visite guidée de présentation du pilote (demande explicite de l'utilisateur) : visite publique, parcours distincts par rôle, chapitres sur les nouvelles fonctionnalités, démonstrations non destructives et vérification de chaque étape dans le navigateur. Adapter ou neutraliser l'ancien mécanisme de retour d'avis vers GitHub public pour éviter la transmission de données personnelles. Ne pas documenter comme actives les fonctions encore prévues.
+- [x] V3.14 : tutoriel actualisé, visite publique et parcours explicatifs par rôle, questionnaire privé rétabli.
+- [ ] Recette complète des 34 étapes sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; affiner les démonstrations de gestion et la protection anti-abus.
 
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
 - [x] Développer une voie d'import serveur des 16 illustrations recensées et élargir les galeries permanentes (V3.10).
