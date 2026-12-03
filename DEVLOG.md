@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.16.3**.
+Version de référence du site unique : **V3.16.4**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -318,6 +318,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Demande utilisateur : supprimer la popup des avis. Rubrique native du menu latéral, onglet actif, page dans la zone de travail, synthèse et graphiques en deux colonnes sur ordinateur et une sur mobile. Indicateurs, commentaires et détails repliés, actualisation conservés. Accès secrétariat uniquement ; cache effacé à la déconnexion. Accès depuis le tutoriel réel redirigé vers la rubrique, démonstration fictive distincte accessible dans la navigation simulée.
 - Onze contrôles de rendu, états vide/chargement/erreur, échappement des commentaires et séparation des rôles réussis. Syntaxe JS et déploiement à 100 % vérifiés, cinq autres modules inchangés. Aucune modification des avis ni des droits. Contrôle visuel authentifié à effectuer.
+
+## V3.16.4 — tutoriel compact sur mobile (3 décembre 2026)
+
+- Variante uniquement à 600 px ou moins, sans changement de parcours ni de contenu : panneau public limité à 42 dVH, texte compact et défilable, exemples, chapitre, étape et options secondaires repliés sous un détail natif ; commandes de navigation principales conservées. Simulation de gestion maintenue dans une fenêtre adaptée (94 dVH au maximum), priorité donnée à la surface simulée. Restauration des éléments d'origine lors du retour au format ordinateur. Correctif partagé pilot/mobile-guide.mjs, appliqué dans build-public.mjs et gestion.html.
+- Contrôles effectués : syntaxe JavaScript du guide de gestion et du builder, marqueurs et idempotence du patch, égalité de l'empreinte du module admin avec GitHub, déploiement Cloudflare à 100 % vérifié (757706eb-6ee0-44ef-9c80-3f75c5cd24f9). Seuls site.html et admin.html ont changé ; cinq autres modules inchangés, DB/MEDIA/PILOT_PASSWORD conservés. Aucun contenu, document ni GC Calcul modifié. Recette visuelle réelle et comportement au redimensionnement à vérifier sur téléphone et ordinateur, notamment les écrans très courts et les simulations. Le site public déployé a été patché directement à partir de la version précédente, sans reconstruction complète du builder.
 
 ## À faire — ordre de reprise proposé
 
