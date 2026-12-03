@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.13.3**.
+Version de référence du site unique : **V3.13.4**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -254,6 +254,11 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 ## V3.13.3 — pictogrammes ajourés (3 décembre 2026)
 
 - À la demande utilisateur : chapeau d’étudiant et poubelle redessinés en contours SVG, sans aplat intérieur ; silhouettes simplifiées, terminaisons arrondies. Épaisseur commune des pictogrammes de rubriques affinée de 3,5 à 3,1 unités SVG. Décors et palette conservés. Correctif réversible outlineServiceIcons(). Contrôle de syntaxe et des deux tracés réussi ; déploiement à 100 % vérifié, six autres modules inchangés. Validation visuelle réelle restant à effectuer.
+
+## V3.13.4 — composition éditoriale des rubriques (3 décembre 2026)
+
+- Choix utilisateur : proposition 4, composition éditoriale sans grandes cartes arrondies. Accès rapides et tuiles des sous-rubriques en lignes ouvertes, pictogramme carré de 72 px avec un seul angle arrondi, fond coloré par catégorie, titre et flèche à droite, filet de séparation. Trois colonnes desktop, deux tablette, une mobile (pictogramme 54 px). Les illustrations des actualités, bandeau panoramique et pied de page sont conservés. Correctif réversible editorialTiles().
+- Syntaxe et restitution de la couleur contrôlées ; déploiement à 100 % vérifié, six autres modules inchangés. Aucun contenu modifié. Contrôle visuel desktop/mobile restant à effectuer.
 
 ## À faire — ordre de reprise proposé
 
