@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 3 décembre 2026  
-Version de référence du site unique : **V3.16.4**.
+Version de référence du site unique : **V3.16.5**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -323,6 +323,14 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 - Variante uniquement à 600 px ou moins, sans changement de parcours ni de contenu : panneau public limité à 42 dVH, texte compact et défilable, exemples, chapitre, étape et options secondaires repliés sous un détail natif ; commandes de navigation principales conservées. Simulation de gestion maintenue dans une fenêtre adaptée (94 dVH au maximum), priorité donnée à la surface simulée. Restauration des éléments d'origine lors du retour au format ordinateur. Correctif partagé pilot/mobile-guide.mjs, appliqué dans build-public.mjs et gestion.html.
 - Contrôles effectués : syntaxe JavaScript du guide de gestion et du builder, marqueurs et idempotence du patch, égalité de l'empreinte du module admin avec GitHub, déploiement Cloudflare à 100 % vérifié (757706eb-6ee0-44ef-9c80-3f75c5cd24f9). Seuls site.html et admin.html ont changé ; cinq autres modules inchangés, DB/MEDIA/PILOT_PASSWORD conservés. Aucun contenu, document ni GC Calcul modifié. Recette visuelle réelle et comportement au redimensionnement à vérifier sur téléphone et ordinateur, notamment les écrans très courts et les simulations. Le site public déployé a été patché directement à partir de la version précédente, sans reconstruction complète du builder.
+
+## V3.16.5 — déblocage de la migration documentaire (4 décembre 2026)
+
+- Rapport Codex transmis par l'utilisateur : 613 fichiers uniques ; 269 brouillons et pièces jointes confirmés (79,15 Mo), 325 bloqués par le quota global, 17 P'tits Curieux bloqués par la taille unitaire, un média sans brouillon et un refus distinct. 72 dossiers de contrôle hors import. 8 analyses PDF à relire/compléter ; texte local non injecté dans les 269 notices. Journal local de reprise journal-depots-pilote.csv. Aucune reprise d'import réalisée dans cette session.
+- Quota global applicatif relevé de 256 Mio à 1 Gio (originaux et copies compris) ; limite PDF de 5 à 30 Mio, images JPEG/PNG/WebP conservées à 5 Mio. Lecture bornée selon MIME déclaré et vérification de signature toujours exigée, import d'anciennes images toujours borné à 5 Mio. Copies optimisées PDF et validation des fichiers lors de l'export ZIP adaptées ; réponse GET /api/media expose pdfLimit séparément. Formulaire et textes des simulations synchronisés. Pas de changement de schéma, droits, politique de compression ou de rétention. Pas de changement de l'éditeur de pages : V3.17 attend la fin de la migration.
+- Syntaxe Worker, scripts admin et builder contrôlée ; quatre tests simulés de taille (PDF 30 Mio accepté, 30 Mio + 1 octet refusé ; image 5 Mio acceptée, 5 Mio + 1 octet refusée) et constante du quota vérifiés. Version Cloudflare 8ffd8711-10b1-4a4d-938b-0d3982ae95d9 déployée à 100 %. Empreintes Worker et admin conformes au dépôt ; runtime de sauvegarde synchronisé ; seuls site.html, admin.html, worker.mjs et backup-runtime.txt changés. DB, MEDIA et PILOT_PASSWORD conservés. Le site public a été patché depuis les modules actifs, sans reconstruction intégrale.
+- Comptages D1 réels identiques avant/après : 559 documents, 316 propositions dont 305 draft, 539 médias pour 267 166 312 octets, zéro copie optimisée. Aucun contenu, brouillon, fichier ou compte modifié, aucun changement GC Calcul. Aucune requête de dépôt réelle de 30 Mio ni sauvegarde complète exécutée ; tester avec un fichier du corpus avant reprise massive. OCR/compression continuent côté navigateur avec limites existantes (analyse progressive et compression scans simples jusqu'à 40 pages). Quota d'affichage existant de 200 contributions et 200 médias par liste API à traiter séparément pour une recette exhaustive ; ne pas confondre absence en liste et absence en base.
+- Suite : reprendre uniquement les lignes non confirmées du journal Codex, vérifier SHA-256 et rattachement, résoudre le média orphelin sans duplication, contrôler les OCR incomplets et exploiter les extraits locaux après rapprochement. Aucune publication automatique.
 
 ## À faire — ordre de reprise proposé
 
