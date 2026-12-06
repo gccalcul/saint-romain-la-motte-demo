@@ -376,6 +376,9 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## À faire — ordre de reprise proposé
 
+- [ ] Recette UI du 7 décembre : sur les fiches documentaires publiques, supprimer le grand titre « Pièces jointes » et remplacer la liste brute par une action de téléchargement discrète sur le côté du contenu (à droite sur ordinateur, disposition adaptée sur mobile). Pour un PDF unique, libellé lisible « Télécharger le PDF » avec icône ; pour plusieurs pièces, conserver un accès individuel à chacune sans afficher de noms techniques SHA. Préserver les liens et les originaux. Modification à réaliser ultérieurement, non déployée.
+
+
 - [ ] Valider la direction esthétique V3.13 sur ordinateur et mobile ; ajuster l'accueil après retour utilisateur.
 
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
