@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
-Dernière mise à jour : 4 décembre 2026  
-Version de référence du site unique : **V3.16.5**.
+Dernière mise à jour : 6 décembre 2026  
+Version de référence du site unique : **V3.16.5.1**.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -339,6 +339,12 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Administration : extraction intégrale par lots de 40 pages / 3 minutes, enregistrement serveur à la fin du lot ou à la pause, reprise sur le texte enregistré, confirmation distincte après lecture, préservation des extraits et métadonnées existants. Les anciennes analyses partielles doivent être recommencées ; une fermeture brutale peut nécessiter de recommencer le lot. Import facultatif d'un TXT UTF-8 dont la correspondance avec toutes les pages du PDF est confirmée par le déposant. Ne pas confondre empreinte du PDF et preuve de concordance du texte importé. La notice reste lisible et l'indexation n'est jamais automatique. Sauvegarde ZIP : textes séparés, métadonnées et empreintes vérifiées, restauration recrée FTS. Pas de modification destructive ni suppression des anciennes versions.
 - Contrôles effectués hors production : compilation JS Worker/admin/builder/restauration ; génération réelle du site public depuis le modèle historique et validation des scripts ; simulation PDF 60 pages en deux lots (40/60, puis 60/60, 117 547 caractères complets, aperçu 16 000, mot de dernière page conservé) ; validation de texte long, mauvais SHA, pagination et dépassement UTF-8 refusés ; SQLite FTS5 en mémoire avec huit scénarios de visibilité, dédoublonnage, immutabilité, retrait public. Script de recette reproductible `pilot/test-fulltext-v3166.mjs` ajouté ; ce script Node complet n'a pas encore été exécuté dans un checkout. Aucun test authentifié de bout en bout avec PDF réel, D1 de test ou restauration ZIP réelle.
 - Déploiement expressément différé pour ne pas interférer avec les dépôts Codex : V3.16.5 reste active, aucune migration SQL exécutée sur D1, aucun changement de données, médias, droits, secrets, GC Calcul. Avant activation : vérifier l'état du dépôt et du Worker, terminer les imports, recette sur instance/base isolée (dont backup/restauration, pause/reprise et contrôle des accès), sauvegarde, migration additive `pilot/migration-v3166.sql`, régénération du site et runtime, mise en production contrôlée. Reprendre ensuite les textes locaux correspondant aux PDF et les analyses anciennes sans écraser les notices ni publier automatiquement. Pagination des contributions et V3.17 restent distinctes.
+
+## V3.16.5.1 — pagination des contributions (6 décembre 2026)
+
+- Demande utilisateur : afficher le nombre réel de brouillons et choisir le nombre de résultats par page, sans option « Tous » afin d'éviter une surcharge. Compteurs SQL exhaustifs par statut ; API `/api/contributions` paginée (10, 25 ou 50, 25 par défaut), ordre stable date puis ID, page bornée, séparation attente/brouillons/historique pour le secrétariat et liste propre pour les autres comptes. Contrôles d'accès conservés. Navigation première/précédente/suivante/dernière et plage de résultats. L'édition d'un brouillon hors des 200 derniers récupère sa contribution par ID. Le tableau de bord utilise les compteurs réels et une réponse workspace allégée ; ancien mode workspace maintenu pour compatibilité. Aucun changement de statut, contenu ou schéma.
+- Syntaxe Worker et administration vérifiée. D1 réel : 633 brouillons (599 documents, 33 pages, 1 actualité), 11 contributions publiées, 861 médias avant/après ; première page de 50 et dernière page de 33 contrôlées par requêtes SQL. Déploiement Cloudflare efabb48c-6b01-4655-8424-137c24c90c39 actif à 100 % ; DB, MEDIA et PILOT_PASSWORD conservés, seules administration, Worker et copie Worker du runtime de sauvegarde modifiés. Site public et moteurs PDF inchangés. Aucun test visuel authentifié ni test HTTP de pagination sous compte individuel effectué.
+- V3.16.6 indexation intégrale reste sur sa branche de développement : reporter/réconcilier ce correctif de pagination avant sa mise en production. La pagination de la médiathèque reste à traiter séparément. Aucune intervention sur GC Calcul.
 
 ## À faire — ordre de reprise proposé
 
