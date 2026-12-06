@@ -376,6 +376,9 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## À faire — ordre de reprise proposé
 
+- [ ] Recette éditoriale du 7 décembre : examiner également les fiches publiques historiques encore génériques (pas seulement les contributions en brouillon), sans retraiter les publications déjà validées. Lorsque l'extrait D1 est absent ou insuffisant, lire directement le PDF disponible, privilégier l'extraction native du texte sélectionnable avant tout OCR, mutualiser les lectures et contrôles hors D1 pour respecter le quota gratuit ; vérifier accès, confidentialité, doublons et sauvegarde avant publication. Exemple signalé par l'utilisateur : « Plaquette BAFA 2027 », texte PDF sélectionnable ; titre proposé « Formation BAFA 2027 — Familles Rurales Loire », bref résumé : formation pour devenir animateur en accueil collectif de mineurs, inscription administrative sur jeunes.gouv.fr/bafa-bafd puis inscription à une session sur ma-formation-bafa.fr, renseignements 04 77 54 45 77. Ne pas inventer une date de publication à partir de l'année de formation. Remplacer les messages de migration par une notice utile aux habitants. Pas de modification D1 ni de déploiement lors de cette prise de note.
+
+
 - [ ] Recette UI du 7 décembre : sur les fiches documentaires publiques, supprimer le grand titre « Pièces jointes » et remplacer la liste brute par une action de téléchargement discrète sur le côté du contenu (à droite sur ordinateur, disposition adaptée sur mobile). Pour un PDF unique, libellé lisible « Télécharger le PDF » avec icône ; pour plusieurs pièces, conserver un accès individuel à chacune sans afficher de noms techniques SHA. Préserver les liens et les originaux. Modification à réaliser ultérieurement, non déployée.
 
 
