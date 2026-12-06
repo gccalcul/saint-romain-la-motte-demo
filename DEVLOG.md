@@ -376,6 +376,9 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## À faire — ordre de reprise proposé
 
+- [ ] Ligne éditoriale précisée par l'utilisateur : une notice « brève » doit donner envie de lire et être assimilable en une minute environ. Viser 80–150 mots si la source le permet, sans minimum artificiel ; accroche engageante, intérêt concret pour l'habitant, informations utiles (dates, tarifs, démarches, contacts), paragraphes courts et mise en valeur sobre. Ton chaleureux et institutionnel pour les informations pratiques, événements et brochures ; plus factuel pour les actes réglementaires et délibérations. Ne rien inventer, adapter la longueur à la richesse de la source, ne pas transformer un résumé en simple répétition du titre. Consigne non déployée.
+
+
 - [ ] Recette éditoriale du 7 décembre : examiner également les fiches publiques historiques encore génériques (pas seulement les contributions en brouillon), sans retraiter les publications déjà validées. Lorsque l'extrait D1 est absent ou insuffisant, lire directement le PDF disponible, privilégier l'extraction native du texte sélectionnable avant tout OCR, mutualiser les lectures et contrôles hors D1 pour respecter le quota gratuit ; vérifier accès, confidentialité, doublons et sauvegarde avant publication. Exemple signalé par l'utilisateur : « Plaquette BAFA 2027 », texte PDF sélectionnable ; titre proposé « Formation BAFA 2027 — Familles Rurales Loire », bref résumé : formation pour devenir animateur en accueil collectif de mineurs, inscription administrative sur jeunes.gouv.fr/bafa-bafd puis inscription à une session sur ma-formation-bafa.fr, renseignements 04 77 54 45 77. Ne pas inventer une date de publication à partir de l'année de formation. Remplacer les messages de migration par une notice utile aux habitants. Pas de modification D1 ni de déploiement lors de cette prise de note.
 
 
