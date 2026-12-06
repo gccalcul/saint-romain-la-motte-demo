@@ -178,10 +178,23 @@ async function route(req,env,assets){
  if(p==='/api/media'&&method==='POST')return uploadMedia(req,env,user);
  if(p==='/api/media'&&method==='GET'){const m=await rows(db,user.role==='admin'?'SELECT * FROM media ORDER BY created_at DESC LIMIT 200':'SELECT * FROM media WHERE owner_id=? ORDER BY created_at DESC LIMIT 200',...(user.role==='admin'?[]:[user.id]));return json({enabled:!!env.MEDIA,items:m.map(mediaView),limit:MEDIA_LIMIT,pdfLimit:PDF_MEDIA_LIMIT,totalLimit:PILOT_MEDIA_LIMIT})}
  if(p==='/api/logout'&&method==='POST'){const token=(req.headers.get('Cookie')||'').match(/(?:^|;\s*)__Host-srm_session=([a-f0-9]{64})/)?.[1];if(token)await exec(db,'DELETE FROM sessions WHERE token_hash=?',await digest(token));return json({ok:true},200,{'Set-Cookie':'__Host-srm_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'})}
+ if(p==='/api/contributions'&&method==='GET'){
+  const group=u.searchParams.get('group')||'all',size=Number(u.searchParams.get('size')||25),requested=Number(u.searchParams.get('page')||1);
+  const filters={all:'1=1',pending:"status='pending'",draft:"status='draft'",history:"status IN ('published','refused')"};
+  if(!Object.hasOwn(filters,group)||![10,25,50].includes(size)||!Number.isSafeInteger(requested)||requested<1)fail(400,'Pagination invalide.');
+  const where=filters[group]+(user.role==='admin'?'':' AND author_id=?'),params=user.role==='admin'?[]:[user.id];
+  const total=(await first(db,'SELECT count(*) AS n FROM proposals WHERE '+where,...params)).n,pages=Math.max(1,Math.ceil(total/size)),page=Math.min(requested,pages);
+  const items=await rows(db,'SELECT * FROM proposals WHERE '+where+' ORDER BY modified_at DESC,id DESC LIMIT ? OFFSET ?',...params,size,(page-1)*size);
+  return json({items:items.map(x=>({...x,payload:JSON.parse(x.payload)})),total,page,pages,size});
+ }
+ if(p==='/api/proposal'&&method==='GET'){const id=ident(u.searchParams.get('id')),x=await first(db,'SELECT * FROM proposals WHERE id=?'+(user.role==='admin'?'':' AND author_id=?'),id,...(user.role==='admin'?[]:[user.id]));if(!x)fail(404,'Contribution introuvable.');return json({...x,payload:JSON.parse(x.payload)})}
  if(p==='/api/workspace'&&method==='GET'){
-  const proposals=await rows(db,user.role==='admin'?"SELECT * FROM proposals ORDER BY modified_at DESC LIMIT 200":"SELECT * FROM proposals WHERE author_id=? ORDER BY modified_at DESC LIMIT 200",...(user.role==='admin'?[]:[user.id]));
+  const scope=user.role==='admin'?'1=1':'author_id=?',params=user.role==='admin'?[]:[user.id];
+  const counts={draft:0,pending:0,published:0,refused:0};for(const x of await rows(db,'SELECT status,count(*) AS n FROM proposals WHERE '+scope+' GROUP BY status',...params))counts[x.status]=x.n;
+  const summary=u.searchParams.get('summary')==='1';
+  const proposals=await rows(db,'SELECT * FROM proposals WHERE '+scope+(summary?" AND kind IN ('news','events') AND status IN ('draft','pending')":"")+' ORDER BY modified_at DESC,id DESC LIMIT 200',...params);
   const accounts=user.role==='admin'?await rows(db,'SELECT id,username,display_name,role,association_id,status,created_at FROM accounts ORDER BY created_at DESC LIMIT 200'):[];
-  return json({user,proposals:proposals.map(x=>({...x,payload:JSON.parse(x.payload)})),accounts,associations:await associations(db)})
+  return json({user,counts,proposals:proposals.map(x=>({...x,payload:JSON.parse(x.payload)})),accounts,associations:await associations(db)})
  }
  if(p==='/api/catalog'&&method==='GET'){const k=kind(u.searchParams.get('kind'));if(user.role!=='admin'&&!(k==='assos'&&user.role==='association'))fail(403,'Accès interdit.');const result=await rows(db,"SELECT item_id,revision,payload,modified_at FROM documents WHERE kind=? "+(user.role==='association'?'AND item_id=? ':'')+"ORDER BY modified_at DESC,item_id",k,...(user.role==='association'?[user.association_id]:[]));return json(result.map(x=>({id:x.item_id,revision:x.revision,payload:JSON.parse(x.payload),modified_at:x.modified_at})))}
  if(p==='/api/history'&&method==='GET'){admin(user);const k=kind(u.searchParams.get('kind')),id=ident(u.searchParams.get('id'));return json((await rows(db,'SELECT * FROM revisions WHERE kind=? AND item_id=? ORDER BY revision DESC LIMIT 200',k,id)).map(x=>({...x,payload:JSON.parse(x.payload)})))}
