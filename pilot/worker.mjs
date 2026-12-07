@@ -67,7 +67,7 @@ function cleanPageBlocks(blocks,attachments=[],draft=false){
 function pageBlockText(blocks){return blocks.map(b=>b.text||b.label||'').filter(Boolean).join('\n\n')}
 function normalizePageBlocks(payload,input,previous,draft){
  if(input.blocks===undefined&&previous.blocks===undefined)return payload;
- if(input.blocks===undefined&&input.body!==undefined&&input.body!==previous.body)fail(409,'Cette page utilise des blocs. Rechargez l’éditeur avant de la modifier.');
+ if(input.blocks===undefined&&input.body!==undefined&&input.body!==previous.body)fail(409,'Ce contenu utilise des blocs. Rechargez l’éditeur avant de le modifier.');
  const blocks=cleanPageBlocks(input.blocks===undefined?previous.blocks:input.blocks,payload.attachments||[],draft);
  payload.blocks=blocks;payload.body=str(pageBlockText(blocks),60000);return payload;
 }
@@ -241,7 +241,7 @@ async function route(req,env,assets){
   if(['pages','settings','alert'].includes(k)&&!old)fail(400,'Rubrique inconnue.');
   if(!['draft','pending'].includes(b.status))fail(400,'Statut invalide.');const draft=b.status==='draft',baseRev=Number(b.base_revision);if(!Number.isInteger(baseRev)||baseRev<0||baseRev>rev)fail(400,'Version de départ invalide.');if(!draft&&baseRev!==rev)fail(409,'Le contenu a changé. Votre brouillon est conservé. Rechargez sa version actuelle avant de soumettre.');
   const previous=old?JSON.parse(old.payload):{};if(previous.deleted===true)fail(409,'Contenu dans la corbeille. Demandez sa restauration au secrétariat.');const payload=cleanPayload(k,id,b.payload,previous,draft);if(['pages','news','events','docs','assos'].includes(k)&&b.payload.attachments!==undefined)payload.attachments=await allowedAttachments(db,user,b.payload.attachments,previous.attachments||[],draft,attachmentLimit(k));
-  if(k==='pages')normalizePageBlocks(payload,b.payload,previous,draft);
+  if(['pages','news','events','docs','assos'].includes(k))normalizePageBlocks(payload,b.payload,previous,draft);
   if(user.role!=='admin'&&k==='assos'&&old)payload.kind=JSON.parse(old.payload).kind;
   const proposal=existing?.id||uuid();
   if(existing){const r=await exec(db,"UPDATE proposals SET base_revision=?,payload=?,status=?,modified_at=?,reviewer_id=NULL,reason=NULL WHERE id=? AND author_id=? AND status IN ('draft','refused')",baseRev,JSON.stringify(payload),b.status,now(),proposal,user.id);if(!changed(r))fail(409,'Proposition modifiée.')}
