@@ -414,6 +414,9 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## À faire — ordre de reprise proposé
 
+- [ ] **V3.17 — éditeur modulaire de pages permanentes, conception confirmée par l'utilisateur le 7 décembre 2026.** Priorité avant la finalisation éditoriale des pages. Blocs : texte enrichi, image pleine largeur, image et texte en deux colonnes (gauche/droite), galerie d'images, documents et liens. Ajout, réorganisation, duplication, suppression et aperçu immédiat ; empilement responsive sur mobile. Réutiliser la médiathèque et ses métadonnées (alt, légende, crédit), les droits, brouillons, validations, historiques et sauvegardes existants. Rétrocompatibilité impérative : préserver toutes les pages et leurs pièces jointes, proposer le texte actuel comme premier bloc éditable sans migration destructive ni publication automatique. Conserver la direction artistique et les téléchargements compacts V3.16.5.4. Développer et tester séparément, sans activer V3.16.6 par inadvertance. Conception validée, développement et déploiement non réalisés.
+
+
 - [ ] Arbitrages documentaires reportés à la demande de l'utilisateur : 48 brouillons actifs au dernier contrôle, dont un premier lot de 16 documents à examiner via les liens médias du pilote en session administrateur. Ne pas publier les pièces sensibles sans contrôle de confidentialité ; reprendre les arbitrages, les PDF sans texte et les 33 fiches historiques génériques ultérieurement. Aucun changement de données documentaires dans la passe UI.
 - [x] V3.16.5.3 : titres de contenus cliquables vers la fiche publique en nouvel onglet ; déployé, tests logiques réussis, recette navigateur restante.
 
