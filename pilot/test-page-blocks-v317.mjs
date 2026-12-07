@@ -56,9 +56,17 @@ function tests(s,{URLClass,Encoder,clone}){
  actions('pb-duplicate','0');check('duplicate',state.payload.blocks.length===3&&state.payload.blocks[0]!==state.payload.blocks[1]);
  actions('pb-add','');check('add',state.payload.blocks.at(-1).type==='gallery');
  actions('pb-remove','1');check('remove',state.payload.blocks.length===3&&state.payload.attachments.length===0&&saved===4);
- check('server integration',s.worker.indexOf('payload.attachments=await allowedAttachments')<s.worker.indexOf("if(k==='pages')normalizePageBlocks(payload,b.payload,previous,draft)")&&s.worker.includes("if(k==='pages')normalizePageBlocks(payload,b.payload,previous,draft)"));
+ check('server integration',s.worker.indexOf('payload.attachments=await allowedAttachments')<s.worker.indexOf("if(['pages','news','events','docs','assos'].includes(k))normalizePageBlocks(payload,b.payload,previous,draft)")&&s.worker.includes("if(['pages','news','events','docs','assos'].includes(k))normalizePageBlocks(payload,b.payload,previous,draft)"));
  check('review history integration',s.admin.includes("Array.isArray(p.payload.blocks)?pageBlockPreview")&&s.admin.includes("Array.isArray(x.payload.blocks)?pageBlockPreview"));
  check('responsive',site.includes('@media(max-width:680px){.pb-split,.pb-split.pb-right{grid-template-columns:minmax(0,1fr)'));
+ const allKinds=['pages','news','events','docs','assos'];const checkKinds=new Function('E','btn','URL',editor+';return supportsBlocks')(E,btn,URLClass);
+ check('all editorial types enabled',allKinds.every(checkKinds)&&!checkKinds('settings')&&!checkKinds('alert'));
+ for(const kind of allKinds){const x={payload:{body:'A',blocks:[{type:'text',text:'A'}],attachments:[]}};const act=new Function('E','btn','URL','structuredClone','edit','category','document','syncMedia','retainDraft','confirm',editor+';return pageBlockAction')(E,btn,URLClass,clone,x,kind,doc,()=>{},()=>{},()=>true);act('pb-add','');check('add block '+kind,x.payload.blocks.at(-1).type==='gallery')}
+ check('contextual fields use common editor',s.admin.includes("+pageBlocksEditor(p)+categoryField(k,p)"));
+ check('public detail renders blocks',site.includes("Array.isArray(x.blocks)?pageBlockBody(x):x.body?prose(x.body):''"));
+ check('public detail excludes placed media',site.includes("const others=pageBlockRemaining(x).filter(a=>a!==img)"));
+ check('poster integration preserves text',s.admin.includes("if(a.body&&!pageBlockTextMirror(blocks).trim())"));
+ check('PDF integration uses blocks',s.admin.includes("if(supportsBlocks(category)){if(!confirm('Ajouter le texte extrait"));
  return {count:passed.length,passed,generatedLength:site.length};
 }
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
