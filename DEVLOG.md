@@ -400,6 +400,10 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 
 ## À faire — ordre de reprise proposé
 
+- [ ] Arbitrages documentaires reportés à la demande de l'utilisateur : 48 brouillons actifs au dernier contrôle, dont un premier lot de 16 documents à examiner via les liens médias du pilote en session administrateur. Ne pas publier les pièces sensibles sans contrôle de confidentialité ; reprendre les arbitrages, les PDF sans texte et les 33 fiches historiques génériques ultérieurement. Aucun changement de données documentaires dans la passe UI.
+- [ ] Administration « Contenus » : rendre le titre de chaque contenu publié cliquable vers sa fiche publique dans un nouvel onglet, en conservant Modifier, Historique et Supprimer ; ne pas exposer les brouillons ni contourner les droits. À regrouper avec la refonte des pièces jointes.
+
+
 - [ ] Ligne éditoriale précisée par l'utilisateur : une notice « brève » doit donner envie de lire et être assimilable en une minute environ. Viser 80–150 mots si la source le permet, sans minimum artificiel ; accroche engageante, intérêt concret pour l'habitant, informations utiles (dates, tarifs, démarches, contacts), paragraphes courts et mise en valeur sobre. Ton chaleureux et institutionnel pour les informations pratiques, événements et brochures ; plus factuel pour les actes réglementaires et délibérations. Ne rien inventer, adapter la longueur à la richesse de la source, ne pas transformer un résumé en simple répétition du titre. Consigne non déployée.
 
 
