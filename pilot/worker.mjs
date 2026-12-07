@@ -45,8 +45,32 @@ async function publicData(db){const result={pages:{},news:[],events:[],docs:[],a
 async function associations(db){return (await rows(db,"SELECT item_id,payload FROM documents WHERE kind='assos' AND json_extract(payload,'$.published')=1")).map(r=>({id:r.item_id,...JSON.parse(r.payload)})).filter(x=>/^Association(?:$| · )/.test(x.kind||'')).map(x=>({id:x.id,title:x.title}))}
 async function current(db,k,id){return first(db,'SELECT kind,item_id,revision,payload,modified_at FROM documents WHERE kind=? AND item_id=?',k,id)}
 function allowed(u,k,id,exists){if(u.role==='admin')return true;if(u.role==='team')return ['news','events','docs'].includes(k)&&!exists;if(u.role==='association')return k==='assos'?id===u.association_id:['news','events'].includes(k)&&!exists;return false}
+// V3.17: composition optionnelle, les médias restent dans attachments.
+function cleanPageBlocks(blocks,attachments=[],draft=false){
+ if(!Array.isArray(blocks)||blocks.length>60)fail(400,'60 blocs maximum par page.');
+ const media=new Map(attachments.map(a=>[a.id,a]));let refs=0,chars=0;
+ const ref=(id,type,required=true)=>{if((id===''||id==null)&&draft&&!required)return '';id=mediaId(id);if(media.get(id)?.type!==type)fail(400,'Le fichier du bloc doit être joint à cette page et du bon type.');if(++refs>240)fail(400,'240 références médias maximum dans les blocs.');return id};
+ const many=(ids,type)=>{if(!Array.isArray(ids)||ids.length>60)fail(400,'Liste de fichiers invalide.');const result=[...new Set(ids)].map(id=>ref(id,type));if(!draft&&!result.length)fail(400,'Sélectionnez au moins un fichier dans chaque galerie ou bloc de documents.');return result};
+ const text=v=>{const t=str(v??'',60000);chars+=t.length;if(chars>60000)fail(400,'Le texte cumulé des blocs dépasse 60 000 caractères.');return t};
+ return blocks.map(b=>{if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Bloc invalide.');const type=b.type;switch(type){
+ case 'text':return {type,text:text(b.text)};
+ case 'image':return {type,mediaId:ref(b.mediaId,'image',false)};
+ case 'split-left':case 'split-right':return {type,mediaId:ref(b.mediaId,'image',false),text:text(b.text)};
+ case 'gallery':return {type,mediaIds:many(b.mediaIds,'image')};
+ case 'documents':return {type,mediaIds:many(b.mediaIds,'pdf')};
+ case 'link':{const label=str(b.label??'',180),href=url(b.url??'');if(!draft&&(!label||!href))fail(400,'Renseignez le libellé et l’adresse du lien.');chars+=label.length;if(chars>60000)fail(400,'Texte cumulé trop long.');return {type,label,url:href}}
+ default:fail(400,'Type de bloc inconnu.');
+ }});
+}
+function pageBlockText(blocks){return blocks.map(b=>b.text||b.label||'').filter(Boolean).join('\n\n')}
+function normalizePageBlocks(payload,input,previous,draft){
+ if(input.blocks===undefined&&previous.blocks===undefined)return payload;
+ if(input.blocks===undefined&&input.body!==undefined&&input.body!==previous.body)fail(409,'Cette page utilise des blocs. Rechargez l’éditeur avant de la modifier.');
+ const blocks=cleanPageBlocks(input.blocks===undefined?previous.blocks:input.blocks,payload.attachments||[],draft);
+ payload.blocks=blocks;payload.body=str(pageBlockText(blocks),60000);return payload;
+}
 function cleanPayload(k,id,p,old={},draft=false){if(!p||typeof p!=='object'||Array.isArray(p))fail(400,'Contenu invalide.');let out={...old};const linkValue=v=>draft?str(v??'',2000):url(v??'');const dateValue=v=>draft?str(v??'',100):date(v);
- if(k==='pages'){out.body=str(p.body??'',60000);out.url=linkValue(p.url);return out}
+ if(k==='pages'){out.body=str(p.body??old.body??'',60000);out.url=linkValue(p.url);return out}
  if(k==='settings'){for(const f of ['name','tagline','headline','intro','address','phone','email','hours'])out[f]=str(p[f]??'',f==='intro'||f==='hours'?10000:500);if(!draft&&(!out.name||!out.headline))fail(400,'Nom et titre requis.');return out}
  if(k==='alert')return {title:str(p.title??'',180),body:str(p.body??'',10000),active:p.active===true};
  out.id=id;out.title=str(p.title??'',180);if(!draft&&!out.title)fail(400,'Titre obligatoire.');out.body=str(p.body??'',60000);out.kind=str(p.kind??'',180);out.url=linkValue(p.url);out.place=str(p.place??old.place??'',500);out.phone=str(p.phone??old.phone??'',80);out.email=str(p.email??old.email??'',200);if(k==='assos')out.hours=str(p.hours??old.hours??'',5000);if(!draft&&out.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email))fail(400,'Courriel invalide.');out.date=dateValue(p.date??old.date);out.end=dateValue(p.end??old.end);if(k==='news')out.showInAgenda=!!out.date&&(p.showInAgenda===undefined?old.showInAgenda===true:p.showInAgenda===true);if(!draft&&k==='events'&&!out.date)fail(400,'Date requise.');if(!draft&&out.end&&out.date&&out.end<out.date)fail(400,'Date de fin avant le début.');out.allDay=p.allDay===true;if(!draft&&k==='events'&&out.allDay){out.date=out.date.slice(0,10);out.end=out.end.slice(0,10)}out.published=p.published!==false;out.updated=now();return out
@@ -214,6 +238,7 @@ async function route(req,env,assets){
   if(['pages','settings','alert'].includes(k)&&!old)fail(400,'Rubrique inconnue.');
   if(!['draft','pending'].includes(b.status))fail(400,'Statut invalide.');const draft=b.status==='draft',baseRev=Number(b.base_revision);if(!Number.isInteger(baseRev)||baseRev<0||baseRev>rev)fail(400,'Version de départ invalide.');if(!draft&&baseRev!==rev)fail(409,'Le contenu a changé. Votre brouillon est conservé. Rechargez sa version actuelle avant de soumettre.');
   const previous=old?JSON.parse(old.payload):{};if(previous.deleted===true)fail(409,'Contenu dans la corbeille. Demandez sa restauration au secrétariat.');const payload=cleanPayload(k,id,b.payload,previous,draft);if(['pages','news','events','docs','assos'].includes(k)&&b.payload.attachments!==undefined)payload.attachments=await allowedAttachments(db,user,b.payload.attachments,previous.attachments||[],draft,attachmentLimit(k));
+  if(k==='pages')normalizePageBlocks(payload,b.payload,previous,draft);
   if(user.role!=='admin'&&k==='assos'&&old)payload.kind=JSON.parse(old.payload).kind;
   const proposal=existing?.id||uuid();
   if(existing){const r=await exec(db,"UPDATE proposals SET base_revision=?,payload=?,status=?,modified_at=?,reviewer_id=NULL,reason=NULL WHERE id=? AND author_id=? AND status IN ('draft','refused')",baseRev,JSON.stringify(payload),b.status,now(),proposal,user.id);if(!changed(r))fail(409,'Proposition modifiée.')}
