@@ -324,4 +324,10 @@ function patchPublic(s){
  const css='<style id="srm-compact-files-v31653">.content-detail.has-compact-files{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,195px);gap:20px;align-items:start;max-width:1120px}.content-detail.has-compact-files .article-paper{min-width:0}.compact-file-side{min-width:0;padding-top:12px}.compact-files{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}.compact-files .compact-file{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 11px;border:1px solid #cbd9d0;border-radius:7px;background:#fff;color:inherit;font-size:.88rem;font-weight:600;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}.compact-file svg{width:18px;height:18px;flex:none}.compact-file:hover,.compact-file:focus-visible{text-decoration:underline;border-color:currentColor}.compact-source{font-weight:500!important}@media(max-width:760px){.content-detail.has-compact-files{grid-template-columns:minmax(0,1fr);gap:10px}.compact-file-side{padding-top:0}.compact-files{flex-direction:row;flex-wrap:wrap}.compact-files .compact-file{max-width:100%}}</style>';
  const i=s.lastIndexOf("</head>");if(i<0||s.includes('srm-compact-files-v31653'))throw Error("head");return s.slice(0,i)+css+s.slice(i);
 }
-export function buildPublic(source){return patchPublic(buildPublicBase(source));}
+function hideRedundantSources(s){
+ const once=(a,b)=>{if(s.split(a).length!==2)throw Error('Marqueur absent ou ambigu : '+a);s=s.replace(a,()=>b)};
+ once("function sourceFooter(x,k){const u=safeUrl(x.url);","function hasLocalAttachment(x){return (x.attachments||[]).some(a=>typeof a?.id==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(a.id)&&attachmentUrl(a))||!!safeFile(x.fileData)}\nfunction sourceFooter(x,k){if(hasLocalAttachment(x))return '';const u=safeUrl(x.url);");
+ once("const direct=u&&directDoc(u)?u:'';","const direct=u&&directDoc(u)&&!hasLocalAttachment(x)?u:'';");
+ return s;
+}
+export function buildPublic(source){return hideRedundantSources(patchPublic(buildPublicBase(source)));}
