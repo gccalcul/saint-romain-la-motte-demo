@@ -640,3 +640,9 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 ## Règle de maintenance
 
 À chaque reprise, lire ce fichier puis vérifier l'état réel du dépôt et du déploiement. À chaque étape significative, mettre à jour la version, les modifications, les tests réellement effectués, les anomalies, les décisions et la prochaine action. Distinguer « développé », « déployé » et « testé ». Ne pas annoncer une validation sans preuve. Conserver un historique concis des jalons, et committer le journal avec les modifications correspondantes lorsque possible.
+
+## 2026-12-08 — Nettoyage des brouillons obsolètes
+
+- Sur autorisation explicite de l'utilisateur, clôture non destructive de 31 brouillons de pages du 03/12, tous antérieurs à la révision publique actuelle. Statut refused avec motif de clôture ; sauvegardes privées individuelles `draft-cleanup:2026-12-08:obsolete:` et audits `draft:cleanup:obsolete:user-authorized` (31/31 vérifiés).
+- Trois brouillons actifs conservés : deux saisies récentes du 08/12 sur CCAS et tarifs, présentant des différences inédites mais une révision de base obsolète, et une actualité de test sans version publiée. Les deux saisies récentes nécessitent un rapprochement ou un abandon explicite avant soumission.
+- Contrôle D1 après intervention : 861 documents, 1 354 révisions et 918 médias, compteurs inchangés. Aucun contenu publié, fichier, code ou droit modifié ; aucune intervention sur GC Calcul. Pas de recette dans une session mairie authentifiée.
