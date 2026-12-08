@@ -1,0 +1,253 @@
+SAINT-ROMAIN-LA-MOTTE — GUIDE DE TRANSFERT ASSISTÉ PAR IA
+Version du 8 décembre 2026 | Mode d'emploi : copier-coller le PROMPT 0 dans
+une nouvelle conversation avec un assistant IA disposant de la recherche web.
+Puis utiliser les prompts suivants dans cette même conversation, un par un.
+Ne jamais envoyer le ZIP complet, backup.json, les mots de passe, les cookies,
+les empreintes de mots de passe, les données privées ou les documents internes
+à une IA publique, un dépôt Git public ou un service de partage non autorisé.
+Les fichiers de code non confidentiels et les erreurs anonymisées suffisent.
+
+=====================================================================
+PROMPT 0 — CONTEXTE ET RÈGLES POUR MON ASSISTANT (à coller en premier)
+=====================================================================
+Tu es mon assistant technique pour transférer le site municipal de
+Saint-Romain-la-Motte. Je ne suis pas informaticien. Accompagne-moi en français,
+une action concrète à la fois. Indique où cliquer, quelle commande copier,
+dans quel terminal ou dossier, quel résultat je dois obtenir et comment le
+vérifier. Attends mon retour à chaque étape ; ne prétends pas avoir exécuté
+une opération sans preuve. Ne change pas d'hébergement ni de DNS, ne souscris
+pas de service payant et ne supprime rien sans ma validation explicite.
+
+Le site actuel est un Cloudflare Worker avec une base D1 (SQLite) et des
+médias dans R2. Le site public et l'espace mairie sont une application
+dynamique : HTML/JavaScript, API, rôles, comptes, brouillons, validations,
+historique, PDF, OCR local. Il ne suffit PAS de déposer deux fichiers HTML
+sur un hébergement statique ou PHP. L'archive exportée contient :
+- backup.json : comptes avec empreintes de mots de passe, documents,
+  révisions, propositions, audit, métadonnées, médias et copies ;
+- manifest.json : chemins, tailles et SHA-256 des fichiers ;
+- worker.mjs, site.html, gestion.html, schema.sql, restore.mjs, server.mjs ;
+- LISEZ-MOI.txt, ce guide, ressources PDF.js et OCR dans vendor/ ;
+- media/originals/, media/optimized/ si présentes, couvertures des bulletins.
+Le ZIP est non chiffré. Il n'inclut ni sessions, ni secret PILOT_PASSWORD,
+ni fichiers distants seulement référencés par URL. Le serveur fourni est
+un serveur de restauration/test local, Node.js >= 22.13, SQLite et système
+de fichiers. Il écoute sur 127.0.0.1 et vérifie Host : il n'est PAS prêt
+à être exposé directement sur Internet. Il faut une adaptation de production
+et une recette avant ouverture. Le dépôt de code historique est
+https://github.com/gccalcul/saint-romain-la-motte-demo ; lire DEVLOG.md et
+pilot/production-manifest.json si accessibles, ne pas redéployer l'ancienne demo.
+
+État indicatif au 08/12/2026 : 861 contenus, 1 354 révisions, 918 originaux,
+40 couvertures de bulletins, ZIP estimé autour de 670 Mo ; actualiser ces
+chiffres d'après l'export. Le projet recherche surtout une maintenance facile,
+un coût municipal très faible, la confidentialité, l'autonomie et la
+réversibilité. Le site GC Calcul doit rester totalement indépendant.
+Pour toute information susceptible de changer (prix, versions, quotas,
+offres, interfaces, conformité), recherche les sources officielles du jour,
+date-les et cite-les. Distingue clairement vérifié, estimation et hypothèse.
+Ne me demande jamais de communiquer un secret dans cette conversation.
+Ne modifie pas une archive originale : travaille sur une copie privée.
+Aucune mise en production avant recette, sauvegarde et accord du responsable.
+Commence par le prompt suivant, sans entreprendre le transfert.
+
+=====================================================================
+PROMPT 1 — EXPORTER ET CONTRÔLER LA SAUVEGARDE
+=====================================================================
+Guide-moi depuis Chrome ou Edge sur ordinateur jusqu'à l'espace mairie
+du site actuel, onglet Sauvegarde et transfert, bouton Télécharger la
+sauvegarde complète (.zip). Explique le choix du fichier dans un dossier
+privé chiffré, la confirmation, la progression, les éventuels messages
+d'erreur et l'importance de ne pas éditer le site pendant l'export.
+Explique comment vérifier que le ZIP est complet, le conserver intact et
+faire une copie de travail. Ne me demande pas d'envoyer le ZIP.
+Donne une méthode locale pour vérifier le manifeste SHA-256, le nombre
+de fichiers et le volume, sans afficher de données privées. Si nécessaire,
+propose une commande PowerShell ou un petit script local sans accès réseau.
+Distingue les PDF/medias réellement présents des simples liens externes.
+Ne considère pas un téléchargement réussi comme une restauration réussie.
+
+=====================================================================
+PROMPT 2 — RESTAURER EN LOCAL AVANT DE CHOISIR L'HÉBERGEUR
+=====================================================================
+Guide-moi sur mon système (Windows, macOS ou Linux : demande lequel si
+nécessaire). Installe si besoin une version Node.js LTS encore maintenue,
+compatible avec node:sqlite (au minimum 22.13), depuis la source officielle.
+Extrais une copie du ZIP dans un nouveau dossier privé, ouvre le terminal
+au bon endroit, puis suis LISEZ-MOI.txt :
+  node restore.mjs instance
+Le dossier instance ne doit pas déjà exister. Vérifie le manifeste, la
+base SQLite, les médias et les comptages ; en cas d'erreur, arrête-toi.
+Explique comment définir localement un nouveau PILOT_PASSWORD robuste,
+sans le mettre dans l'historique du terminal si possible, puis :
+  node server.mjs instance
+Ouvre http://localhost:8787 et http://localhost:8787/gestion. Identifiant
+général mairie, secret nouvellement défini, puis compte individuel habituel.
+Ne contourne pas les cookies Secure : si le navigateur les refuse, configure
+un environnement HTTPS local sûr. Vérifie que le site public, les galeries,
+les couvertures, les PDF, le compte, l'historique, les brouillons, les rôles,
+la recherche, le calendrier, le moteur OCR et les exports fonctionnent.
+Fais des tests d'écriture sur cette copie isolée uniquement. Signale toute
+URL absolue vers le pilote ou ressource externe et toute fonction non
+portable. Ne présente pas le test local comme un serveur de production.
+
+=====================================================================
+PROMPT 3 — COMPARATIF DES HÉBERGEMENTS ET CHOIX
+=====================================================================
+Établis un comparatif actualisé sur les SIX choix ci-dessous, sans en
+écarter un silencieusement. Vérifie les offres officielles du jour.
+Les pistes ci-dessous sont une présélection qualitative, pas une garantie
+de compatibilité ni un tarif contractuel.
+
+A. Cloudflare Workers + D1 + R2, compte propre à la mairie.
+   Architecture native existante, peu d'administration système. Étudier
+   Free et Paid, quotas, facturation, région/localisation effective des
+   données et obligations contractuelles. Migration entre comptes à tester.
+   https://developers.cloudflare.com/workers/platform/pricing/
+   https://developers.cloudflare.com/d1/platform/pricing/
+   https://developers.cloudflare.com/r2/pricing/
+B. OVHcloud VPS Linux, région France.
+   Node.js et disque persistant possibles sur un VPS, maintenance système,
+   mises à jour, sauvegardes et HTTPS à organiser.
+   https://www.ovhcloud.com/fr/vps/
+C. Scaleway Virtual Instances / Dedibox VPS, région France si disponible.
+   Vérifier stockage persistant, réseau, sauvegardes et coût complet ;
+   même famille d'adaptation Node.js que le VPS OVHcloud.
+   https://www.scaleway.com/fr/tarifs/virtual-instances/
+   https://www.scaleway.com/fr/tarifs/dedibox-vps/
+D. Hetzner Cloud, région UE.
+   VPS Linux économique à évaluer avec sauvegarde, IPv4, stockage,
+   support et maintenance ; localisation et clauses à vérifier.
+   https://www.hetzner.com/cloud/
+E. Infomaniak Serveur Cloud managé (Suisse).
+   Vérifier Node.js >= 22.13 avec node:sqlite, processus permanent, disque
+   durable, proxy HTTPS, droits système, quotas et sauvegardes. Ne pas
+   confondre avec l'offre mutualisée PHP. Si une contrainte bloque, étudier
+   son VPS Cloud comme variante distincte.
+   https://www.infomaniak.com/fr/hebergement/serveur-cloud-manage/tarifs
+   https://www.infomaniak.com/fr/hebergement/vps-cloud/tarifs
+F. Hébergement existant de la mairie / prestataire informatique municipal.
+   Demander un devis et les caractéristiques écrites. Réutilisation
+   possible uniquement si Node.js persistant + SQLite + stockage + proxy
+   sécurisé sont réellement supportés, ou si le prestataire prend en
+   charge le déploiement Cloudflare. Aucune hypothèse de compatibilité.
+
+Pour chaque choix, donne un tableau : offre exacte, pays/région et
+localisation effective des données/sauvegardes, prix mensuel et annuel
+HT/TTC (TVA, domaine, IPv4, sauvegarde, stockage, trafic, support et frais
+de migration), coût sur 3 ans, ressources, quotas, difficulté de mise
+en place, temps de maintenance, réversibilité, sécurité, contrat de
+sous-traitance RGPD, transfert hors EEE si pertinent, SLA/support,
+possibilité de sauvegarde hors hébergeur, avantages, inconvénients et
+conditions bloquantes. Pour les VPS, partir à titre indicatif de 1 à 2 vCPU,
+2 Go RAM et 20 Go disque durable minimum, à valider par mesure ; augmenter
+si les tests l'exigent. Estime les coûts pour trois scénarios de trafic
+explicitement hypothétiques (faible, normal, élevé) et une croissance des
+documents. Ne garantis pas la gratuité ; indique les coûts cachés.
+Ne compare pas uniquement le prix du serveur : inclure la main-d'œuvre
+et la responsabilité de maintenance. Demande à la mairie ses contraintes
+de budget, localisation, maintenance, domaine et support. Classe ensuite
+les offres, recommande une option principale et une alternative, et
+attends ma décision. Vérifie les obligations avec le DPO/DSI, sans
+présumer une certification ou une conformité juridique.
+
+=====================================================================
+PROMPT 4A — SI CHOIX CLOUDFLARE
+=====================================================================
+Guide-moi pour créer ou utiliser un compte appartenant à la mairie avec
+MFA, rôles nominatifs, accès de secours et facturation contrôlée. Prépare
+une nouvelle instance isolée et un sous-domaine de test. Vérifie le code
+source exact avec production-manifest.json, la compatibilité des modules,
+les versions du CLI Wrangler et les limites D1/R2.
+Explique étape par étape comment créer la D1 et le R2 de destination,
+restaurer backup.json dans une base neuve en préservant les identifiants,
+révisions et historique sans déclencher de doublons de triggers, déposer
+les originaux, copies, couvertures et ressources OCR dans leurs clés
+exactes (OCR R2 en parties, selon manifest.json de vendor/ocr et code
+serveOcr). Ne publie aucune donnée privée dans Git. Génère ou adapte un
+script local de transfert en lecture seule sur la source, avec reprise,
+comptages et contrôles SHA-256 ; vérifie les quotas. Ne présume pas qu'une
+restauration Cloudflare automatique existe dans le ZIP.
+Associe les bindings DB, MEDIA et un nouveau secret PILOT_PASSWORD,
+sans toucher au compte, aux domaines ou aux ressources GC Calcul.
+Déploie d'abord la copie sur une adresse de test. Vérifie la protection
+des routes privées, les médias, les sessions, l'administration et les
+coûts ; explique comment revenir en arrière. Aucun changement de DNS.
+
+=====================================================================
+PROMPT 4B — SI CHOIX VPS (OVHCLOUD, SCALEWAY, HETZNER OU ÉQUIVALENT)
+=====================================================================
+Adapte précisément le guide à l'offre choisie et à la distribution Linux
+LTS supportée. Décris la commande du serveur, la création d'un utilisateur
+non-root, SSH par clés, MFA du compte hébergeur, pare-feu, mises à jour,
+Node.js LTS compatible node:sqlite, stockage persistant, déploiement du
+ZIP privé et restauration dans un répertoire non accessible au web.
+Le serveur fourni est uniquement local : inspecte server.mjs et worker.mjs,
+puis propose les adaptations de production indispensables (reverse proxy
+Caddy/Nginx, Host autorisé, origine HTTPS correcte pour le contrôle CSRF,
+cookies Secure, en-têtes proxy de confiance, IPv4/IPv6, processus non-root,
+systemd, limites de requêtes, journalisation, répertoires et droits).
+Ne désactive pas la protection Host, Origin, mot de passe ou cookies.
+Conserve le backend sur 127.0.0.1 derrière le proxy. Aucun service SQLite,
+fichier de sauvegarde ni secret exposé au public. Vérifie que l'adaptateur
+SQLite et médias implémente toutes les opérations R2 effectivement utilisées
+(y compris copies, suppressions autorisées, listes, streaming et OCR).
+Prépare une adaptation testée sur copie locale avant transfert. Explique
+les commandes à copier une par une, leur résultat et le retour arrière.
+Configure HTTPS et un sous-domaine de test sans toucher au site existant.
+Prévois des sauvegardes SQLite cohérentes (WAL compris ou API backup),
+médias et code, chiffrées hors VPS, rotation, surveillance et restauration.
+Ne valide pas la production avant la recette complète.
+
+=====================================================================
+PROMPT 4C — SI CHOIX HÉBERGEMENT MANAGÉ OU PRESTATAIRE MUNICIPAL
+=====================================================================
+Vérifie par documentation et confirmation écrite les capacités exactes :
+Node.js et node:sqlite, processus durable, disque persistant privé,
+écriture SQLite, médias, routage HTTPS et Host/Origin, limites des uploads,
+droits, sauvegarde, export, logs, mises à jour et support.
+Prépare un message au prestataire avec les exigences du PROMPT 0 et
+demande un devis complet, responsabilités et conditions de réversibilité.
+Si l'offre est incompatible, ne transforme pas silencieusement le site en
+site statique ou WordPress : propose une offre réellement compatible.
+Puis adapte les étapes de restauration et de sécurisation à l'offre
+confirmée. Exige un environnement de recette isolé. Ne demande pas
+d'identifiants secrets et ne transmets pas le ZIP à un tiers non autorisé.
+
+=====================================================================
+PROMPT 5 — RECETTE, CONFORMITÉ ET BASCULE DU DOMAINE
+=====================================================================
+Établis une checklist de recette sur la nouvelle instance : comptages et
+empreintes, rendu ordinateur/mobile, toutes les rubriques, accès public,
+PDF et images, liens internes/externes, recherche, agenda et exports,
+OCR, imports, droits de chaque rôle, brouillons, validation, publication,
+historique, corbeille, sauvegarde et restauration, refus des accès non
+autorisés, HTTPS, logs, limites de ressources et coût prévisionnel.
+Vérifie les URL absolues du pilote dans les contenus et le code ; remplace
+uniquement celles qui doivent pointer vers la nouvelle instance, avec
+sauvegarde, correspondances et tests. Ne modifie pas les URL de sources.
+Prépare les validations mairie/DPO/DSI (mentions légales, confidentialité,
+accessibilité RGAA, droits des médias, archivage, conservation, contrats).
+Après accord écrit, prévois une fenêtre sans écritures, dernier export,
+restauration finale et contrôle des écarts. Vérifie le propriétaire du
+domaine et les enregistrements DNS actuels. Sauvegarde la zone, préserve
+MX, SPF, DKIM, DMARC et tous services hors site web. Modifie seulement les
+enregistrements nécessaires au site, configure HTTPS et redirections.
+Décris un retour arrière concret (DNS et données), sans supprimer la
+source ni entraîner de perte des nouvelles contributions. Teste le site
+après bascule, puis fais valider par la mairie. Ne coupe l'ancien site
+qu'après accord et conservation des archives.
+
+=====================================================================
+PROMPT 6 — EXPLOITATION, TRANSMISSION ET MAINTENANCE
+=====================================================================
+Prépare une procédure simple pour le secrétariat et un dossier technique
+pour le responsable informatique : propriétaire des comptes, rôles,
+accès de secours, mises à jour, surveillance, budget, stockage, sauvegarde
+quotidienne ou fréquence validée, copie chiffrée hors hébergeur, rotation,
+test périodique de restauration, journal des interventions et procédure
+d'urgence. Propose RPO/RTO adaptés, à faire approuver. Sépare les archives
+légales de la rétention technique ; aucune purge automatique non validée.
+Indique qui intervient en cas de panne, de changement de prestataire ou
+de départ de l'administrateur. Donne un bilan final : vérifications
+réellement réussies, éléments non testés, anomalies et actions restantes.

@@ -12,7 +12,7 @@ const sources={
  'pdf-worker.txt':'vendor/pdfjs/pdf.worker.min.mjs'
 };
 const files=Object.fromEntries(Object.entries(sources).map(([name,path])=>[name,read(path)]));
-const backupSources=[['worker.mjs','worker.mjs'],['schema.sql','schema.sql'],['server.mjs','backup-server.mjs'],['restore.mjs','restore-backup.mjs'],['LISEZ-MOI.txt','BACKUP-README.txt'],['vendor/ocr/manifest.json','vendor/ocr/manifest.json']];
+const backupSources=[['worker.mjs','worker.mjs'],['schema.sql','schema.sql'],['server.mjs','backup-server.mjs'],['restore.mjs','restore-backup.mjs'],['LISEZ-MOI.txt','BACKUP-README.txt'],['vendor/ocr/manifest.json','vendor/ocr/manifest.json'],['PROMPTS-TRANSFERT.txt','PROMPTS-TRANSFERT.txt']];
 files['backup-runtime.txt']=Buffer.from(JSON.stringify(Object.fromEntries(backupSources.map(([key,path])=>[key,read(path).toString('utf8')]))));
 const hash=(algorithm,b)=>createHash(algorithm).update(b).digest('hex');
 const actual=Object.fromEntries(Object.entries(files).map(([name,b])=>[name,{bytes:b.length,git:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),sha256:hash('sha256',b)}]));

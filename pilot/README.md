@@ -1,6 +1,6 @@
 ## Référence de production consolidée — 8 décembre 2026
 
-Le code réellement déployé (Worker 82, version `ac60f0e0-f8ac-4450-8804-4b766d18bab6`) est désormais la référence dans **main**. Modifier directement `pilot/site.html`, `pilot/gestion.html` ou `pilot/worker.mjs` selon le besoin. Les autres sources et dépendances sont indiquées dans `pilot/production-manifest.json`.
+Le code réellement déployé (Worker 83, version `5ecfb94e-68cc-4132-8063-07fd78ef8611`) est désormais la référence dans **main**. Modifier directement `pilot/site.html`, `pilot/gestion.html` ou `pilot/worker.mjs` selon le besoin. Les autres sources et dépendances sont indiquées dans `pilot/production-manifest.json`.
 
 - `npm run pilot:verify` vérifie les sept modules, les empreintes exactes et la syntaxe des scripts, sans réseau ni écriture.
 - `npm run pilot:build -- dist/pilot` construit les sept modules exacts de la référence dans un nouveau dossier.

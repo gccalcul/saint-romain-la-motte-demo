@@ -30,3 +30,7 @@ automatique ne sont pas incluses. Les brouillons présents uniquement dans un
 navigateur ne sont pas exportés : les enregistrer au serveur avant sauvegarde.
 Le serveur est réservé à la boucle locale, pas à l'hébergement public.
 Conserver le ZIP intact. Utiliser un nouveau dossier instance pour chaque restauration.
+
+TRANSFERT VERS UN HÉBERGEUR : lire PROMPTS-TRANSFERT.txt. Ce fichier permet
+à une IA de vous guider pas à pas, de comparer les hébergements puis de
+préparer un déploiement sécurisé. Ne lui transmettez jamais le ZIP privé.
