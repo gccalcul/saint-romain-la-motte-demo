@@ -1,4 +1,5 @@
 import {mobileGuideV3164} from './mobile-guide.mjs';
+import {activeWorksPublic} from './active-works.mjs';
 // Build the read-only public pilot from the unchanged V1.8 presentation.
 function buildPublicBase(source){
  let s=source;const replace=(a,b)=>{if(!s.includes(a))throw Error('Missing build marker: '+a.slice(0,100));s=s.replace(a,b)};
@@ -330,4 +331,4 @@ function hideRedundantSources(s){
  once("const direct=u&&directDoc(u)?u:'';","const direct=u&&directDoc(u)&&!hasLocalAttachment(x)?u:'';");
  return s;
 }
-export function buildPublic(source){return hideRedundantSources(patchPublic(buildPublicBase(source)));}
+export function buildPublic(source){return activeWorksPublic(hideRedundantSources(patchPublic(buildPublicBase(source))));}
