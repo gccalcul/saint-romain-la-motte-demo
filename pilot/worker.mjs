@@ -33,6 +33,15 @@ async function gate(req,env){if(typeof env.PILOT_PASSWORD!=='string'||env.PILOT_
 async function session(req,db){const token=(req.headers.get('Cookie')||'').match(/(?:^|;\s*)__Host-srm_session=([a-f0-9]{64})(?:;|$)/)?.[1];if(!token)return null;return first(db,"SELECT a.id,a.username,a.display_name,a.role,a.association_id,a.status FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>? AND a.status='active'",await digest(token),Date.now())}
 function requireUser(u){if(!u)fail(401,'Connexion individuelle requise.');return u}
 function admin(u){requireUser(u);if(u.role!=='admin')fail(403,'Réservé au secrétariat.');return u}
+const DRAFT_REMOVED="Brouillon supprimé à la demande de l’utilisateur.";
+async function deleteDraft(db,user,b){
+ const id=ident(b.id),expected=str(b.modified_at,40);if(!expected)fail(400,'Version du brouillon requise.');
+ const scope=user.role==='admin'?'':' AND author_id=?',params=[id,expected,...(user.role==='admin'?[]:[user.id])];
+ const where="id=? AND status='draft' AND modified_at=?"+scope,stamp=now();
+ const result=await db.batch([query(db,"INSERT INTO audit(id,actor,action,target,created_at) SELECT ?,?,'draft:deleted',id,? FROM proposals WHERE "+where,uuid(),user.id,stamp,...params),query(db,"UPDATE proposals SET status='refused',reason=?,reviewer_id=?,modified_at=? WHERE "+where,DRAFT_REMOVED,user.id,stamp,...params)]);
+ if(!changed(result[1]))fail(409,'Brouillon introuvable, modifié ou déjà supprimé. Actualisez la liste.');
+ return json({ok:true});
+}
 async function audit(db,u,action,target){await exec(db,'INSERT INTO audit VALUES(?,?,?,?,?)',uuid(),u,action,target,now())}
 const PDF_VENDOR_COMMIT='0944344aaf9b5f5c644a85d0ba8e74b3752b98c0';
 const PDF_VENDOR={'pdf.min.mjs':'901b6a26290363c48bd2d40fcda594a643e82392','pdf.worker.min.mjs':'0248fa42ccb29594a03a735ad295ff5c2b1f37ef'};
@@ -241,9 +250,10 @@ async function route(req,env,assets){
  if(method!=='POST')fail(404,'Page introuvable.');
  const b=await body(req);
  if(p==='/api/account'){admin(user);const id=ident(b.id);if(!['active','suspended','refused'].includes(b.status))fail(400,'Statut invalide.');const r=await exec(db,"UPDATE accounts SET status=? WHERE id=? AND role<>'admin'",b.status,id);if(!changed(r))fail(404,'Compte introuvable ou protégé.');if(b.status!=='active')await exec(db,'DELETE FROM sessions WHERE account_id=?',id);await audit(db,user.id,'account:'+b.status,id);return json({ok:true})}
+ if(p==='/api/delete-draft')return deleteDraft(db,user,b);
  if(p==='/api/proposal'){
   const k=kind(b.kind),existing=b.proposal_id?await first(db,'SELECT * FROM proposals WHERE id=?',ident(b.proposal_id)):null;
-  if(b.proposal_id&&(!existing||existing.author_id!==user.id||!['draft','refused'].includes(existing.status)))fail(403,'Proposition non modifiable.');
+  if(b.proposal_id&&(!existing||existing.author_id!==user.id||(!['draft','refused'].includes(existing.status)||existing.reason===DRAFT_REMOVED)))fail(403,'Proposition non modifiable.');
   if(existing&&existing.kind!==k)fail(400,'Type de proposition inchangé requis.');
   const id=existing?.item_id||(b.item_id?ident(b.item_id):uuid()),old=await current(db,k,id),rev=old?.revision||0;
   if(!allowed(user,k,id,!!old))fail(403,'Modification non autorisée.');
@@ -253,7 +263,7 @@ async function route(req,env,assets){
   if(['pages','news','events','docs','assos'].includes(k))normalizePageBlocks(payload,b.payload,previous,draft);
   if(user.role!=='admin'&&k==='assos'&&old)payload.kind=JSON.parse(old.payload).kind;
   const proposal=existing?.id||uuid();
-  if(existing){const r=await exec(db,"UPDATE proposals SET base_revision=?,payload=?,status=?,modified_at=?,reviewer_id=NULL,reason=NULL WHERE id=? AND author_id=? AND status IN ('draft','refused')",baseRev,JSON.stringify(payload),b.status,now(),proposal,user.id);if(!changed(r))fail(409,'Proposition modifiée.')}
+  if(existing){const r=await exec(db,"UPDATE proposals SET base_revision=?,payload=?,status=?,modified_at=?,reviewer_id=NULL,reason=NULL WHERE id=? AND author_id=? AND status IN ('draft','refused') AND coalesce(reason,'')<>?",baseRev,JSON.stringify(payload),b.status,now(),proposal,user.id,DRAFT_REMOVED);if(!changed(r))fail(409,'Proposition modifiée.')}
   else await exec(db,'INSERT INTO proposals(id,author_id,kind,item_id,base_revision,payload,status,created_at,modified_at) VALUES(?,?,?,?,?,?,?,?,?)',proposal,user.id,k,id,baseRev,JSON.stringify(payload),b.status,now(),now());
   return json({ok:true,id:proposal,item_id:id,base_revision:baseRev,status:b.status},201)
  }
