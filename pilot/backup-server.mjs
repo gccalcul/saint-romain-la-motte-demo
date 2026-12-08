@@ -1,6 +1,6 @@
 // Serveur de reprise local. Ne pas exposer directement sur Internet.
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync,existsSync,mkdirSync,writeFileSync,statSync} from 'node:fs';
+import {readFileSync,existsSync,mkdirSync,writeFileSync,statSync,readdirSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
@@ -13,8 +13,8 @@ const sqlite=new DatabaseSync(dbPath);sqlite.exec('PRAGMA foreign_keys=ON; PRAGM
 class Statement{constructor(sql,params=[]){this.sql=sql;this.params=params}bind(...params){return new Statement(this.sql,params)}async first(){return sqlite.prepare(this.sql).get(...this.params)||null}async all(){return {results:sqlite.prepare(this.sql).all(...this.params)}}async run(){return {meta:{changes:Number(sqlite.prepare(this.sql).run(...this.params).changes)}}}}
 const DB={prepare(sql){return new Statement(sql)},async batch(statements){sqlite.exec('BEGIN IMMEDIATE');try{const results=[];for(const stmt of statements)results.push(/^\s*SELECT\b/i.test(stmt.sql)?await stmt.all():await stmt.run());sqlite.exec('COMMIT');return results}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 const mediaDir=join(instance,'media');
-function mediaPath(key){if(!/^(?:originals|optimized)\/[0-9a-f-]{36}$/.test(key))throw Error('Clé média invalide');return join(mediaDir,key)}
-const MEDIA={async put(key,data){const p=mediaPath(key);mkdirSync(dirname(p),{recursive:true,mode:0o700});writeFileSync(p,data,{flag:'wx',mode:0o600})},async get(key){const p=mediaPath(key);return existsSync(p)?{body:readFileSync(p),size:statSync(p).size}:null},async head(key){const p=mediaPath(key);return existsSync(p)?{size:statSync(p).size}:null}};
+function mediaPath(key){if(!/^(?:(?:originals|optimized)\/[0-9a-f-]{36}|bulletin-cover-[0-9a-f-]{36}\.jpg)$/.test(key))throw Error('Clé média invalide');return join(mediaDir,key)}
+const MEDIA={async list({prefix}){if(prefix!=='bulletin-cover-')throw Error('Préfixe non autorisé');return {objects:existsSync(mediaDir)?readdirSync(mediaDir).filter(k=>/^bulletin-cover-[0-9a-f-]{36}\.jpg$/.test(k)).map(key=>({key,size:statSync(mediaPath(key)).size,etag:'local-'+statSync(mediaPath(key)).mtimeMs})):[],truncated:false}},async put(key,data){const p=mediaPath(key);mkdirSync(dirname(p),{recursive:true,mode:0o700});writeFileSync(p,data,{flag:'wx',mode:0o600})},async get(key){const p=mediaPath(key);return existsSync(p)?{body:readFileSync(p),size:statSync(p).size,etag:'local-'+statSync(p).mtimeMs}:null},async head(key){const p=mediaPath(key);return existsSync(p)?{size:statSync(p).size}:null}};
 const txt=p=>readFileSync(join(root,p),'utf8'),asset=p=>readFileSync(join(root,p));
 const backupFiles=Object.fromEntries(['worker.mjs','schema.sql','server.mjs','restore.mjs','LISEZ-MOI.txt','vendor/ocr/manifest.json'].map(p=>[p,txt(p)]));
 const worker=createWorker({site:txt('site.html'),admin:txt('gestion.html'),pdfVendor:name=>asset('vendor/pdfjs/'+name),ocrVendor:name=>asset('vendor/ocr/'+name),backupFiles});

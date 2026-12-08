@@ -1,7 +1,7 @@
 // Exécution locale indépendante de Cloudflare, Node.js >= 22.13.
 // Ne pas exposer directement sur Internet : serveur de reprise / test en boucle locale.
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
@@ -35,8 +35,8 @@ class Statement{
 const DB={prepare(sql){return new Statement(sql)},async batch(statements){sqlite.exec('BEGIN IMMEDIATE');try{let result=[];for(const stmt of statements)result.push(/^\s*SELECT\b/i.test(stmt.sql)?await stmt.all():await stmt.run());sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 // R2-compatible filesystem adapter; original objects are never overwritten.
 const mediaDir=resolve(process.env.SRM_MEDIA||'srm-pilote-media');mkdirSync(mediaDir,{recursive:true});
-function mediaPath(key){if(!/^(?:originals|optimized)\/[0-9a-f-]{36}$/.test(key))throw Error('Clé média invalide');return resolve(mediaDir,key)}
-const MEDIA={async put(key,data){mkdirSync(resolve(mediaDir,key.split('/')[0]),{recursive:true});writeFileSync(mediaPath(key),data,{flag:'wx',mode:0o600})},async get(key){const path=mediaPath(key);if(!existsSync(path))return null;return {body:readFileSync(path),size:statSync(path).size}},async head(key){const path=mediaPath(key);return existsSync(path)?{size:statSync(path).size}:null}};
+function mediaPath(key){if(!/^(?:(?:originals|optimized)\/[0-9a-f-]{36}|bulletin-cover-[0-9a-f-]{36}\.jpg)$/.test(key))throw Error('Clé média invalide');return resolve(mediaDir,key)}
+const MEDIA={async list({prefix}){if(prefix!=='bulletin-cover-')throw Error('Préfixe non autorisé');return {objects:existsSync(mediaDir)?readdirSync(mediaDir).filter(k=>/^bulletin-cover-[0-9a-f-]{36}\.jpg$/.test(k)).map(key=>({key,size:statSync(mediaPath(key)).size,etag:'local-'+statSync(mediaPath(key)).mtimeMs})):[],truncated:false}},async put(key,data){mkdirSync(resolve(mediaDir,key.split('/')[0]),{recursive:true});writeFileSync(mediaPath(key),data,{flag:'wx',mode:0o600})},async get(key){const path=mediaPath(key);if(!existsSync(path))return null;return {body:readFileSync(path),size:statSync(path).size,etag:'local-'+statSync(path).mtimeMs}},async head(key){const path=mediaPath(key);return existsSync(path)?{size:statSync(path).size}:null}};
 const backupFiles=Object.fromEntries([['worker.mjs','worker.mjs'],['schema.sql','schema.sql'],['server.mjs','backup-server.mjs'],['restore.mjs','restore-backup.mjs'],['LISEZ-MOI.txt','BACKUP-README.txt'],['vendor/ocr/manifest.json','vendor/ocr/manifest.json']].map(([k,p])=>[k,readFileSync(new URL('./'+p,import.meta.url),'utf8')]));
 const worker=createWorker({site,admin,backupFiles,pdfVendor:name=>readFileSync(new URL('./vendor/pdfjs/'+name,import.meta.url)),ocrVendor:name=>{const file=new URL('./vendor/ocr/'+name,import.meta.url);return existsSync(file)?readFileSync(file):null}});
 const port=Number(process.env.PORT||8787);if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT invalide');

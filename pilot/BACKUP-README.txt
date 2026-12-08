@@ -22,7 +22,8 @@ Le manifeste vérifie l'intégrité, pas l'authenticité de sa provenance.
    propriétaire pour configurer un environnement HTTPS local ; ne pas affaiblir
    les paramètres de sécurité sur un site public.
 
-Les médias importés, les copies compressées et les ressources PDF/OCR sont inclus.
+Les médias importés, les copies compressées, les couvertures de bulletins et les ressources PDF/OCR sont inclus. Les anciennes archives sans inventaire des couvertures restent restaurables, mais peuvent ne pas les contenir.
+La sauvegarde en ligne est construite sur disque dans Chrome ou Edge. Elle contrôle deux lectures des données et les empreintes de chaque fichier. Ne modifiez pas les contenus pendant l'export.
 Les documents et images distants référencés par URL restent des liens distants.
 La restauration Cloudflare, la réinitialisation de comptes et la sauvegarde
 automatique ne sont pas incluses. Les brouillons présents uniquement dans un

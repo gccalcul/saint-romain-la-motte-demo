@@ -19,6 +19,9 @@ const columns={accounts:['id','username','display_name','role','association_id',
 if(snapshot.format!=='srm-backup-v1'||!tables||Object.keys(columns).some(k=>!Array.isArray(tables[k])))throw Error('Instantané incompatible');
 const keys=new Set();
 for(const m of [...tables.media,...tables.media_copies]){const p='media/'+m.object_key,e=known.get(p);if(!/^(?:originals|optimized)\/[0-9a-f-]{36}$/.test(m.object_key)||keys.has(p)||!e||e.size!==m.size||e.sha256!==m.sha256||m.status==='uploading')throw Error('Média non restaurable : '+p);keys.add(p)}
+const pdfIds=new Set(tables.media.filter(m=>m.mime==='application/pdf').map(m=>m.id));
+if(snapshot.covers!==undefined&&!Array.isArray(snapshot.covers))throw Error('Inventaire des couvertures invalide');
+for(const c of snapshot.covers||[]){const key=c?.key,p='media/'+key,e=known.get(p);if(!/^bulletin-cover-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.jpg$/.test(key)||!pdfIds.has(key.slice(15,-4))||keys.has(p)||!e||e.size!==c.size||!Number.isSafeInteger(c.size)||c.size<1||c.size>5*1024*1024)throw Error('Couverture non restaurable : '+p);keys.add(p)}
 for(const p of known.keys())if(p.startsWith('media/')&&!keys.has(p))throw Error('Média non référencé : '+p);
 if(existsSync(target))throw Error('Le dossier cible existe déjà. Choisissez un nouveau dossier.');
 const tmp=mkdtempSync(join(dirname(target),'.srm-restauration-'));let db;
