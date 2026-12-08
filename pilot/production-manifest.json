@@ -1,7 +1,7 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "78a0af59-6865-4b3a-b020-6f2eb494d88a",
-  "deployment": "fddd331e-19e2-44ab-8964-c7c3b5c1553b",
+  "version": "ac60f0e0-f8ac-4450-8804-4b766d18bab6",
+  "deployment": "6e4a6dce-389f-4615-aff8-030630d9e0c6",
   "verifiedDate": "2026-12-08",
   "mainModule": "entry.mjs",
   "modules": {
@@ -25,9 +25,9 @@
     },
     "admin.html": {
       "source": "gestion.html",
-      "bytes": 512160,
-      "git": "ba4c2f69cbc88d9f324dca71e11c05807f641971",
-      "sha256": "d4ad7c71807ea7be7d9a7303aaa89994b01af583f4ffd090c8b49ba7a8f69cd0"
+      "bytes": 512148,
+      "git": "8e76caed2e6e114f347b358baeb446f480771727",
+      "sha256": "25efcbf3b59a82512d133fd2c90f3155b2b6f27383697728202f1743f6bfddd0"
     },
     "pdf-engine.txt": {
       "source": "vendor/pdfjs/pdf.min.mjs",

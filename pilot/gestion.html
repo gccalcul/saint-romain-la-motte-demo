@@ -123,8 +123,8 @@ const contributionState=p=>p.status==='refused'&&p.reason===DRAFT_REMOVED?'Suppr
 let activeBackup=null;
 async function saveLocalBackup(){
  if(!window.showSaveFilePicker)throw Error('Utilisez Chrome ou Edge sur ordinateur pour enregistrer une sauvegarde complète directement sur disque.');
- if(!confirm('Cette sauvegarde confidentielle contient les données administratives et les empreintes des mots de passe. Choisissez un dossier privé et chiffré. Continuer ?'))return;
  let handle;try{handle=await window.showSaveFilePicker({suggestedName:'srm-sauvegarde-'+new Date().toISOString().slice(0,10)+'.zip',types:[{description:'Archive ZIP',accept:{'application/zip':['.zip']}}]})}catch(e){if(e.name==='AbortError')return;throw e}
+ if(!confirm('Enregistrer cette sauvegarde confidentielle dans le fichier choisi ? Elle contient les données administratives et les empreintes des mots de passe.'))return;
  const controller=new AbortController();activeBackup=controller;
  const status=document.getElementById('backup-status'),progress=document.getElementById('backup-progress'),cancel=document.querySelector('[data-act="cancel-backup"]');
  if(cancel)cancel.hidden=false;
