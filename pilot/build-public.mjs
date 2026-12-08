@@ -1,4 +1,5 @@
 import {mobileGuideV3164} from './mobile-guide.mjs';
+import {activeWorksPublic} from './active-works.mjs';
 // Build the read-only public pilot from the unchanged V1.8 presentation.
 function buildPublicBase(source){
  let s=source;const replace=(a,b)=>{if(!s.includes(a))throw Error('Missing build marker: '+a.slice(0,100));s=s.replace(a,b)};
@@ -346,5 +347,5 @@ function patchAllContentBlocks(s){
  once("${imageMarkup(img,'article-cover')}${x.body?prose(x.body):''}","${imageMarkup(img,'article-cover')}${Array.isArray(x.blocks)?pageBlockBody(x):x.body?prose(x.body):''}");
  return s;
 }
-export function buildPublic(source){return patchAllContentBlocks(patchPageBlocks(hideRedundantSources(patchPublic(buildPublicBase(source))),pageBlockHelpers,pageBlockCss));}
+export function buildPublic(source){return activeWorksPublic(patchAllContentBlocks(patchPageBlocks(hideRedundantSources(patchPublic(buildPublicBase(source))),pageBlockHelpers,pageBlockCss)));}
 
