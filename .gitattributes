@@ -1,0 +1,13 @@
+pilot/site.html text eol=lf
+pilot/gestion.html text eol=lf
+pilot/worker.mjs text eol=lf
+pilot/worker-entry.mjs text eol=lf
+pilot/schema.sql text eol=lf
+pilot/backup-server.mjs text eol=lf
+pilot/restore-backup.mjs text eol=lf
+pilot/BACKUP-README.txt text eol=lf
+pilot/vendor/ocr/manifest.json text eol=lf
+pilot/vendor/pdfjs/pdf.min.mjs text eol=lf
+pilot/vendor/pdfjs/pdf.worker.min.mjs text eol=lf
+pilot/production-manifest.json text eol=lf
+pilot/build-production.mjs text eol=lf

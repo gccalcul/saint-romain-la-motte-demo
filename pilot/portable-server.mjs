@@ -5,13 +5,12 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from 'no
 import { resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
-import { buildPublic } from './build-public.mjs';
 import { createWorker } from './worker.mjs';
 
 const schema=readFileSync(new URL('./schema.sql',import.meta.url),'utf8');
 const demo=readFileSync(new URL('../public/demo-site.html',import.meta.url),'utf8');
 const admin=readFileSync(new URL('./gestion.html',import.meta.url),'utf8');
-const site=buildPublic(demo);
+const site=readFileSync(new URL('./site.html',import.meta.url),'utf8');
 const file=process.env.SRM_DB||'srm-pilote.sqlite';
 const fresh=!existsSync(file);
 if(!process.env.PILOT_PASSWORD||process.env.PILOT_PASSWORD.length<20)throw Error('Configurer PILOT_PASSWORD (20 caractères ou plus).');

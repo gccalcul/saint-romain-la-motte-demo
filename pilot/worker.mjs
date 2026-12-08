@@ -45,8 +45,32 @@ async function publicData(db){const result={pages:{},news:[],events:[],docs:[],a
 async function associations(db){return (await rows(db,"SELECT item_id,payload FROM documents WHERE kind='assos' AND json_extract(payload,'$.published')=1")).map(r=>({id:r.item_id,...JSON.parse(r.payload)})).filter(x=>/^Association(?:$| · )/.test(x.kind||'')).map(x=>({id:x.id,title:x.title}))}
 async function current(db,k,id){return first(db,'SELECT kind,item_id,revision,payload,modified_at FROM documents WHERE kind=? AND item_id=?',k,id)}
 function allowed(u,k,id,exists){if(u.role==='admin')return true;if(u.role==='team')return ['news','events','docs'].includes(k)&&!exists;if(u.role==='association')return k==='assos'?id===u.association_id:['news','events'].includes(k)&&!exists;return false}
+// V3.17: composition optionnelle, les médias restent dans attachments.
+function cleanPageBlocks(blocks,attachments=[],draft=false){
+ if(!Array.isArray(blocks)||blocks.length>60)fail(400,'60 blocs maximum par page.');
+ const media=new Map(attachments.map(a=>[a.id,a]));let refs=0,chars=0;
+ const ref=(id,type,required=true)=>{if((id===''||id==null)&&draft&&!required)return '';id=mediaId(id);if(media.get(id)?.type!==type)fail(400,'Le fichier du bloc doit être joint à cette page et du bon type.');if(++refs>240)fail(400,'240 références médias maximum dans les blocs.');return id};
+ const many=(ids,type)=>{if(!Array.isArray(ids)||ids.length>60)fail(400,'Liste de fichiers invalide.');const result=[...new Set(ids)].map(id=>ref(id,type));if(!draft&&!result.length)fail(400,'Sélectionnez au moins un fichier dans chaque galerie ou bloc de documents.');return result};
+ const text=v=>{const t=str(v??'',60000);chars+=t.length;if(chars>60000)fail(400,'Le texte cumulé des blocs dépasse 60 000 caractères.');return t};
+ return blocks.map(b=>{if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Bloc invalide.');const type=b.type;switch(type){
+ case 'text':return {type,text:text(b.text)};
+ case 'image':return {type,mediaId:ref(b.mediaId,'image',false)};
+ case 'split-left':case 'split-right':return {type,mediaId:ref(b.mediaId,'image',false),text:text(b.text)};
+ case 'gallery':return {type,mediaIds:many(b.mediaIds,'image')};
+ case 'documents':return {type,mediaIds:many(b.mediaIds,'pdf')};
+ case 'link':{const label=str(b.label??'',180),href=url(b.url??'');if(!draft&&(!label||!href))fail(400,'Renseignez le libellé et l’adresse du lien.');chars+=label.length;if(chars>60000)fail(400,'Texte cumulé trop long.');return {type,label,url:href}}
+ default:fail(400,'Type de bloc inconnu.');
+ }});
+}
+function pageBlockText(blocks){return blocks.map(b=>b.text||b.label||'').filter(Boolean).join('\n\n')}
+function normalizePageBlocks(payload,input,previous,draft){
+ if(input.blocks===undefined&&previous.blocks===undefined)return payload;
+ if(input.blocks===undefined&&input.body!==undefined&&input.body!==previous.body)fail(409,'Ce contenu utilise des blocs. Rechargez l’éditeur avant de le modifier.');
+ const blocks=cleanPageBlocks(input.blocks===undefined?previous.blocks:input.blocks,payload.attachments||[],draft);
+ payload.blocks=blocks;payload.body=str(pageBlockText(blocks),60000);return payload;
+}
 function cleanPayload(k,id,p,old={},draft=false){if(!p||typeof p!=='object'||Array.isArray(p))fail(400,'Contenu invalide.');let out={...old};const linkValue=v=>draft?str(v??'',2000):url(v??'');const dateValue=v=>draft?str(v??'',100):date(v);
- if(k==='pages'){out.body=str(p.body??'',60000);out.url=linkValue(p.url);return out}
+ if(k==='pages'){out.body=str(p.body??old.body??'',60000);out.url=linkValue(p.url);return out}
  if(k==='settings'){for(const f of ['name','tagline','headline','intro','address','phone','email','hours'])out[f]=str(p[f]??'',f==='intro'||f==='hours'?10000:500);if(!draft&&(!out.name||!out.headline))fail(400,'Nom et titre requis.');return out}
  if(k==='alert')return {title:str(p.title??'',180),body:str(p.body??'',10000),active:p.active===true};
  out.id=id;out.title=str(p.title??'',180);if(!draft&&!out.title)fail(400,'Titre obligatoire.');out.body=str(p.body??'',60000);out.kind=str(p.kind??'',180);out.url=linkValue(p.url);out.place=str(p.place??old.place??'',500);out.phone=str(p.phone??old.phone??'',80);out.email=str(p.email??old.email??'',200);if(k==='assos')out.hours=str(p.hours??old.hours??'',5000);if(!draft&&out.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email))fail(400,'Courriel invalide.');out.date=dateValue(p.date??old.date);out.end=dateValue(p.end??old.end);if(k==='news')out.showInAgenda=!!out.date&&(p.showInAgenda===undefined?old.showInAgenda===true:p.showInAgenda===true);if(!draft&&k==='events'&&!out.date)fail(400,'Date requise.');if(!draft&&out.end&&out.date&&out.end<out.date)fail(400,'Date de fin avant le début.');out.allDay=p.allDay===true;if(!draft&&k==='events'&&out.allDay){out.date=out.date.slice(0,10);out.end=out.end.slice(0,10)}if(['docs','news'].includes(k)){const mode=String(p.worksMode??old.worksMode??'');if(!['','period','window','authorization'].includes(mode))fail(400,'Type de période de travaux invalide.');out.worksMode=mode;const validDay=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v};out.worksFrom=mode?str(p.worksFrom??old.worksFrom??'',10):'';out.worksTo=mode?str(p.worksTo??old.worksTo??'',10):'';if(!draft&&mode&&(!validDay(out.worksFrom)||!validDay(out.worksTo)||out.worksFrom>out.worksTo))fail(400,'Renseignez une période de travaux valide : début et fin inclus.');}out.published=p.published!==false;out.updated=now();return out
@@ -133,13 +157,23 @@ async function deleteContent(db,user,b){
 async function route(req,env,assets){
  const u=new URL(req.url),p=u.pathname,method=req.method;
  // Only published read routes bypass the shared password; all other routes remain gated.
- const publicRead=((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public')||(method==='POST'&&p==='/api/feedback');
+ const bulletinCover=(method==='GET'||method==='HEAD')&&p.match(/^\/bulletin-covers\/([a-z0-9_-]{1,100})\/([a-f0-9-]{36})\.jpg$/);
+ const publicRead=!!bulletinCover||((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public')||(method==='POST'&&p==='/api/feedback');
  if(!publicRead){const blocked=await gate(req,env);if(blocked)return blocked;}
  const db=env.DB;if(!db)fail(503,'Base non raccordée.');
  if(!['GET','HEAD','POST'].includes(method))fail(405,'Méthode non autorisée.');
  if(method==='POST'&&req.headers.get('Origin')!==u.origin)fail(403,'Origine non autorisée.');
  if(method==='GET'||method==='HEAD'){
   if(p==='/'||p==='/site')return response(method==='HEAD'?null:assets.site,200,{'Content-Type':'text/html; charset=utf-8'});
+  if(bulletinCover){
+   const [,issueId,media]=bulletinCover;
+   const published=await first(db,"SELECT 1 AS yes FROM documents d, json_each(d.payload,'$.attachments') a WHERE d.kind='docs' AND d.item_id=? AND json_extract(d.payload,'$.kind')='Bulletins municipaux' AND json_extract(d.payload,'$.published')=1 AND coalesce(json_extract(d.payload,'$.deleted'),0)=0 AND json_extract(a.value,'$.id')=? AND json_extract(a.value,'$.type')='pdf' LIMIT 1",issueId,media);
+   if(!published||!env.MEDIA)fail(404,'Couverture indisponible.');
+   const key='bulletin-cover-'+media+'.jpg';
+   const cover=method==='HEAD'?await env.MEDIA.head(key):await env.MEDIA.get(key);
+   if(!cover)fail(404,'Couverture indisponible.');
+   return response(method==='HEAD'?null:cover.body,200,{'Content-Type':'image/jpeg','Content-Length':String(cover.size),'Cache-Control':'public, max-age=3600'});
+  }
   if(p==='/gestion')return response(method==='HEAD'?null:assets.admin,200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':headers['Content-Security-Policy'].replace("script-src 'unsafe-inline'","script-src 'unsafe-inline' 'self'; worker-src 'self'")});
  }
  if(p.startsWith('/vendor/ocr/')&&['GET','HEAD'].includes(method)){requireUser(await session(req,db));return serveOcr(req,env,assets,p.slice('/vendor/ocr/'.length))}
@@ -182,7 +216,9 @@ async function route(req,env,assets){
   const group=u.searchParams.get('group')||'all',size=Number(u.searchParams.get('size')||25),requested=Number(u.searchParams.get('page')||1),sort=u.searchParams.get('sort')||'date-desc';
   const filters={all:'1=1',pending:"status='pending'",draft:"status='draft'",history:"status IN ('published','refused')"};
   if(!Object.hasOwn(filters,group)||![10,25,50].includes(size)||!Number.isSafeInteger(requested)||requested<1)fail(400,'Pagination invalide.');
-  const where=filters[group]+(user.role==='admin'?'':' AND author_id=?'),params=user.role==='admin'?[]:[user.id];
+  let where=filters[group]+(user.role==='admin'?'':' AND author_id=?');const params=user.role==='admin'?[]:[user.id];
+  const query=(u.searchParams.get('q')||'').trim().slice(0,120).toLowerCase().replace(/’/g,"'");
+  if(query){where+=" AND instr(lower(replace(coalesce(json_extract(payload,'$.title'),'')||' '||coalesce(json_extract(payload,'$.body'),'')||' '||coalesce(json_extract(payload,'$.kind'),'')||' '||replace(coalesce(item_id,''),'-',' '),char(8217),char(39))),?)>0";params.push(query)}
   const total=(await first(db,'SELECT count(*) AS n FROM proposals WHERE '+where,...params)).n,pages=Math.max(1,Math.ceil(total/size)),page=Math.min(requested,pages);
   const orders={'date-desc':'display_date IS NULL,display_date DESC,modified_at DESC,id DESC','date-asc':'display_date IS NULL,display_date ASC,modified_at DESC,id DESC','modified':'modified_at DESC,id DESC'};if(!Object.hasOwn(orders,sort))fail(400,'Tri invalide.');
   const dateExpression="CASE WHEN length(json_extract(payload,'$.date'))=10 AND date(json_extract(payload,'$.date'))=json_extract(payload,'$.date') THEN json_extract(payload,'$.date') WHEN kind='docs' AND json_extract(payload,'$.kind')='Bulletins municipaux' AND lower(coalesce(json_extract(payload,'$.title'),'')) LIKE 'p’tit curieux – %' AND substr(lower(coalesce(json_extract(payload,'$.title'),'')),-4) GLOB '[0-9][0-9][0-9][0-9]' THEN substr(lower(coalesce(json_extract(payload,'$.title'),'')),-4)||'-'||(CASE WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'janvier ')>0 THEN '01' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'février ')>0 THEN '02' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'mars ')>0 THEN '03' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'avril ')>0 THEN '04' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'mai ')>0 THEN '05' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'juin ')>0 THEN '06' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'juillet ')>0 THEN '07' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'août ')>0 THEN '08' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'septembre ')>0 THEN '09' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'octobre ')>0 THEN '10' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'novembre ')>0 THEN '11' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'décembre ')>0 THEN '12' END) END";
@@ -214,6 +250,7 @@ async function route(req,env,assets){
   if(['pages','settings','alert'].includes(k)&&!old)fail(400,'Rubrique inconnue.');
   if(!['draft','pending'].includes(b.status))fail(400,'Statut invalide.');const draft=b.status==='draft',baseRev=Number(b.base_revision);if(!Number.isInteger(baseRev)||baseRev<0||baseRev>rev)fail(400,'Version de départ invalide.');if(!draft&&baseRev!==rev)fail(409,'Le contenu a changé. Votre brouillon est conservé. Rechargez sa version actuelle avant de soumettre.');
   const previous=old?JSON.parse(old.payload):{};if(previous.deleted===true)fail(409,'Contenu dans la corbeille. Demandez sa restauration au secrétariat.');const payload=cleanPayload(k,id,b.payload,previous,draft);if(['pages','news','events','docs','assos'].includes(k)&&b.payload.attachments!==undefined)payload.attachments=await allowedAttachments(db,user,b.payload.attachments,previous.attachments||[],draft,attachmentLimit(k));
+  if(['pages','news','events','docs','assos'].includes(k))normalizePageBlocks(payload,b.payload,previous,draft);
   if(user.role!=='admin'&&k==='assos'&&old)payload.kind=JSON.parse(old.payload).kind;
   const proposal=existing?.id||uuid();
   if(existing){const r=await exec(db,"UPDATE proposals SET base_revision=?,payload=?,status=?,modified_at=?,reviewer_id=NULL,reason=NULL WHERE id=? AND author_id=? AND status IN ('draft','refused')",baseRev,JSON.stringify(payload),b.status,now(),proposal,user.id);if(!changed(r))fail(409,'Proposition modifiée.')}

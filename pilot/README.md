@@ -1,3 +1,18 @@
+## Référence de production consolidée — 8 décembre 2026
+
+Le code réellement déployé (Worker 79, version `fbd5e86c-96e9-463c-96e5-cbe8e221d1d3`) est désormais la référence dans **main**. Modifier directement `pilot/site.html`, `pilot/gestion.html` ou `pilot/worker.mjs` selon le besoin. Les autres sources et dépendances sont indiquées dans `pilot/production-manifest.json`.
+
+- `npm run pilot:verify` vérifie les sept modules, les empreintes exactes et la syntaxe des scripts, sans réseau ni écriture.
+- `npm run pilot:build -- dist/pilot` construit les sept modules exacts de la référence dans un nouveau dossier.
+- `npm run pilot:build -- --candidate dist/pilot-candidate` construit une modification locale explicitement non validée. Recette isolée, examen des différences, puis mise à jour délibérée du manifeste avant tout déploiement.
+- Le serveur local `pilot/portable-server.mjs` lit désormais le même HTML public. Le modèle V1.8 reste utilisé uniquement pour amorcer une base locale fictive/historique, jamais pour écraser la production.
+- `build-public.mjs` et les patches E7/F1–F2 sont conservés comme historique de génération, **pas comme voie de déploiement**. Ne pas reconstruire le site actif à partir de ces sources anciennes. Si une génération complète redevient nécessaire, rapprocher tous les écarts et vérifier les empreintes et le comportement avant de changer de chaîne.
+- Aucune commande ne déploie automatiquement. Vérifier version Cloudflare active, manifeste, sauvegarde, environnement isolé et conservation des bindings avant intervention. Les branches V3.16.6 et V3.17 historiques ne sont pas des références de production et ne doivent pas être fusionnées ou déployées aveuglément.
+
+Ce dépôt ne contient pas les données D1, les médias R2 ni les secrets de production. Les données réelles restent dans leurs stockages privés et les sauvegardes autorisées.
+
+---
+
 # Site communal unique — V3.16.5
 
 > **État actif au 4 décembre 2026 — V3.16.5.** Le seul site actif est [le pilote](https://saint-romain-la-motte-pilote.contact-gccalcul.workers.dev/). Le quota applicatif est de **1 Gio** (originaux et copies), PDF **30 Mio**, images **5 Mio**. Les sections versionnées ci-dessous décrivent des états historiques ; leurs anciens seuils ne s'appliquent plus. Le test utilisateur rapporté via Codex a confirmé un dépôt de 10 476 835 octets et un brouillon sauvegardé. Les analyses de PDF restent limitées à 16 000 caractères / 30 ko par fichier et 42 ko cumulés par publication ; indexation intégrale distincte développée sur la branche `v3.16.6-index-integral`, non déployée.
