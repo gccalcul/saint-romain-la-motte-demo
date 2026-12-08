@@ -11,3 +11,6 @@ pilot/vendor/pdfjs/pdf.min.mjs text eol=lf
 pilot/vendor/pdfjs/pdf.worker.min.mjs text eol=lf
 pilot/production-manifest.json text eol=lf
 pilot/build-production.mjs text eol=lf
+pilot/OUVRIR-LE-SITE.cmd text eol=lf
+pilot/setup-windows.ps1 text eol=lf
+pilot/PROMPTS-TRANSFERT.txt text eol=lf

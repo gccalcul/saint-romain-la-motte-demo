@@ -71,7 +71,10 @@ Ne considère pas un téléchargement réussi comme une restauration réussie.
 PROMPT 2 — RESTAURER EN LOCAL AVANT DE CHOISIR L'HÉBERGEUR
 =====================================================================
 Guide-moi sur mon système (Windows, macOS ou Linux : demande lequel si
-nécessaire). Installe si besoin une version Node.js LTS encore maintenue,
+nécessaire). Sous Windows, privilégie OUVRIR-LE-SITE.cmd après extraction
+complète de l'archive, si présent : lanceur local, Node portable automatique,
+restauration et ouverture du navigateur. Les étapes manuelles restent utiles
+en dépannage et sur macOS/Linux. Installe si besoin une version Node.js LTS encore maintenue,
 compatible avec node:sqlite (au minimum 22.13), depuis la source officielle.
 Extrais une copie du ZIP dans un nouveau dossier privé, ouvre le terminal
 au bon endroit, puis suis LISEZ-MOI.txt :

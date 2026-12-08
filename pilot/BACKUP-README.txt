@@ -5,6 +5,16 @@ empreintes des mots de passe. Conserver sur un support privé et chiffré.
 Ne pas transmettre ni publier. N'exécuter qu'une archive de confiance.
 Le manifeste vérifie l'intégrité, pas l'authenticité de sa provenance.
 
+SOUS WINDOWS 10/11 (64 bits) : extraire TOUT le ZIP dans un dossier privé,
+puis double-cliquer sur OUVRIR-LE-SITE.cmd. Le lanceur vérifie Node.js,
+télécharge sa version portable officielle si nécessaire (Internet requis
+au premier lancement sans Node), restaure et ouvre le site dans le navigateur.
+Il affiche le mot de passe général temporaire ; gardez la fenêtre ouverte.
+Pour fermer, terminez vos modifications puis appuyez sur Entrée.
+Aucun droit administrateur nécessaire. Ne contournez pas un blocage de la
+politique informatique municipale ; demandez au responsable informatique.
+
+MÉTHODE MANUELLE (autres systèmes ou dépannage) :
 1. Extraire tout le ZIP dans un nouveau dossier privé, sans écraser un dossier existant.
 2. Installer Node.js 22.13 ou supérieur si nécessaire.
 3. Ouvrir un terminal dans le dossier extrait.
