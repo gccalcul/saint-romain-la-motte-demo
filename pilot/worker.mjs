@@ -68,7 +68,7 @@ export function rgpdInspectPayload(payload){
   const nir=[...s.matchAll(/(?<![A-Z0-9])(?:[12])(?:[ .-]?\d){4}[ .-]?(?:2[AB]|(?:\d[ .-]?\d))(?:[ .-]?\d){8}(?![A-Z0-9])/gi)].map(x=>x[0].toUpperCase().replace(/[ .-]/g,'')).filter(x=>{const base=x.slice(0,13).replace('2A','19').replace('2B','18');return /^\d{13}$/.test(base)&&97-mod(base,97)===Number(x.slice(13));});
   add(field,'nir_checksum','high',nir.length);
   const rules=[
-   ['email','review',/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi],
+   ['email','review',/(?<![A-Z0-9.!#$%&'*+/=?^_`{|}~-])[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi],
    ['phone_fr','review',/(?<![\d+])(?:\+33[ .-]?(?:\(0\)[ .-]?)?|0)[1-9](?:[ .-]?\d{2}){4}(?!\d)/g],
    ['birth_context','review',/\b(?:date\s+de\s+naissance|n[ée]e?\s+le)\s*[:\-]?\s*\d{1,2}[ /.-]\d{1,2}[ /.-]\d{2,4}\b/gi],
    ['home_context','review',/\b(?:adresse\s+(?:personnelle|priv[ée]e)|domicili[ée]e?\s+(?:au|à)|domicile\s*:)/gi],
