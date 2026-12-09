@@ -604,11 +604,8 @@ export function purgePreflightBlockers(item,original,copy,openProposals,duplicat
  if(duplicateCount!==0)blockers.push('duplicate-original');
  return blockers;
 }
-async function purgePreflight(env,user,id){
- admin(user);id=mediaId(id);
- if(!env.MEDIA)fail(503,'Stockage indisponible.');
- const db=env.DB;
- async function snapshot(){
+async function promotionSnapshot(db,id){
+ id=mediaId(id);
   const {items,groups}=await retentionInventory(db),item=items.find(x=>x.id===id);
   if(!item)fail(404,'Fichier inconnu.');
   const original=await first(db,'SELECT * FROM media WHERE id=?',id),copy=await mediaCopy(db,id);
@@ -620,8 +617,12 @@ async function purgePreflight(env,user,id){
   if(await isRestrictedMedia(db,id))blockers.push('restricted');
   const fingerprint=await digest(JSON.stringify({version:1,id,original,copy,rules,blockers}));
   return {item,original,copy,rules,blockers,fingerprint};
- }
- const before=await snapshot(),report={format:'srm-purge-preflight-v1',id,checkedAt:now(),simulation:true,automaticDeletion:false,blockers:[...new Set(before.blockers)],fingerprint:before.fingerprint,originalSha256:before.original?.sha256||null,copySha256:before.copy?.sha256||null,originalBytes:before.original?.size||0,copyBytes:before.copy?.size||0,rules:before.rules.map(({kind,category,rule})=>({kind,category,reference:rule?.reference||''})),integrityVerified:false};
+}
+async function purgePreflight(env,user,id){
+ admin(user);id=mediaId(id);
+ if(!env.MEDIA)fail(503,'Stockage indisponible.');
+ const db=env.DB;
+ const before=await promotionSnapshot(db,id),report={format:'srm-purge-preflight-v1',id,checkedAt:now(),simulation:true,automaticDeletion:false,blockers:[...new Set(before.blockers)],fingerprint:before.fingerprint,originalSha256:before.original?.sha256||null,copySha256:before.copy?.sha256||null,originalBytes:before.original?.size||0,copyBytes:before.copy?.size||0,rules:before.rules.map(({kind,category,rule})=>({kind,category,reference:rule?.reference||''})),integrityVerified:false};
  if(!report.blockers.length){
   try{
    // Lire et hacher les objets réels, séquentiellement, sans les renvoyer.
@@ -629,7 +630,7 @@ async function purgePreflight(env,user,id){
    await verifyPdf(before.original);await verifyPdf(before.copy);
    report.integrityVerified=true;
   }catch{report.blockers.push('storage-integrity');}
-  const after=await snapshot();
+  const after=await promotionSnapshot(db,id);
   if(after.fingerprint!==before.fingerprint)report.blockers.push('snapshot-changed');
  }
  report.technicallyReady=report.blockers.length===0&&report.integrityVerified;
@@ -762,6 +763,92 @@ export async function resumePromotionCleanup(env,id,authorize){
    if(!changed(result))fail(409,'Journal modifié : vérifier avant reprise.');
   }
  });
+}
+// F8.1A.7i — orchestration candidate. Aucun endpoint ni Cron ne l'appelle.
+export function promotionPlanFromSnapshot(snapshot,actor,stageId,auditId,at,rawRules){
+ if(!snapshot||snapshot.blockers.length||!snapshot.original||!snapshot.copy)throw Error('Document non admissible.');
+ const m=snapshot.original,c=snapshot.copy;
+ const p={id:m.id,originalKey:m.object_key,copyKey:c.object_key,finalKey:'originals/'+stageId,originalHash:m.sha256,finalHash:c.sha256,originalSize:m.size,finalSize:c.size,actor,auditId,at,approvedAt:c.approved_at,approvedBy:c.approved_by,rules:rawRules};
+ buildPromotionBatch(p);
+ return p;
+}
+export async function runPromotionOrchestration(adapter){
+ // Le verrou doit couvrir TOUTES les opérations concurrentes sur le document
+ // et les sauvegardes/restaurations. Il appartient à l'intégration hébergeur.
+ return adapter.withExclusive(async()=>{
+  let state=await adapter.inspect();
+  if(state.phase==='complete')return {phase:'complete',alreadyComplete:true};
+  if(state.phase==='promoted'){
+   if(await adapter.authorize('cleanup',state)!==true)return {phase:'promoted',blocked:'authorization'};
+   const result=await adapter.cleanup(state);
+   if(result?.complete!==true)throw Error('Clôture non confirmée.');
+   return {phase:'complete',alreadyComplete:false};
+  }
+  if(!['new','staged'].includes(state.phase)||await adapter.authorize('stage',state)!==true)return {phase:state.phase,blocked:'authorization'};
+  if(state.phase==='new')state=await adapter.reserve(state);
+  if(state.phase!=='staged')throw Error('Réservation non confirmée.');
+  await adapter.stage(state);
+  const current=await adapter.inspect();
+  if(current.phase!=='staged'||current.token!==state.token)throw Error('Plan modifié pendant le staging.');
+  if(await adapter.authorize('promote',current)!==true)return {phase:'staged',blocked:'authorization'};
+  await adapter.promote(current);
+  state=await adapter.inspect();
+  if(state.phase!=='promoted')throw Error('Promotion non confirmée : inspecter le journal avant reprise.');
+  if(await adapter.authorize('cleanup',state)!==true)return {phase:'promoted',blocked:'authorization'};
+  const result=await adapter.cleanup(state);
+  if(result?.complete!==true)throw Error('Clôture non confirmée.');
+  return {phase:'complete',alreadyComplete:false};
+ });
+}
+export async function promotionStageState(env,user,id){
+ admin(user);id=mediaId(id);
+ const db=env.DB,m=await first(db,'SELECT * FROM media WHERE id=?',id);
+ const j=await first(db,'SELECT value FROM metadata WHERE key=?','rgpd:promotion:'+id);
+ if(j){const journal=JSON.parse(j.value);if(!verifiedPromotion(m,journal))fail(409,'Journal incompatible.');return {phase:journal.phase==='complete'?'complete':'promoted',id,journal,token:await digest(j.value)};}
+ const stage=await first(db,'SELECT value FROM metadata WHERE key=?','rgpd:promotion-stage:'+id);
+ const snap=await promotionSnapshot(db,id);
+ if(snap.blockers.length)fail(409,'Conditions de promotion non satisfaites.');
+ if(stage){
+  const record=JSON.parse(stage.value);
+  if(record.format!=='srm-promotion-stage-v1'||record.fingerprint!==snap.fingerprint||record.plan?.id!==id||record.plan.actor!==user.id)fail(409,'Réservation obsolète ou non attribuée à cet administrateur.');
+  buildPromotionBatch(record.plan);
+  return {phase:'staged',id,plan:record.plan,fingerprint:snap.fingerprint,token:await digest(stage.value),raw:stage.value};
+ }
+ return {phase:'new',id,fingerprint:snap.fingerprint,token:snap.fingerprint};
+}
+export async function reservePromotionStage(env,user,state){
+ if(state.phase!=='new')fail(409,'État de réservation invalide.');
+ const db=env.DB,snap=await promotionSnapshot(db,state.id);
+ if(snap.fingerprint!==state.fingerprint||snap.blockers.length)fail(409,'Périmètre modifié.');
+ const rules=[];
+ for(const scope of snap.rules){
+  const key=RETENTION_RULE_PREFIX+retentionScope(scope.kind,scope.category),r=await first(db,'SELECT value FROM metadata WHERE key=?',key);
+  if(!r||JSON.stringify(JSON.parse(r.value))!==JSON.stringify(scope.rule))fail(409,'Règle modifiée.');
+  rules.push({key,value:r.value});
+ }
+ const plan=promotionPlanFromSnapshot(snap,user.id,uuid(),uuid(),now(),rules),record={format:'srm-promotion-stage-v1',fingerprint:snap.fingerprint,plan};
+ await exec(db,'INSERT INTO metadata(key,value) VALUES(?,?)','rgpd:promotion-stage:'+state.id,JSON.stringify(record));
+ return promotionStageState(env,user,state.id);
+}
+export async function verifyPromotionStage(env,state){
+ const p=state.plan;
+ if(state.phase!=='staged'||!env.MEDIA)fail(409,'Réservation indisponible.');
+ buildPromotionBatch(p);
+ const refs=await first(env.DB,'SELECT object_key FROM media WHERE object_key=? UNION SELECT object_key FROM media_copies WHERE object_key=? LIMIT 1',p.finalKey,p.finalKey);
+ if(refs)fail(409,'Clé de préparation déjà référencée.');
+ const old=await backupObject(env,{object_key:p.originalKey,size:p.originalSize,sha256:p.originalHash,mime:'application/pdf'});
+ if(fileType(old)!=='application/pdf')fail(409,'Original invalide.');
+ const spec={object_key:p.finalKey,size:p.finalSize,sha256:p.finalHash,mime:'application/pdf'};
+ const existing=await env.MEDIA.head(p.finalKey);
+ if(!existing){
+  const bytes=await backupObject(env,{...spec,object_key:p.copyKey});
+  if(fileType(bytes)!=='application/pdf')fail(409,'Copie invalide.');
+  // Ecriture conditionnelle : ne jamais écraser une clé préexistante.
+  await env.MEDIA.put(p.finalKey,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/pdf'}});
+ }
+ const final=await backupObject(env,spec);
+ if(fileType(final)!=='application/pdf')fail(409,'Fichier préparé invalide.');
+ return true;
 }
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
