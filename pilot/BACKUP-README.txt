@@ -81,3 +81,26 @@ embarquer un logiciel qui ignore ces contrôles : ne jamais les remettre en
 ligne directement. Cette procédure ne met pas à jour les anciennes copies
 déjà distribuées. La rotation des sauvegardes et la tenue automatique d'un
 registre indépendant restent à mettre en place avant activation des purges.
+
+
+SYNCHRONISATION INDÉPENDANTE (préparation de l'hébergement définitif)
+Le logiciel candidat accepte une liaison de stockage privée RGPD_REGISTRY
+distincte de MEDIA et de la base D1. Avec Cloudflare, prévoir un bucket R2
+privé dédié, sans URL publique et hors du périmètre de restauration de la
+base. Aucun secret à placer dans les sources. Raccorder le bucket à la
+liaison RGPD_REGISTRY et configurer un déclencheur Cron régulier (proposition :
+quotidien). Le Worker écrit une photographie minimale du registre après
+chaque restriction et à chaque déclenchement si nécessaire. Les états
+identiques partagent la même clé SHA-256 ; une base plus ancienne n'écrase
+pas les états précédents. L'export du registre consolide les états conservés.
+Vérifier l'état dans Conservation documentaire et traiter les échecs de
+synchronisation ou les restrictions historiques manquantes avant remise
+en ligne. Le retrait public reste effectif même si la synchronisation échoue.
+Le registre ne doit pas être restauré avec la base, ni supprimé avec les
+sauvegardes ordinaires. Prévoir une copie indépendante hors de ce compte
+d'hébergement, la vérification d'authenticité et une politique de rétention.
+Le SHA-256 contrôle l'intégrité, pas l'identité de l'émetteur ni l'exhaustivité
+d'un bucket. Les droits de modification/suppression du stockage doivent
+être limités. Aucun bucket ni Cron n'est créé par cette version ; aucun
+effacement physique n'est activé. Tester le raccordement, les interruptions,
+la rotation et la restauration sélective avant toute purge.
