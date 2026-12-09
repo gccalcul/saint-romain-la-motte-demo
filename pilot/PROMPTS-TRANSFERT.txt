@@ -37,6 +37,10 @@ de fichiers. Il écoute sur 127.0.0.1 et vérifie Host : il n'est PAS prêt
 et une recette avant ouverture. Le dépôt de code historique est
 https://github.com/gccalcul/saint-romain-la-motte-demo ; lire DEVLOG.md et
 pilot/production-manifest.json si accessibles, ne pas redéployer l'ancienne demo.
+Consulter aussi PASSATION-WEBMASTER.md à la racine du dépôt (branche candidate
+f8-1-rgpd à cette date) : checklist de tous les raccordements différés, dont
+RGPD_REGISTRY, tâches planifiées, antivirus, sauvegardes et prérequis de purge.
+Vérifier le statut de chaque ligne sur la branche réellement retenue.
 
 État indicatif au 08/12/2026 : 861 contenus, 1 354 révisions, 918 originaux,
 40 couvertures de bulletins, ZIP estimé autour de 670 Mo ; actualiser ces
