@@ -283,6 +283,17 @@ function retentionTotals(items,totals){return {originalBytes:totals.original_byt
 // F8.1A.6 — rules approved by the municipality, not inferred statutory periods.
 const RETENTION_RULE_PREFIX='rgpd:retention-rule:';
 const retentionScope=(k,c)=>JSON.stringify([k,c]);
+// Suggestions de paramétrage, pas prescriptions CNIL par catégorie ni autorisations de purge.
+export function retentionRecommendation(k,category){
+ const c=String(category||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+ const official=new Set(['deliberations','conseil municipal','arretes','decisions','bulletins municipaux','budgets','comptes administratifs','comptes financiers uniques','proces-verbaux','registres','actes administratifs']);
+ const communication={news:new Set(['information municipale','vie locale','associations','ecole','alerte']),events:new Set(['manifestation','culture','sport','vie associative'])};
+ const cnil='https://www.cnil.fr/fr/comment-concilier-les-durees-de-conservation-et-les-archives';
+ const archives='https://www.archives.ladrome.fr/page/reglementation-des-archives-communales';
+ if(k==='docs'&&official.has(c))return {mode:'preserve',label:'Préserver l’original légal',reason:'Actes, registres ou publications patrimoniales potentiellement à conserver. Ne conserver sur le site une copie originale supplémentaire que si elle est nécessaire. Le sort final dépend du type exact et du tableau de gestion.',sources:[cnil,archives]};
+ if(communication[k]?.has(c))return {mode:'web-redundant',label:'Limiter le site à la version finale',reason:'Minimiser les copies redondantes après validation de la version finale. Vérifier le sort archivistique et, si nécessaire, la présence de l’original légal ailleurs ; aucune destruction automatique.',sources:[cnil,'https://www.cnil.fr/fr/cnil-direct/question/dois-je-fixer-une-duree-de-conservation-des-donnees-dans-mon-fichier']};
+ return {mode:'review',label:'Déterminer le sort légal',reason:'Catégorie hétérogène ou insuffisamment précise : appliquer le tableau de gestion validé et les durées utiles, sans supposer de durée réglementaire.',sources:[cnil]};
+}
 export function retentionAssessment(row,scopes,rules,restricted){
  if(restricted)return {state:'restricted',eligible:false};
  if(!scopes.length)return {state:'unclassified',eligible:false};
@@ -305,7 +316,7 @@ async function retentionInventory(db){
  WHERE json_type(a.value,'$.id')='text' GROUP BY json_extract(a.value,'$.id'),r.kind,category`);
  const rules=new Map((await rows(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:retention-rule:%'")).map(x=>[x.key.slice(RETENTION_RULE_PREFIX.length),JSON.parse(x.value)]));
  const byId=new Map(),groups=new Map(),known=new Set(media.map(m=>m.id));
- for(const x of refs){if(!known.has(x.id))continue;const scope={kind:x.kind,category:x.category,current:Number(x.current),refs:Number(x.refs)},key=retentionScope(x.kind,x.category);if(!byId.has(x.id))byId.set(x.id,[]);byId.get(x.id).push(scope);const g=groups.get(key)||{kind:x.kind,category:x.category,files:0,rule:rules.get(key)||null};g.files++;groups.set(key,g);}
+ for(const x of refs){if(!known.has(x.id))continue;const scope={kind:x.kind,category:x.category,current:Number(x.current),refs:Number(x.refs)},key=retentionScope(x.kind,x.category);if(!byId.has(x.id))byId.set(x.id,[]);byId.get(x.id).push(scope);const g=groups.get(key)||{kind:x.kind,category:x.category,files:0,rule:rules.get(key)||null,recommendation:retentionRecommendation(x.kind,x.category)};g.files++;groups.set(key,g);}
  const restricted=await restrictedMediaSet(db);
  const items=media.map(m=>{const scopes=byId.get(m.id)||[],a=retentionAssessment(m,scopes,rules,restricted.has(m.id));return {...m,...a,scopes,gainPercent:m.copy_size?Math.round(1000*(1-m.copy_size/m.size))/10:null};});
  return {items,groups:[...groups.values()].sort((a,b)=>a.kind.localeCompare(b.kind)||a.category.localeCompare(b.category))};
