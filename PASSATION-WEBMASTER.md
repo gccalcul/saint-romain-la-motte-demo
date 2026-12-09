@@ -87,6 +87,14 @@ Depuis le dépôt, Node.js 22.23.5 et age/unzip : `npm run check:pilot`, `npm te
 
 ## 8. Exploitation et réception (M01–Q01)
 
+### Autonomie vis-à-vis de l'ancien site (H01 / Q01)
+
+- [x] Nettoyage des liens redondants réalisé lors de la recette F1–F2 du 8 décembre 2026 : dédoublonnage des références, priorité aux PDF locaux et remplacement des anciens liens de téléchargement Neopse lorsqu'un fichier local était disponible. 132 destinations internes vérifiées à cette date.
+- [ ] Avant la fermeture de l'ancien site ou la bascule DNS, recenser les liens encore dirigés vers `st-romain-la-motte.fr`, Neopse et leurs fichiers distants. Les notices historiques conservées volontairement comme sources ne doivent pas devenir des liens morts ou des renvois circulaires vers le nouveau domaine : préserver la provenance et, lorsque les droits le permettent, conserver une référence documentaire locale pérenne.
+- [ ] Examiner les **55 fiches documentaires publiques sans PDF local** recensées le 9 décembre 2026. Ce nombre ne correspond pas nécessairement à 55 fichiers manquants : distinguer les notices autonomes, les liens externes légitimes et les fichiers dépendant réellement de l'ancien hébergement. Récupérer ou remplacer les fichiers nécessaires après contrôle des droits et de la confidentialité, sans publication automatique.
+- [ ] Rendre portables les URL absolues pointant vers le pilote dans les contenus, notamment les liens vers ses médias et bulletins. Tester les téléchargements, les références internes et les liens externes sur le domaine définitif avant résiliation de l'ancien service. Consigner les dépendances résiduelles et leur traitement dans la recette de passation.
+
+
 - [ ] Supervision des erreurs, saturation/quotas, stockage, échéances de certificat, sauvegardes, scanner et registre. Alertes techniques au webmaster ; solliciter la mairie uniquement pour décision métier ou incident. Limiter les données personnelles dans les journaux ; définir leurs durées.
 - [ ] Définir responsables, accès de secours, mises à jour de sécurité des dépendances/OS, tests de régression et procédure de rollback. Audit de sécurité indépendant recommandé avant ouverture. Budgets/alertes de consommation validés ; aucun montant garanti à ce stade.
 - [ ] Lancer les tests du dépôt avec un Node compatible (dont node:sqlite) et les contrôles du build candidat ; exécuter des essais HTTP authentifiés, navigateurs/mobile, PDF/OCR, performances et sauvegardes réelles sur environnement isolé. Lire les limites de chaque lot du DEVLOG : les assertions extraites/simulées ne suffisent pas.
