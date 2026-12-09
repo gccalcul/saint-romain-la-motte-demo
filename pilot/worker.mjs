@@ -143,18 +143,73 @@ export function restoreRegistryFromTables(tables,generatedAt){
  for(let i=0;i<queue.length;i++)for(const id of byHash.get(queue[i])||[]){if(seenIds.has(id))continue;seenIds.add(id);for(const h of byId.get(id)||[])if(!hashes.has(h)){hashes.add(h);queue.push(h);}}
  return {format:'srm-restore-registry-v1',generatedAt,restrictedIds:ids.sort(),restrictedHashes:[...hashes].sort(),retiredHashes:retired.sort()};
 }
-export function assertRestoreRegistry(tables,registry){
+export function validateRestoreRegistry(registry){
  const fail=()=>{throw Error('Registre RGPD invalide.');};
  if(!registry||registry.format!=='srm-restore-registry-v1'||typeof registry.generatedAt!=='string'||!Number.isFinite(Date.parse(registry.generatedAt)))fail();
  for(const [name,re] of [['restrictedIds',/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/],['restrictedHashes',/^[a-f0-9]{64}$/],['retiredHashes',/^[a-f0-9]{64}$/]]){
   const v=registry[name];if(!Array.isArray(v)||v.length>100000||v.some(x=>typeof x!=='string'||!re.test(x))||new Set(v).size!==v.length)fail();
  }
+ return true;
+}
+export function assertRestoreRegistry(tables,registry){
+ validateRestoreRegistry(registry);
  const current=restoreRegistryFromTables(tables,registry.generatedAt),missing=[];
  for(const name of ['restrictedIds','restrictedHashes','retiredHashes']){const present=new Set(current[name]);for(const x of registry[name])if(!present.has(x))missing.push(name);}
  if(missing.length)throw Error('Sauvegarde antérieure au registre RGPD : restrictions ou retraits manquants. Restauration bloquée.');
  const retired=new Set([...registry.retiredHashes,...current.retiredHashes]);
  if([...(tables.media||[]),...(tables.media_copies||[])].some(m=>retired.has(m.sha256)))throw Error('Sauvegarde contenant un original retiré définitivement. Restauration bloquée.');
  return true;
+}
+// Restauration sélective : le contrôle strict reste une postcondition.
+export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={}){
+ validateRestoreRegistry(registry);
+ const metadata=new Map(tables.metadata.map(x=>[x.key,{...x}]));
+ const prefixes={restrictedIds:'rgpd:private-media:',restrictedHashes:'rgpd:private-sha256:',retiredHashes:'rgpd:retired-sha256:'};
+ function persist(reg){
+  for(const [field,prefix] of Object.entries(prefixes))for(const x of reg[field]){
+   const key=prefix+x;
+   if(!metadata.has(key))metadata.set(key,{key,value:JSON.stringify(field==='restrictedIds'?{reason:'restore-registry'}: {restricted:true})});
+  }
+ }
+ persist(registry);
+ const merged=restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt);
+ validateRestoreRegistry(merged);persist(merged);
+ const restrictedIds=new Set(merged.restrictedIds),restrictedHashes=new Set(merged.restrictedHashes),retired=new Set(merged.retiredHashes),affected=new Set(restrictedIds),excluded=[],neutralized=[],affectedHashes=new Set([...restrictedHashes,...retired]);
+ // Retired bytes must not enter the restored instance. When an ID has a
+ // problematic original or derivative, quarantine its whole version family.
+ for(const m of tables.media)if(restrictedHashes.has(m.sha256)||retired.has(m.sha256))affected.add(m.id);
+ for(const c of tables.media_copies)if(restrictedHashes.has(c.sha256)||retired.has(c.sha256))affected.add(c.media_id);
+ const noteFile=(key,id,sha)=>excluded.push({key,id,sha256:sha||null,disposition:retired.has(sha)?'retired-excluded':'quarantine-in-source'});
+ for(const m of tables.media)if(affected.has(m.id))noteFile(m.object_key,m.id,m.sha256);
+ for(const c of tables.media_copies)if(affected.has(c.media_id))noteFile(c.object_key,c.media_id,c.sha256);
+ const retainedCovers=covers.filter(c=>{const id=c.key.slice(15,-4),sha=coverHashes[c.key];if(affected.has(id)||restrictedHashes.has(sha)||retired.has(sha)){noteFile(c.key,id,sha);return false;}return true;});
+ function referencesAffected(raw){
+  if(typeof raw!=='string')return false;
+  const tokens=raw.match(/[a-f0-9]{64}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/gi)||[];
+  return tokens.some(t=>affected.has(t.toLowerCase())||affectedHashes.has(t.toLowerCase()));
+ }
+ // A payload may contain editorial text copied from OCR. Do not retain
+ // any of that payload when linked to a quarantined or retired file.
+ function cleanRecord(row,table){
+  if(!referencesAffected(row.payload)&&!referencesAffected(row.reason))return {...row};
+  const item=row.item_id,kind=row.kind,notice='Contenu temporairement indisponible — contrôle documentaire requis.';
+  let payload={id:item,title:'Contenu à vérifier',body:notice,kind:'',published:false,attachments:[],blocks:[],url:'',date:'',end:'',place:'',phone:'',email:''};
+  if(kind==='pages')payload={body:notice,url:'',attachments:[],blocks:[]};
+  if(kind==='settings')payload={name:'Saint-Romain-la-Motte',headline:'Site communal',tagline:'',intro:notice,address:'',phone:'',email:'',hours:'',attachments:[],blocks:[]};
+  if(kind==='alert')payload={title:'',body:'',active:false,attachments:[],blocks:[]};
+  neutralized.push({table,kind,itemId:item,...(row.revision!==undefined?{revision:row.revision}:{}),...(table==='proposals'?{proposalId:row.id}:{})});
+  const out={...row,payload:JSON.stringify(payload)};
+  if(table==='proposals'){
+   if(['draft','pending'].includes(row.status))out.status='refused';
+   out.reason='Restauration : contenu à contrôler (RGPD).';
+  }
+  return out;
+ }
+ const result={...tables,media:tables.media.filter(m=>!affected.has(m.id)),media_copies:tables.media_copies.filter(c=>!affected.has(c.media_id)),
+  documents:tables.documents.map(r=>cleanRecord(r,'documents')),revisions:tables.revisions.map(r=>cleanRecord(r,'revisions')),proposals:tables.proposals.map(r=>cleanRecord(r,'proposals')),
+  metadata:[...metadata.values()].filter(x=>Object.values(prefixes).some(p=>x.key.startsWith(p))||x.key.startsWith('rgpd:derived:')||!referencesAffected(x.key+'\n'+x.value))};
+ assertRestoreRegistry(result,merged);
+ return {tables:result,covers:retainedCovers,report:{format:'srm-restore-reconciliation-v1',registryGeneratedAt:registry.generatedAt,excluded,neutralized,retainedMedia:result.media.length,retainedCopies:result.media_copies.length}};
 }
 async function exportRestoreRegistry(db,user){
  admin(user);
