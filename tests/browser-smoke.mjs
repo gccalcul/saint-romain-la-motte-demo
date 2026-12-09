@@ -20,6 +20,7 @@ add('settings','main',{name:'Commune fictive',headline:'Bienvenue dans la commun
 add('alert','main',{active:false,title:'',body:''});
 add('news','fixture-news',{id:'fixture-news',title:'Actualité témoin',body:'Information témoin',kind:'Vie municipale',published:true,date:'2026-12-09',attachments:[]});
 add('assos','fixture-association',{id:'fixture-association',title:'Association témoin',body:'Activité fictive',kind:'Association',published:true,attachments:[]});
+add('assos','fixture-other-association',{id:'fixture-other-association',title:'Autre association témoin',body:'Activité fictive',kind:'Association',published:true,attachments:[]});
 add('events','fixture-event',{id:'fixture-event',title:'Événement témoin',body:'Programme fictif',kind:'Animation',published:true,date:'2099-01-01',allDay:true,attachments:[]});
 class Statement{constructor(sql,args=[]){this.sql=sql;this.args=args}bind(...args){return new Statement(this.sql,args)}async first(){return db.prepare(this.sql).get(...this.args)??null}async all(){return {results:db.prepare(this.sql).all(...this.args)}}async run(){return {meta:{changes:Number(db.prepare(this.sql).run(...this.args).changes)}}}}
 const DB={prepare(sql){return new Statement(sql)},async batch(qs){db.exec('BEGIN IMMEDIATE');try{const results=[];for(const q of qs)results.push(/^\s*(SELECT|WITH.*SELECT)\b/i.test(q.sql)&&!/^\s*WITH[\s\S]*\b(INSERT|UPDATE|DELETE)\b/i.test(q.sql)?await q.all():await q.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}};
@@ -47,9 +48,9 @@ function samplePdf(){
  let pdf='%PDF-1.4\n',offsets=[0];for(const [i,b] of bodies.entries()){offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+b+'\nendobj\n'}const xref=Buffer.byteLength(pdf);pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return Buffer.from(pdf);
 }
 async function freshEditor(p,k){await tab(p,'home');await p.locator('[data-act=quick-new][data-value='+k+']').click();await wait(p,'#editor');}
-async function upload(p,name,mimeType,buffer){await p.locator('#media-rights').check();await p.locator('#media-file').setInputFiles({name,mimeType,buffer});await p.locator('#media-pending').getByText(/fichier\(s\) traité\(s\)/).waitFor({timeout:20000});}
+async function upload(p,name,mimeType,buffer){await p.locator('#media-rights').check();await p.locator('#media-file').setInputFiles({name,mimeType,buffer});await p.locator('#media-pending').getByText(/fichier\(s\) traité\(s\)/).waitFor({timeout:90000});}
 async function drawMask(p,canvas){await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();assert.ok(box);const x=box.x+box.width*.18,y=box.y+box.height*.22;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(box.x+box.width*.8,box.y+box.height*.65,{steps:5});await p.mouse.up();}
-let pub,desk,team,reference,secret;
+let pub,desk,team,assoc,reference,secret;
 try{
  pub=await context();
  await check('Public homepage and 12 internal routes',async()=>{
@@ -118,11 +119,29 @@ try{
   const inspected=await p.evaluate(async id=>{const engine=await import('/vendor/pdfjs/pdf.min.mjs?v=31');engine.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs?v=31';const r=await fetch('/media/'+id);const task=engine.getDocument({data:new Uint8Array(await r.arrayBuffer()),isEvalSupported:false,useWasm:false,disableFontFace:true,useSystemFonts:false});try{const doc=await task.promise;const page=await doc.getPage(1),v=page.getViewport({scale:1}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;const ctx=c.getContext('2d');await page.render({canvasContext:ctx,canvas:c,viewport:v}).promise;return {text:(await page.getTextContent()).items.length,mask:[...ctx.getImageData(180,80,1,1).data]}}finally{await task.destroy()}},replacement);
   assert.equal(inspected.text,0);assert.ok(inspected.mask.slice(0,3).every(x=>x<12));
  });
+ await check('Real French OCR on a scanned PDF',async()=>{
+  const p=desk.page;await freshEditor(p,'docs');
+  const bytes=await p.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=600;const c=canvas.getContext('2d');c.fillStyle='white';c.fillRect(0,0,1200,600);c.fillStyle='black';c.font='48px sans-serif';c.fillText('CONSEIL MUNICIPAL',80,120);c.fillText('Document fictif de recette',80,220);c.fillText('Réunion du 9 décembre 2026',80,320);const jpeg=Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.95).split(',')[1]),x=>x.charCodeAt(0));return Array.from(scanPdfBytes([{width:600,height:300,px:1200,py:600,jpeg}]))});
+  await upload(p,'fixture-scan.pdf','application/pdf',Buffer.from(bytes));const textField=p.locator('textarea[name=media-pdf-text-0]');await textField.waitFor();assert.match(await textField.inputValue(),/CONSEIL MUNICIPAL/i);
+ });
+ await check('Association can only access its own administrative catalogue',async()=>{
+  assoc=await context();const q=assoc.page;await q.goto(origin+'/gestion');await wait(q,'form[data-form=register]');const f=q.locator('form[data-form=register]');await f.locator('[name=role]').selectOption('association');await f.locator('[name=association_id]').selectOption('fixture-association');await fillAuth(q,'register','assoc-qa');await q.getByText(/Demande envoyée/).waitFor();
+  const p=desk.page;await tab(p,'accounts');const e=p.locator('.entry').filter({hasText:'Recette assoc-qa'});await e.getByRole('button',{name:'Activer',exact:true}).click();await e.getByText(/Actif/).first().waitFor();await fillAuth(q,'login','assoc-qa');await q.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();
+  const data=await q.evaluate(async()=>{const r=await fetch('/api/catalog?kind=assos');return {status:r.status,body:await r.json()}});assert.equal(data.status,200);assert.equal(data.body.length,1);assert.equal(data.body[0].id,'fixture-association');
+  const denied=await q.evaluate(async()=>{const r=await fetch('/api/proposal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'assos',item_id:'fixture-other-association',base_revision:1,status:'draft',payload:{title:'Forbidden test'}})});return r.status});assert.equal(denied,403);
+ });
+ await check('Calendar event editor prefills selected date',async()=>{
+  const p=desk.page;await tab(p,'calendar');const cell=p.locator('[data-act=calendar-new]').first();await cell.waitFor();const date=await cell.getAttribute('data-value');await cell.click();await wait(p,'#editor');assert.equal(await p.locator('#editor input[name=date]').inputValue(),date);
+ });
+ await check('Failed network save preserves contributor draft',async()=>{
+  const q=team.page;await freshEditor(q,'news');const f=q.locator('[data-form=proposal]');await f.locator('[name=title]').fill('Brouillon hors connexion');await f.locator('textarea[data-pb-field=text]').first().fill('Texte à conserver en cas de panne.');
+  const pattern='**/api/proposal';await q.route(pattern,r=>r.abort());try{await f.locator('button[value=draft]').click();await wait(q,'#editor-error');assert.equal(await f.locator('[name=title]').inputValue(),'Brouillon hors connexion');assert.ok(await q.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('srm-pilot-drafts-v22:')&&localStorage.getItem(k).includes('Brouillon hors connexion'))));}finally{await q.unroute(pattern)}
+ });
  await check('Logout revokes individual session',async()=>{
   const p=desk.page;await p.locator('[data-act=logout]').click();await wait(p,'form[data-form=login]');const status=await p.evaluate(async()=>(await fetch('/api/feedback',{credentials:'same-origin'})).status);assert.equal(status,401);
  });
 }finally{
- for(const c of [pub,desk,team])if(c)await c.c.close();await browser.close();await new Promise(r=>server.close(r));db.close();
+ for(const c of [pub,desk,team,assoc])if(c)await c.c.close();await browser.close();await new Promise(r=>server.close(r));db.close();
  console.log('BROWSER_RESULT '+JSON.stringify({results,errors}));
 }
 if(results.some(r=>!r.ok)||errors.length)process.exitCode=1;
