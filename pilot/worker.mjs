@@ -167,7 +167,8 @@ export function restoreRegistryFromTables(tables,generatedAt){
   if(validPromotionProof(p)&&retired.includes(p.originalHash))proofs.push(p);
  }
  const promotions=unionPromotionProofs([{promotions:proofs}]);
- return {format:'srm-restore-registry-v1',generatedAt,restrictedIds:ids.sort(),restrictedHashes:[...hashes].sort(),retiredHashes:retired.sort(),...(promotions.length?{promotions}:{})};
+ const withdrawnFeedbackIds=[...keys].filter(k=>k.startsWith('rgpd:feedback-withdrawn:')).map(k=>k.slice('rgpd:feedback-withdrawn:'.length)).sort();
+ return {format:'srm-restore-registry-v1',generatedAt,restrictedIds:ids.sort(),restrictedHashes:[...hashes].sort(),retiredHashes:retired.sort(),...(promotions.length?{promotions}:{}),...(withdrawnFeedbackIds.length?{withdrawnFeedbackIds}:{})};
 }
 export function validateRestoreRegistry(registry){
  const fail=()=>{throw Error('Registre RGPD invalide.');};
@@ -175,6 +176,7 @@ export function validateRestoreRegistry(registry){
  for(const [name,re] of [['restrictedIds',/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/],['restrictedHashes',/^[a-f0-9]{64}$/],['retiredHashes',/^[a-f0-9]{64}$/]]){
   const v=registry[name];if(!Array.isArray(v)||v.length>100000||v.some(x=>typeof x!=='string'||!re.test(x))||new Set(v).size!==v.length)fail();
  }
+ if(registry.withdrawnFeedbackIds!==undefined&&(!Array.isArray(registry.withdrawnFeedbackIds)||registry.withdrawnFeedbackIds.length>100000||registry.withdrawnFeedbackIds.some(x=>typeof x!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x))||new Set(registry.withdrawnFeedbackIds).size!==registry.withdrawnFeedbackIds.length))fail();
  if(registry.promotions!==undefined&&(!Array.isArray(registry.promotions)||registry.promotions.length>100000||registry.promotions.some(p=>!validPromotionProof(p)||!registry.retiredHashes.includes(p.originalHash))))fail();
  return true;
 }
@@ -182,6 +184,8 @@ export function assertRestoreRegistry(tables,registry){
  validateRestoreRegistry(registry);
  const current=restoreRegistryFromTables(tables,registry.generatedAt),missing=[];
  for(const name of ['restrictedIds','restrictedHashes','retiredHashes']){const present=new Set(current[name]);for(const x of registry[name])if(!present.has(x))missing.push(name);}
+ const withdrawn=new Set(current.withdrawnFeedbackIds||[]);for(const id of registry.withdrawnFeedbackIds||[])if(!withdrawn.has(id))missing.push('withdrawnFeedbackIds');
+ if((tables.metadata||[]).some(x=>x.key.startsWith('feedback:')&&withdrawn.has(x.key.slice('feedback:'.length))))throw Error('Sauvegarde contenant un avis retiré. Restauration bloquée.');
  if(missing.length)throw Error('Sauvegarde antérieure au registre RGPD : restrictions ou retraits manquants. Restauration bloquée.');
  const retired=new Set([...registry.retiredHashes,...current.retiredHashes]);
  if([...(tables.media||[]),...(tables.media_copies||[])].some(m=>retired.has(m.sha256)))throw Error('Sauvegarde contenant un original retiré définitivement. Restauration bloquée.');
@@ -213,6 +217,8 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
   }
  }
  persist(registry);
+ const withdrawnFeedbackIds=new Set([...(registry.withdrawnFeedbackIds||[]),...Array.from(metadata.keys()).filter(k=>k.startsWith('rgpd:feedback-withdrawn:')).map(k=>k.slice('rgpd:feedback-withdrawn:'.length))]);
+ for(const id of withdrawnFeedbackIds){metadata.delete('feedback:'+id);const key='rgpd:feedback-withdrawn:'+id;metadata.set(key,{key,value:JSON.stringify({withdrawn:true})});}
  // Expand confidentiality through independently recorded equivalences before recovery.
  let merged=mergeRestoreRegistries([registry,restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt)],registry.generatedAt);
  const privateHashes=new Set(merged.restrictedHashes),privateIds=new Set(merged.restrictedIds);
@@ -268,17 +274,17 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
  for(const [id,entry] of validPromotions)if(affected.has(id)||!retired.has(entry.journal.original.sha256)||restrictedHashes.has(entry.journal.original.sha256)||tables.media_copies.some(c=>c.media_id===id))validPromotions.delete(id);
  const result={...tables,media:tables.media.filter(m=>!affected.has(m.id)),media_copies:tables.media_copies.filter(c=>!affected.has(c.media_id)),
   documents:tables.documents.map(r=>cleanRecord(r,'documents')),revisions:tables.revisions.map(r=>cleanRecord(r,'revisions')),proposals:tables.proposals.map(r=>cleanRecord(r,'proposals')),
-  metadata:[...metadata.values()].filter(x=>Object.values(prefixes).some(p=>x.key.startsWith(p))||x.key.startsWith('rgpd:derived:')||(x.key.startsWith('rgpd:promotion:')&&validPromotions.has(x.key.slice('rgpd:promotion:'.length)))||!referencesAffected(x.key+'\n'+x.value))};
+  metadata:[...metadata.values()].filter(x=>x.key.startsWith('rgpd:feedback-withdrawn:')||Object.values(prefixes).some(p=>x.key.startsWith(p))||x.key.startsWith('rgpd:derived:')||(x.key.startsWith('rgpd:promotion:')&&validPromotions.has(x.key.slice('rgpd:promotion:'.length)))||!referencesAffected(x.key+'\n'+x.value))};
  assertRestoreRegistry(result,merged);
  return {tables:result,covers:retainedCovers,report:{format:'srm-restore-reconciliation-v1',registryGeneratedAt:registry.generatedAt,excluded,neutralized,recovered:recovery.recovered,retainedMedia:result.media.length,retainedCopies:result.media_copies.length}};
 }
 export function mergeRestoreRegistries(registries,generatedAt){
  const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set()]));
  for(const r of registries){validateRestoreRegistry(r);for(const k of fields)for(const x of r[k])sets[k].add(x);}
- const promotions=unionPromotionProofs(registries);const result={format:'srm-restore-registry-v1',generatedAt,...Object.fromEntries(fields.map(k=>[k,[...sets[k]].sort()])),...(promotions.length?{promotions}:{})};validateRestoreRegistry(result);return result;
+ const promotions=unionPromotionProofs(registries),withdrawnFeedbackIds=[...new Set(registries.flatMap(r=>r.withdrawnFeedbackIds||[]))].sort();const result={format:'srm-restore-registry-v1',generatedAt,...Object.fromEntries(fields.map(k=>[k,[...sets[k]].sort()])),...(promotions.length?{promotions}:{}),...(withdrawnFeedbackIds.length?{withdrawnFeedbackIds}:{})};validateRestoreRegistry(result);return result;
 }
 async function currentRestoreRegistry(db){
- const result=await db.batch([query(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%' OR key LIKE 'rgpd:promotion:%'"),query(db,'SELECT id,sha256,mime,processing,object_key,size FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
+ const result=await db.batch([query(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%' OR key LIKE 'rgpd:promotion:%' OR key LIKE 'rgpd:feedback-withdrawn:%'"),query(db,'SELECT id,sha256,mime,processing,object_key,size FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
  if(result.length!==3||result.some(r=>!Array.isArray(r.results)))fail(503,'Registre indisponible.');
  const tables={metadata:result[0].results,media:result[1].results,media_copies:result[2].results};
  const registry=restoreRegistryFromTables(tables,now());
@@ -300,18 +306,18 @@ export async function syncIndependentRegistry(env){
 async function independentRegistryUnion(env,local){
  if(!env.RGPD_REGISTRY)return local;
  if(env.RGPD_REGISTRY===env.MEDIA)throw Error('Le registre doit être séparé du stockage média.');
- const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set(local[k])]));let cursor,count=0,promotions=unionPromotionProofs([local]);
+ const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set(local[k])]));let cursor,count=0,promotions=unionPromotionProofs([local]);const withdrawnFeedbackIds=new Set(local.withdrawnFeedbackIds||[]);
  do{
   const page=await env.RGPD_REGISTRY.list({prefix:REGISTRY_PREFIX,limit:100,...(cursor?{cursor}:{})});
   for(const item of page.objects){
    if(++count>5000||!/^srm-registry\/v1\/[a-f0-9]{64}\.json$/.test(item.key)||item.size>20000000)throw Error('Inventaire du registre indépendant invalide.');
    const object=await env.RGPD_REGISTRY.get(item.key);if(!object)throw Error('Registre indépendant incomplet.');
    const raw=await object.text();if(await digest(raw)!==item.key.slice(REGISTRY_PREFIX.length,-5))throw Error('Empreinte du registre indépendant invalide.');
-   const reg=JSON.parse(raw);validateRestoreRegistry(reg);promotions=unionPromotionProofs([{promotions},reg]);for(const field of fields){for(const x of reg[field])sets[field].add(x);if(sets[field].size>100000)throw Error('Registre indépendant trop volumineux.');}
+   const reg=JSON.parse(raw);validateRestoreRegistry(reg);promotions=unionPromotionProofs([{promotions},reg]);for(const id of reg.withdrawnFeedbackIds||[])withdrawnFeedbackIds.add(id);if(withdrawnFeedbackIds.size>100000)throw Error('Registre de retrait des avis trop volumineux.');for(const field of fields){for(const x of reg[field])sets[field].add(x);if(sets[field].size>100000)throw Error('Registre indépendant trop volumineux.');}
   }
   cursor=page.truncated?page.cursor:null;if(page.truncated&&!cursor)throw Error('Pagination du registre indépendante incomplète.');
  }while(cursor);
- return mergeRestoreRegistries([{format:'srm-restore-registry-v1',generatedAt:now(),...Object.fromEntries(fields.map(k=>[k,[...sets[k]]])),...(promotions.length?{promotions}:{})}],now());
+ return mergeRestoreRegistries([{format:'srm-restore-registry-v1',generatedAt:now(),...Object.fromEntries(fields.map(k=>[k,[...sets[k]]])),...(promotions.length?{promotions}:{}),...(withdrawnFeedbackIds.size?{withdrawnFeedbackIds:[...withdrawnFeedbackIds]}:{})}],now());
 }
 async function exportRestoreRegistry(env,user){
  admin(user);const local=await currentRestoreRegistry(env.DB);
@@ -1004,24 +1010,47 @@ async function* backupEntries(req,env,assets,snapshot,data){yield {name:'backup.
 async function exportBackup(req,env,assets,user){admin(user);if(!assets.backupFiles||!['worker.mjs','schema.sql','server.mjs','restore.mjs','LISEZ-MOI.txt'].every(k=>typeof assets.backupFiles[k]==='string'))fail(503,'Le paquet logiciel de sauvegarde est indisponible.');const snapshot=await backupSnapshot(env.DB);snapshot.covers=await backupCovers(env);const data=encoder.encode(JSON.stringify(snapshot));if(data.length>32*1024*1024)fail(413,'Données trop volumineuses pour cet export pilote.');return response(generatorStream(backupZip(backupEntries(req,env,assets,snapshot,data))),200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="srm-sauvegarde-'+now().slice(0,10)+'.zip"'})}
 
 const feedbackKeys=["design","navigation","contenus","gestion","secretariat","communal","associations","global"];
+const FEEDBACK_NOTICE_VERSION='2026-12-09-v1';
+const FEEDBACK_WITHDRAW_PREFIX='rgpd:feedback-withdrawn:';
+const feedbackIdOk=id=>typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+const feedbackSecretOk=secret=>typeof secret==='string'&&/^[a-f0-9]{64}$/.test(secret);
+const feedbackHash=async(id,secret)=>digest('srm-feedback-withdraw-v1:'+id+':'+secret);
 function validateFeedback(b){
- if(b.consent!==true||typeof b.submissionId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(b.submissionId))fail(400,'Consentement et référence requis.');
+ if(b.consent!==true||b.noticeVersion!==FEEDBACK_NOTICE_VERSION||!feedbackIdOk(b.submissionId)||!feedbackSecretOk(b.withdrawSecret))fail(400,'Consentement, version du formulaire et code de retrait requis. Rechargez le formulaire.');
  if(!b.ratings||typeof b.ratings!=='object'||Array.isArray(b.ratings)||Object.keys(b.ratings).some(k=>!feedbackKeys.includes(k)))fail(400,'Notes invalides.');
  const ratings=Object.fromEntries(feedbackKeys.map(k=>[k,b.ratings[k]??null]));
  if(Object.values(ratings).some(n=>n!==null&&(!Number.isInteger(n)||n<1||n>5))||!Object.values(ratings).some(Number.isInteger))fail(400,'Choisissez au moins une note valide.');
- return {id:b.submissionId,ratings,comment:str(b.comment??'',2000),date:now(),version:'3.14'};
+ return {id:b.submissionId,ratings,comment:str(b.comment??'',2000),date:now(),version:'3.14',consent:{accepted:true,version:FEEDBACK_NOTICE_VERSION}};
 }
 async function saveFeedback(req,db){
- const x=validateFeedback(await body(req)),key='feedback:'+x.id;
- if(await first(db,'SELECT key FROM metadata WHERE key=?',key))return json({ok:true,reference:x.id});
- const result=await exec(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%')<500 AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%' AND substr(json_extract(value,'$.date'),1,10)=?)<100",key,JSON.stringify(x),x.date.slice(0,10));
- if(!changed(result)&&!(await first(db,'SELECT key FROM metadata WHERE key=?',key)))fail(429,'Limite de retours atteinte. Contactez le secrétariat.');
- return json({ok:true,reference:x.id},201);
+ const b=await body(req),x=validateFeedback(b),key='feedback:'+x.id,marker=FEEDBACK_WITHDRAW_PREFIX+x.id;
+ x.withdrawHash=await feedbackHash(x.id,b.withdrawSecret);
+ const result=await exec(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE NOT EXISTS(SELECT 1 FROM metadata WHERE key=?) AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%')<500 AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%' AND substr(json_extract(value,'$.date'),1,10)=?)<100",key,JSON.stringify(x),marker,x.date.slice(0,10));
+ if(changed(result))return json({ok:true,reference:x.id},201);
+ const existing=await first(db,'SELECT value FROM metadata WHERE key=?',key);
+ if(existing){const prev=JSON.parse(existing.value);if(eq(prev.withdrawHash,x.withdrawHash)&&JSON.stringify(prev.ratings)===JSON.stringify(x.ratings)&&prev.comment===x.comment&&prev.consent?.version===x.consent.version)return json({ok:true,reference:x.id});fail(409,'Référence déjà utilisée.');}
+ if(await first(db,'SELECT key FROM metadata WHERE key=?',marker))fail(409,'Avis déjà retiré. Utilisez un nouveau formulaire.');
+ fail(429,'Limite de retours atteinte. Contactez le secrétariat.');
 }
 async function listFeedback(db){
  const list=await rows(db,"SELECT value FROM metadata WHERE key LIKE 'feedback:%' ORDER BY json_extract(value,'$.date') DESC LIMIT 500");
- return json({items:list.map(x=>JSON.parse(x.value))});
+ return json({items:list.map(x=>{const {withdrawHash,...item}=JSON.parse(x.value);return {...item,selfWithdrawal:typeof withdrawHash==='string'};})});
 }
+async function withdrawFeedback(req,env){
+ const b=await body(req),id=b.reference,secret=b.withdrawSecret;
+ if(!feedbackIdOk(id)||!feedbackSecretOk(secret))fail(400,'Référence ou code de retrait invalide.');
+ const db=env.DB,key='feedback:'+id,marker=FEEDBACK_WITHDRAW_PREFIX+id,hash=await feedbackHash(id,secret);
+ const row=await first(db,'SELECT value FROM metadata WHERE key=?',key);
+ if(!row||!eq(JSON.parse(row.value).withdrawHash,hash))fail(404,'Avis introuvable ou code de retrait incorrect. Si vous avez perdu votre code, contactez le responsable du site.');
+ const result=await db.batch([
+  query(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE EXISTS(SELECT 1 FROM metadata WHERE key=? AND value=?)",marker,JSON.stringify({withdrawn:true}),key,row.value),
+  query(db,"DELETE FROM metadata WHERE key=? AND value=? AND EXISTS(SELECT 1 FROM metadata WHERE key=?)",key,row.value,marker)
+ ]);
+ if(!changed(result[1]))fail(409,'Avis modifié ou déjà retiré. Contactez le responsable du site si nécessaire.');
+ let registrySynced=false;try{registrySynced=(await syncIndependentRegistry(env)).synced===true}catch{}
+ return json({ok:true,registrySynced});
+}
+
 
 
 async function deleteContent(db,user,b){
@@ -1044,7 +1073,7 @@ async function route(req,env,assets){
  const u=new URL(req.url),p=u.pathname,method=req.method;
  // Only published read routes bypass the shared password; all other routes remain gated.
  const bulletinCover=(method==='GET'||method==='HEAD')&&p.match(/^\/bulletin-covers\/([a-z0-9_-]{1,100})\/([a-f0-9-]{36})\.jpg$/);
- const publicRead=!!bulletinCover||((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public')||(method==='POST'&&p==='/api/feedback');
+ const publicRead=!!bulletinCover||((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public')||(method==='POST'&&['/api/feedback','/api/feedback/withdraw'].includes(p));
  if(!publicRead){const blocked=await gate(req,env);if(blocked)return blocked;}
  const db=env.DB;if(!db)fail(503,'Base non raccordée.');
  if(!['GET','HEAD','POST'].includes(method))fail(405,'Méthode non autorisée.');
@@ -1068,6 +1097,7 @@ async function route(req,env,assets){
  if(p.startsWith('/media/')&&['GET','HEAD'].includes(method))return serveMedia(req,env,p.slice(7));
  if(p==='/api/public'&&method==='GET')return json(await publicData(db));
  if(p==='/api/feedback'&&method==='POST')return saveFeedback(req,db);
+ if(p==='/api/feedback/withdraw'&&method==='POST')return withdrawFeedback(req,env);
  if(p==='/api/status'&&method==='GET'){const a=await session(req,db),n=await first(db,"SELECT count(*) AS n FROM accounts WHERE role='admin'");const categories=await rows(db,"SELECT DISTINCT kind,json_extract(payload,'$.kind') AS label FROM documents WHERE kind IN ('news','events','docs','assos') AND json_extract(payload,'$.published')=1 AND json_extract(payload,'$.kind') IS NOT NULL ORDER BY label");return json({initialized:n.n>0,user:a,associationOptions:await associations(db),categoryOptions:categories})}
  if(method==='POST'&&['/api/bootstrap','/api/register','/api/login'].includes(p)){
   const b=await body(req),name=username(b.username);
