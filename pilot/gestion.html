@@ -342,7 +342,7 @@ function replaceRedactedAttachment(payload,oldId,item){
 async function redactPdf(id){
  if(work?.user?.role!=='admin'||!edit||activePdfJob)throw Error('Anonymisation réservée au secrétariat, hors analyse en cours.');
  if(selectedFile())throw Error('Terminez les imports en attente.');
- syncMedia();const target=edit,source=target.payload.attachments?.find(a=>a.id===id&&a.type==='pdf');if(!source)throw Error('PDF introuvable.');
+ retainDraft();const target=edit,source=target.payload.attachments?.find(a=>a.id===id&&a.type==='pdf');if(!source)throw Error('PDF introuvable.');
  const res=await fetch('/media/'+id+'?original=1',{credentials:'same-origin'});if(!res.ok)throw Error('Original indisponible.');
  const engine=await pdfEngine(),options={isEvalSupported:false,useWasm:false,disableFontFace:true,useSystemFonts:false,enableXfa:false,stopAtErrors:true};
  const task=engine.getDocument({...options,data:new Uint8Array(await res.arrayBuffer())});let dialog,check,canvas,working;
@@ -385,7 +385,8 @@ async function redactPdf(id){
   if(!confirm('Créer la copie et retirer immédiatement l’original de toutes les publications ? Les autres contenus utilisant cet original devront être corrigés. Le texte éditorial et les couvertures séparées doivent être contrôlés. Aucun original n’est supprimé à ce stade.'))return;
   const upload=await fetch('/api/media',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/pdf','X-File-Name':encodeURIComponent('document-anonymise.pdf'),'X-Publication-Rights':'confirmed'},body:bytes});
   const item=await upload.json();if(!upload.ok)throw Error(item.error||'Import impossible.');
-  syncMedia();const updated=replaceRedactedAttachment(target.payload,id,item);
+  const restricted=await api('/api/rgpd/restricted-media');if(restricted.items?.some(x=>x.id===item.id))throw Error('La copie correspond à un fichier déjà retiré de la diffusion.');
+  retainDraft();const updated=replaceRedactedAttachment(target.payload,id,item);
   await api('/api/rgpd/restrict-media',{id,reason:'privacy'});
   target.payload=updated;
   // Reconstruire les champs avant toute synchronisation : sinon les anciens champs OCR
