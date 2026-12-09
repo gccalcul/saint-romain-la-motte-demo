@@ -1,11 +1,40 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
-Dernière mise à jour : 8 décembre 2026  
-Version de référence du site unique : **pilote modulaire, E7 et recette publique F1–F2 (8 décembre 2026)**, Cloudflare fbd5e86c-96e9-463c-96e5-cbe8e221d1d3.
+Dernière mise à jour : 9 décembre 2026  
+Version de référence du site unique : **Worker 88 — pilote consolidé et socle RGPD, 9 décembre 2026** (`f6c57224-41fe-4bc3-b5d3-568c5c358184`), actif à 100 %.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
-## État actuel
+## État actuel — 9 décembre 2026, 15 h 34 (Paris)
+
+État consolidé après lecture du DEVLOG de main et contrôle direct du déploiement Cloudflare et de D1. Le pilote reste non officiel ; l'ouverture publique institutionnelle dépend de la réception par la commune.
+
+| Domaine | État vérifié / dernière recette consignée | Reste à faire |
+| --- | --- | --- |
+| Contenu permanent et patrimoine | 51 pages, enrichissement E7 publié ; contrôles principaux F1/F2 réussis | Contrôle détaillé de certaines légendes, droits de diffusion et sources externes |
+| Navigation publique | 61 écrans desktop, 62 mobile, 132 destinations internes vérifiées, 143 images décodées ; résultats du 8/12 (Worker 79) | Non-régression complète sur la version actuelle ; vérification externe et RGAA |
+| Documents et arbitrages | 681 fiches, 672 publiées et 9 non publiées ; zéro proposition draft/pending, vérifié le 9/12. 34 anciens brouillons de pages/actualité clôturés sans destruction | Examiner les 55 fiches publiques sans pièce jointe ni PDF intégré ; distinguer liens externes légitimes et fichiers manquants ; ne pas publier automatiquement les 9 fiches non publiques |
+| Administration collaborative | Éditeur modulaire déployé ; accès par rôle, publication, imports et anonymisation testés sur fixtures (16 parcours Chromium réussis avant Worker 88) | Recette authentifiée de production par rôle, import réel de documents et contrôle de la dernière interface |
+| OCR / PDF / compression | OCR français sur scan synthétique réussi ; fonctions de traitement et copies de consultation développées | PDF réels variés, reprise des longs scans, JPEG 2000, lisibilité et gain des copies ; aucune purge automatique |
+| Sauvegarde et restauration | Archive réelle téléchargée et restaurée localement le 8/12, fonctionnement confirmé par l'utilisateur ; lanceur Windows et outillage portable développés | Refaire une sauvegarde/restauration de la version actuelle sur environnement isolé ; automatiser sauvegardes chiffrées indépendantes et tester le registre de restrictions |
+| Visite et tutoriels | 68 étapes et 25 express, six choix d'accueil ; mise à jour déployée Worker 85 | Recette visuelle complète des étapes et actualisation des vues RGPD récentes si nécessaire |
+| Annuaire | 68 fiches enregistrées dans D1 ; comparaison historique 50/67, 8 corrections | Vérifier les coordonnées et droits de diffusion auprès des acteurs concernés |
+| RGPD et sécurité | Socle RGPD déployé Worker 86 ; interface simplifiée et communication regroupée Workers 87–88. Recette candidate consignée : 57 tests natifs, 16 parcours Chromium et 9 scénarios HTTP publics | MFA réelle, antivirus/quarantaine, audit indépendant, validation DPO/archives, RGAA, registre externe et procédures de retrait/restauration |
+| Stockage / coûts | Inventaire du 8/12 : 918 originaux, 637 641 076 octets ; couvertures et OCR recensés | Mesure actualisée des quotas/coûts, politique de rotation et conservation validée ; pas de suppression automatique |
+| Dépôt et construction | Main consolidé, sept modules de référence et build de production ; fusion RGPD consignée dans F8.4 | Vérifier la concordance exacte manifeste / Worker 88 et la CI après les dernières retouches |
+| Transfert à la mairie | Dossier PASSATION-WEBMASTER.md, outils de reprise et documentation disponibles | Choix de l'hébergement, propriété des comptes et du domaine, raccordements différés, procédure d'exploitation et réception officielle |
+
+**Priorité avant ouverture :** réception des accès et de la sécurité, sauvegardes indépendantes et restauration sur le nouvel hébergement, validation réglementaire et droits des contenus. Les travaux publics ne nécessitent plus de refonte majeure. Ne pas traiter les tests sur fixtures comme une validation exhaustive de production.
+
+### Instantané du pilote au 9 décembre
+
+- Déploiement Worker 88 : `6b807a1b-9b8c-484c-b546-50a277ec4ed8`, actif à 100 % depuis 15 h 27 (Paris). Commit applicatif déclaré par Cloudflare : `cad67854d005fa15086c48321e3ca3f5f42d4d4c`.
+- D1 : 51 pages, 681 documents, 68 fiches d'annuaire, 45 événements, 14 actualités, 1 alerte, 1 configuration. Total 861 contenus. Aucune proposition active ou en attente.
+- Les changements V87–V88 concernent notamment la simplification du RGPD et le regroupement des fonctions de communication. Les annotations de déploiement ont été vérifiées ; une nouvelle recette authentifiée complète de V88 n'a pas été exécutée dans cette passe documentaire.
+- Aucun changement applicatif, de données, de droits, de secrets ni de GC Calcul lors de cette actualisation.
+
+### Historique des acquis antérieurs
+
 
 | Jalon | Acquis rapportés lors des sessions précédentes |
 | --- | --- |
@@ -562,12 +591,28 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Patch reproductible pilot/public-qa-f1f2.mjs, commit 241835577c7378a74f363eafc4d42ce9478117dd : références secondaires dédoublonnées contre les blocs existants, suppression de quelques renvois génériques redondants vers l'ancien site (horaires, guide, bulletins, démarches, annuaire, urbanisme), priorité aux fichiers locaux pour plan, collecte, commissions et délégations. Les sources historiques distinctes sont conservées dans le contenu et les anciennes URL restent en base. Les liens de téléchargement locaux évitent les quatre anciennes URL Neopse identifiées. Syntaxe des deux scripts et idempotence contrôlées dans le navigateur. Seul site.html patché depuis les sept modules réellement déployés ; aucun redéploiement depuis main, pas de changement de l'administration ni des autres modules, DB/R2/secret hérités strictement. Worker 79 fbd5e86c-96e9-463c-96e5-cbe8e221d1d3 à 100 %, déploiement ef3d1e71-44fe-47a7-baf2-5223591d6ddb ; retour arrière code b1493b7e-914b-4068-b06c-2ae89cf408e2. Intégrer le nouveau patch et les patches E7 au générateur avant reconstruction complète (F11).
 - Limites : vérification externe HTTP exhaustive non réalisée ; quatre URL externes testées via l'outil web non accessibles dans cet outil (deux articles Le Progrès, GNAU et portail médiathèque), ce qui ne prouve pas qu'elles soient cassées pour les visiteurs. Conserver les liens sources distincts. Les 56 fiches documentaires publiques sans pièce jointe ni PDF intégré doivent être distinguées des véritables liens cassés/33 notices génériques de l'ancien inventaire ; aucune publication de pièces sensibles ni téléchargement de PDF manquant. Les liens absolus vers le pilote dans les blocs devront être rendus portables au transfert de domaine. Recette des exports, accessibilité approfondie, légendes/droits, photos individuelles restantes et administration authentifiée non validées. Inventaire actuel des propositions actives : 2 docs, 1 news, 33 pages (anciens brouillons, à rapprocher ; ne pas republier aveuglément). L'ancien chiffre de 48 brouillons documentaires est obsolète. Prochaine étape F3–F6, en commençant par inventaire actualisé et sauvegarde/restauration isolée. Aucun changement de GC Calcul.
 
-## À faire — ordre de reprise proposé
+## À faire — ordre de reprise actualisé (9 décembre 2026)
 
-- [ ] **V3.17 — éditeur modulaire de pages permanentes, conception confirmée par l'utilisateur le 7 décembre 2026.** Priorité avant la finalisation éditoriale des pages. Blocs : texte enrichi, image pleine largeur, image et texte en deux colonnes (gauche/droite), galerie d'images, documents et liens. Ajout, réorganisation, duplication, suppression et aperçu immédiat ; empilement responsive sur mobile. Réutiliser la médiathèque et ses métadonnées (alt, légende, crédit), les droits, brouillons, validations, historiques et sauvegardes existants. Rétrocompatibilité impérative : préserver toutes les pages et leurs pièces jointes, proposer le texte actuel comme premier bloc éditable sans migration destructive ni publication automatique. Conserver la direction artistique et les téléchargements compacts V3.16.5.4. Développer et tester séparément, sans activer V3.16.6 par inadvertance. Conception validée, première implémentation sur v3.17-page-blocks ; recette navigateur et déploiement restent à faire.
+- [x] Enrichissement des 51 pages permanentes et principaux contrôles F1–F2.
+- [x] Clôture des brouillons obsolètes et derniers arbitrages autorisés : zéro proposition active au 9/12.
+- [x] Construction de référence, consolidation de main et restauration locale réelle de la sauvegarde du 8/12.
+- [x] Éditeur de blocs et visite guidée actualisée (68 étapes).
+- [x] Déploiement du socle RGPD autonome et simplification de son interface ; aucune purge automatique activée.
+- [ ] Réception authentifiée de la version 88 : droits des rôles, import, publication, OCR, compression, contrôle RGPD, guides et exports ; corriger les anomalies confirmées.
+- [ ] Sauvegarde actuelle, restauration isolée, raccordement du registre indépendant, sauvegardes périodiques chiffrées et rotation sous contrôle.
+- [ ] MFA, récupération administrative, antivirus/quarantaine et audit indépendant ; validation DPO, règles d'archives, accessibilité et droits des médias.
+- [ ] Dernier contrôle des 55 fiches publiques sans PDF local, de l'annuaire et des liens externes ; arbitrer les 9 fiches non publiques selon leur statut réel, sans publication automatique.
+- [ ] Vérifier manifeste et CI de V88, coûts/quotas, documentation de passation et transfert de propriété de l'hébergement/domaine.
+
+### Liste historique des exigences et recettes détaillées
+
+Les tâches ci-dessous sont conservées pour leur détail technique. En cas de divergence avec l'instantané ci-dessus et les jalons F3.4, F7, F8.4 ou F11, se référer à ces résultats plus récents.
 
 
-- [ ] Arbitrages documentaires reportés à la demande de l'utilisateur : 48 brouillons actifs au dernier contrôle, dont un premier lot de 16 documents à examiner via les liens médias du pilote en session administrateur. Ne pas publier les pièces sensibles sans contrôle de confidentialité ; reprendre les arbitrages, les PDF sans texte et les 33 fiches historiques génériques ultérieurement. Aucun changement de données documentaires dans la passe UI.
+- [x] **V3.17 — éditeur modulaire de pages permanentes, conception confirmée par l'utilisateur le 7 décembre 2026.** Priorité avant la finalisation éditoriale des pages. Blocs : texte enrichi, image pleine largeur, image et texte en deux colonnes (gauche/droite), galerie d'images, documents et liens. Ajout, réorganisation, duplication, suppression et aperçu immédiat ; empilement responsive sur mobile. Réutiliser la médiathèque et ses métadonnées (alt, légende, crédit), les droits, brouillons, validations, historiques et sauvegardes existants. Rétrocompatibilité impérative : préserver toutes les pages et leurs pièces jointes, proposer le texte actuel comme premier bloc éditable sans migration destructive ni publication automatique. Conserver la direction artistique et les téléchargements compacts V3.16.5.4. Développer et tester séparément, sans activer V3.16.6 par inadvertance. Déployé en production ; recette authentifiée complète restant à réaliser.
+
+
+- [ ] Arbitrages documentaires : ancien inventaire de 48 brouillons désormais obsolète. Au 9/12, zéro proposition active, 55 fiches documentaires publiques sans PDF local et 9 fiches non publiques ; contrôler leur nature et la confidentialité avant toute publication.
 - [x] V3.16.5.3 : titres de contenus cliquables vers la fiche publique en nouvel onglet ; déployé, tests logiques réussis, recette navigateur restante.
 
 
@@ -585,7 +630,7 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - [ ] Recette de l'import multiple et du choix du bandeau sur ordinateur et mobile (V3.11).
 
 - [x] V3.14 : tutoriel actualisé, visite publique et parcours explicatifs par rôle, questionnaire privé rétabli.
-- [ ] Recette complète des 62 étapes (25 express) V3.16 sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
+- [ ] Recette complète des 68 étapes (25 express) de la visite actualisée sur ordinateur/mobile, soumission d’un avis réel et lecture authentifiée par le secrétariat ; contrôler les simulations de gestion et la protection anti-abus.
 
 - [x] Enrichissement patrimonial E3 et premier inventaire des URLs d'images.
 - [x] Développer une voie d'import serveur des 16 illustrations recensées et élargir les galeries permanentes (V3.10).
@@ -598,7 +643,8 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - [ ] PDF manquants : attendre l'envoi utilisateur, sans récupération autonome.
 
 - [x] Export ZIP autonome et restauration locale sur fixture (V3.9).
-- [ ] Télécharger une sauvegarde réelle depuis le secrétariat, vérifier la restauration et la navigation complète dans une instance isolée.
+- [x] Télécharger une sauvegarde réelle et vérifier sa restauration locale : confirmé par l'utilisateur le 8/12 (F3.4).
+- [ ] Refaire cette recette sur la version actuelle, tester les droits et la reprise sur un hébergement isolé.
 - [ ] Prévoir sauvegardes périodiques sécurisées et procédure de reprise externe.
 
 - [x] Développer la compression des scans simples, distinction original/copie, URL stables et simulation de rétention (V3.7).
