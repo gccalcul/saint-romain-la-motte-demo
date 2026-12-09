@@ -44,3 +44,31 @@ Conserver le ZIP intact. Utiliser un nouveau dossier instance pour chaque restau
 TRANSFERT VERS UN HÉBERGEUR : lire PROMPTS-TRANSFERT.txt. Ce fichier permet
 à une IA de vous guider pas à pas, de comparer les hébergements puis de
 préparer un déploiement sécurisé. Ne lui transmettez jamais le ZIP privé.
+
+
+PROTECTION RGPD DES RESTAURATIONS (version candidate)
+Depuis Conservation documentaire ou Sauvegarde, télécharger le registre RGPD
+courant (.json). Le conserver séparément des ZIP, sur un support privé et
+chiffré. Le renouveler après tout retrait de diffusion ou élimination.
+Le registre ne contient que les identifiants et empreintes nécessaires ; il
+reste confidentiel. Ne pas utiliser le registre d'un ancien ZIP comme registre
+courant, et ne pas supposer que sa date prouve son authenticité ou son actualité.
+
+Pour contrôler une restauration destinée à une future remise en service,
+utiliser le script restore.mjs ET worker.mjs de la dernière version de
+confiance, dans leur dossier logiciel distinct du ZIP extrait :
+ node restore.mjs instance --backup-dir "chemin-du-zip-extrait" --registry "chemin-du-registre-courant.json" --require-registry
+Dans le dépôt source, utiliser pilot/restore-backup.mjs à la place de restore.mjs.
+Le contrôle refuse les sauvegardes qui n'intègrent pas les restrictions et
+empreintes de retrait du registre courant, ou qui contiennent un original
+marqué définitivement retiré. Il n'effectue aucune destruction et ne modifie
+pas le ZIP. Utiliser uniquement le logiciel courant pour une remise en ligne.
+
+Sans registre externe, la restauration autonome reste possible pour une
+recette locale isolée, avec avertissement. L'option --require-registry ou
+SRM_REQUIRE_CURRENT_REGISTRY=1 rend l'absence de registre bloquante ;
+SRM_CURRENT_REGISTRY peut définir son chemin. Les anciens ZIP peuvent
+embarquer un logiciel qui ignore ces contrôles : ne jamais les remettre en
+ligne directement. Cette procédure ne met pas à jour les anciennes copies
+déjà distribuées. La rotation des sauvegardes et la tenue automatique d'un
+registre indépendant restent à mettre en place avant activation des purges.
