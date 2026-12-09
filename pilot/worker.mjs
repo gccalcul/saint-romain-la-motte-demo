@@ -907,7 +907,7 @@ const ZIP_CRC=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)
 function zipCrc(data){let c=0xffffffff;for(const b of data)c=ZIP_CRC[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0}
 function zipHeader(length,values){const b=new Uint8Array(length),v=new DataView(b.buffer);for(const [off,size,n] of values)size===2?v.setUint16(off,n,true):v.setUint32(off,n,true);return b}
 function backupPath(name){return typeof name==='string'&&name.length<=180&&/^[a-zA-Z0-9._/-]+$/.test(name)&&!name.startsWith('/')&&name.split('/').every(x=>x&&x!=='.'&&x!=='..')}
-async function* backupZip(entries){const central=[],manifest=[],seen=new Set();let offset=0;const max=0xffffffff;async function* append(name,data,hash=true){if(!backupPath(name)||seen.has(name)||!(data instanceof Uint8Array)||central.length>=65534||offset+data.length+1024>max)throw Error('Entrée ZIP invalide');seen.add(name);const n=encoder.encode(name),crc=zipCrc(data),size=data.length,at=offset,flags=0x800;const head=zipHeader(30,[[0,4,0x04034b50],[4,2,20],[6,2,flags],[12,2,33],[14,4,crc],[18,4,size],[22,4,size],[26,2,n.length]]);const dir=zipHeader(46,[[0,4,0x02014b50],[4,2,20],[6,2,20],[8,2,flags],[14,2,33],[16,4,crc],[20,4,size],[24,4,size],[28,2,n.length],[42,4,at]]);central.push([dir,n]);offset+=head.length+n.length+size;if(hash)manifest.push({path:name,size,sha256:hex(await crypto.subtle.digest('SHA-256',data))});yield head;yield n;yield data}for await(const e of entries){if(e.name==='manifest.json')throw Error('Nom réservé');yield* append(e.name,e.data)}yield* append('manifest.json',encoder.encode(JSON.stringify({format:'srm-backup-v1',files:manifest},null,2)),false);const start=offset;let count=0;for(const [h,n] of central){yield h;yield n;count+=h.length+n.length}if(start+count+22>max)throw Error('Archive ZIP trop volumineuse');yield zipHeader(22,[[0,4,0x06054b50],[8,2,central.length],[10,2,central.length],[12,4,count],[16,4,start]])}
+export async function* backupZip(entries){const central=[],manifest=[],seen=new Set();let offset=0;const max=0xffffffff;async function* append(name,data,hash=true){if(!backupPath(name)||seen.has(name)||!(data instanceof Uint8Array)||central.length>=65534||offset+data.length+1024>max)throw Error('Entrée ZIP invalide');seen.add(name);const n=encoder.encode(name),crc=zipCrc(data),size=data.length,at=offset,flags=0x800;const head=zipHeader(30,[[0,4,0x04034b50],[4,2,20],[6,2,flags],[12,2,33],[14,4,crc],[18,4,size],[22,4,size],[26,2,n.length]]);const dir=zipHeader(46,[[0,4,0x02014b50],[4,2,20],[6,2,20],[8,2,flags],[14,2,33],[16,4,crc],[20,4,size],[24,4,size],[28,2,n.length],[42,4,at]]);central.push([dir,n]);offset+=head.length+n.length+size;if(hash)manifest.push({path:name,size,sha256:hex(await crypto.subtle.digest('SHA-256',data))});yield head;yield n;yield data}for await(const e of entries){if(e.name==='manifest.json')throw Error('Nom réservé');yield* append(e.name,e.data)}yield* append('manifest.json',encoder.encode(JSON.stringify({format:'srm-backup-v1',files:manifest},null,2)),false);const start=offset;let count=0;for(const [h,n] of central){yield h;yield n;count+=h.length+n.length}if(start+count+22>max)throw Error('Archive ZIP trop volumineuse');yield zipHeader(22,[[0,4,0x06054b50],[8,2,central.length],[10,2,central.length],[12,4,count],[16,4,start]])}
 function generatorStream(iterator){return new ReadableStream({async pull(controller){try{const next=await iterator.next();if(next.done)controller.close();else controller.enqueue(next.value)}catch(e){controller.error(e)}},async cancel(){await iterator.return?.()}})}
 const BACKUP_TABLES=['accounts','documents','revisions','proposals','audit','metadata','media','media_copies'];
 
@@ -1095,6 +1095,18 @@ async function deleteContent(db,user,b){
 
 async function route(req,env,assets){
  const u=new URL(req.url),p=u.pathname,method=req.method;
+ // A dedicated read-only backup capability, never an administrative session.
+ // Disabled without a high-entropy secret, usable only over HTTPS.
+ if(p.startsWith('/api/backup/')&&/^Bearer /i.test(req.headers.get('Authorization')||'')){
+  const secret=env.BACKUP_READ_TOKEN,provided=req.headers.get('Authorization').slice(7);
+  if(method!=='GET'||u.protocol!=='https:'||typeof secret!=='string'||!/^[a-f0-9]{64}$/.test(secret)||!eq(provided,secret))fail(403,'Accès sauvegarde refusé.');
+  const db=env.DB;if(!db)fail(503,'Base non raccordée.');
+  if(p==='/api/backup/catalog')return json(await backupCatalog(env,assets));
+  if(p==='/api/backup/page')return backupPage(db,u);
+  if(p==='/api/backup/asset')return backupAsset(req,env,assets,u);
+  if(p==='/api/backup/registry')return json(await independentRegistryUnion(env,await currentRestoreRegistry(db)));
+  fail(403,'Action hors périmètre de sauvegarde.');
+ }
  // Only published read routes bypass the shared password; all other routes remain gated.
  const bulletinCover=(method==='GET'||method==='HEAD')&&p.match(/^\/bulletin-covers\/([a-z0-9_-]{1,100})\/([a-f0-9-]{36})\.jpg$/);
  const publicRead=!!bulletinCover||((method==='GET'||method==='HEAD')&&(p==='/'||p==='/site'||p.startsWith('/media/')))||(method==='GET'&&p==='/api/public')||(method==='POST'&&['/api/feedback','/api/feedback/withdraw'].includes(p));
