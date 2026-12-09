@@ -26,6 +26,7 @@ const DB={prepare(sql){return new Statement(sql)},async batch(qs){db.exec('BEGIN
 const objects=new Map();
 const MEDIA={async get(k){const b=objects.get(k);return b?{body:b,size:b.length,etag:'fixture-'+createHash('sha256').update(b).digest('hex'),arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}:null},async head(k){return this.get(k)},async put(k,b){if(objects.has(k))throw Error('duplicate object');objects.set(k,Buffer.from(b))},async list({prefix}){return {objects:[...objects].filter(([k])=>k.startsWith(prefix)).map(([key,b])=>({key,size:b.length,etag:'fixture-'+createHash('sha256').update(b).digest('hex')})),truncated:false}}};
 const assets={site,admin,pdfVendor:name=>readFileSync(new URL('../pilot/vendor/pdfjs/'+name,import.meta.url)),backupFiles:Object.fromEntries([['worker.mjs','worker.mjs'],['schema.sql','schema.sql'],['server.mjs','backup-server.mjs'],['restore.mjs','restore-backup.mjs'],['LISEZ-MOI.txt','BACKUP-README.txt'],['vendor/ocr/manifest.json','vendor/ocr/manifest.json'],['PROMPTS-TRANSFERT.txt','PROMPTS-TRANSFERT.txt']].map(([k,p])=>[k,read(p)]))};
+assets.ocrVendor=name=>readFileSync(new URL('../pilot/vendor/ocr/'+name,import.meta.url));
 const worker=createWorker(assets),env={DB,MEDIA,PILOT_PASSWORD:pass};
 const server=createServer(async(req,res)=>{try{const request=new Request('http://'+req.headers.host+req.url,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:Readable.toWeb(req),duplex:'half'})});const r=await worker.fetch(request,env);res.writeHead(r.status,Object.fromEntries(r.headers));if(req.method==='HEAD'||!r.body)res.end();else Readable.fromWeb(r.body).on('error',()=>res.destroy()).pipe(res)}catch(e){console.error('fixture HTTP error',e.message);res.writeHead(500);res.end('fixture error')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
@@ -40,6 +41,14 @@ const wait=async(p,selector)=>p.locator(selector).first().waitFor({state:'visibl
 const tab=async(p,t)=>p.locator('[data-act="tab"][data-value="'+t+'"]').click();
 const fillAuth=async(p,type,name)=>{const f=p.locator('form[data-form="'+type+'"]');await f.locator('[name=username]').fill(name);await f.locator('[name=password]').fill(pass);if(type!=='login')await f.locator('[name=display_name]').fill('Recette '+name);await f.locator('button').click();};
 const check=async(name,fn)=>{const before=errors.length;try{await fn();assert.equal(errors.length,before,'Uncaught browser errors: '+errors.slice(before).join('; '));results.push({name,ok:true});console.log('PASS '+name)}catch(e){results.push({name,ok:false,error:String(e.message).slice(0,2000)});console.log('FAIL '+name+' : '+e.message)}};
+function samplePdf(){
+ const stream='BT /F1 14 Tf 20 100 Td (Confidential fixture text for redaction) Tj ET';
+ const bodies=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 360 180] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+Buffer.byteLength(stream)+' >>\nstream\n'+stream+'\nendstream'];
+ let pdf='%PDF-1.4\n',offsets=[0];for(const [i,b] of bodies.entries()){offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+b+'\nendobj\n'}const xref=Buffer.byteLength(pdf);pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return Buffer.from(pdf);
+}
+async function freshEditor(p,k){await tab(p,'home');await p.locator('[data-act=quick-new][data-value='+k+']').click();await wait(p,'#editor');}
+async function upload(p,name,mimeType,buffer){await p.locator('#media-rights').check();await p.locator('#media-file').setInputFiles({name,mimeType,buffer});await p.locator('#media-pending').getByText(/fichier\(s\) traité\(s\)/).waitFor({timeout:20000});}
+async function drawMask(p,canvas){await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();assert.ok(box);const x=box.x+box.width*.18,y=box.y+box.height*.22;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(box.x+box.width*.8,box.y+box.height*.65,{steps:5});await p.mouse.up();}
 let pub,desk,team,reference,secret;
 try{
  pub=await context();
@@ -78,15 +87,39 @@ try{
  team=await context();
  await check('Team registration, approval, role isolation',async()=>{
   const q=team.page;await q.goto(origin+'/gestion');await wait(q,'form[data-form=register]');await fillAuth(q,'register','team-qa');await q.getByText(/Demande envoyée/).waitFor();const p=desk.page;await tab(p,'accounts');const entry=p.locator('.entry').filter({hasText:'Recette team-qa'});await entry.getByRole('button',{name:'Activer',exact:true}).click();await entry.getByText(/Actif/).first().waitFor();await fillAuth(q,'login','team-qa');await q.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(await q.locator('[data-act=tab][data-value=accounts]').count(),0);
-  for(const path of ['/api/feedback','/api/rgpd/audit?offset=0','/api/backup/catalog','/api/catalog?kind=pages']){const r=await q.request.get(origin+path,{headers:{Authorization:auth}});assert.equal(r.status(),403,path)}
+  for(const path of ['/api/feedback','/api/rgpd/audit?offset=0','/api/backup/catalog','/api/catalog?kind=pages']){const status=await q.evaluate(async path=>(await fetch(path,{credentials:'same-origin'})).status,path);assert.equal(status,403,path)}
  });
  await check('Team creates proposal and admin publishes it',async()=>{
   const q=team.page;await q.locator('[data-act=quick-new][data-value=news]').click();await wait(q,'#editor');const f=q.locator('[data-form=proposal]');await f.locator('[name=title]').fill('Actualité créée en recette');await f.locator('textarea[data-pb-field=text]').first().fill('Information de recette sans donnée personnelle.');const kind=f.locator('[name=kind]');const option=await kind.locator('option').nth(1).getAttribute('value');await kind.selectOption(option);await f.locator('button[value=pending]').click();await q.getByText(/Contribution transmise à validation/).waitFor();assert.equal(db.prepare("SELECT count(*) n FROM proposals WHERE status='pending'").get().n,1);
   const p=desk.page;await tab(p,'mine');const card=p.locator('article.entry').filter({hasText:'Actualité créée en recette'});await card.getByRole('button',{name:'Valider et publier'}).click();await p.getByText('Décision enregistrée.').waitFor();assert.equal(db.prepare("SELECT count(*) n FROM proposals WHERE status='published'").get().n,1);
   await pub.page.goto(origin+'/#/actualites');await pub.page.reload();await pub.page.getByRole('link',{name:'Actualité créée en recette',exact:true}).first().waitFor();
  });
+ await check('Image upload and real pixel redaction',async()=>{
+  const p=desk.page;await freshEditor(p,'news');
+  const png=Buffer.from(await p.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=400;canvas.height=200;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,400,200);ctx.fillStyle='red';ctx.fillRect(80,40,240,100);return canvas.toDataURL('image/png').split(',')[1]}),'base64');
+  await upload(p,'fixture-image.png','image/png',png);
+  const old=await p.locator('[data-act=rgpd-redact-image]').getAttribute('data-value');assert.ok(old);
+  await p.locator('[data-act=rgpd-redact-image]').click();const canvas=p.locator('canvas[data-red-image]');await wait(p,'canvas[data-red-image]');await drawMask(p,canvas);await p.locator('[data-ri=finish]').click();
+  await p.getByText(/Image anonymisée jointe/).waitFor({timeout:15000});
+  const replacement=await p.locator('[data-act=rgpd-redact-image]').getAttribute('data-value');assert.notEqual(replacement,old);
+  assert.ok(db.prepare('SELECT key FROM metadata WHERE key=?').get('rgpd:private-media:'+old));
+  const result=await p.evaluate(async id=>{const r=await fetch('/media/'+id);if(!r.ok)throw Error('missing image');const bitmap=await createImageBitmap(await r.blob()),c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const ctx=c.getContext('2d');ctx.drawImage(bitmap,0,0);return {masked:[...ctx.getImageData(200,85,1,1).data],outside:[...ctx.getImageData(10,10,1,1).data]}},replacement);
+  assert.deepEqual(result.masked,[0,0,0,255]);assert.deepEqual(result.outside,[255,255,255,255]);
+  assert.equal((await pub.page.request.get(origin+'/media/'+old)).status(),404);
+ });
+ await check('Real PDF extraction and irreversible raster redaction',async()=>{
+  const p=desk.page;await freshEditor(p,'docs');await upload(p,'fixture-text.pdf','application/pdf',samplePdf());
+  const textField=p.locator('textarea[name=media-pdf-text-0]');await textField.waitFor();assert.match(await textField.inputValue(),/Confidential fixture text/);
+  const old=await p.locator('[data-act=rgpd-redact-pdf]').getAttribute('data-value');
+  await p.locator('[data-act=rgpd-redact-pdf]').click();const canvas=p.locator('canvas[data-red=canvas]');await wait(p,'canvas[data-red=canvas]');await p.getByText('Tracez les masques nécessaires, puis vérifiez la page.').waitFor({timeout:15000});await drawMask(p,canvas);await p.locator('[data-red=approve]').click();await p.locator('[data-red=finish]').click();
+  await p.getByText(/Copie anonymisée jointe/).waitFor({timeout:20000});
+  const replacement=await p.locator('[data-act=rgpd-redact-pdf]').getAttribute('data-value');assert.notEqual(replacement,old);assert.ok(db.prepare('SELECT key FROM metadata WHERE key=?').get('rgpd:private-media:'+old));
+  const m=db.prepare('SELECT object_key FROM media WHERE id=?').get(replacement);assert.ok(objects.get(m.object_key));assert.equal(objects.get(m.object_key).includes(Buffer.from('Confidential fixture text')),false);
+  const inspected=await p.evaluate(async id=>{const engine=await import('/vendor/pdfjs/pdf.min.mjs?v=31');engine.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs?v=31';const r=await fetch('/media/'+id);const task=engine.getDocument({data:new Uint8Array(await r.arrayBuffer()),isEvalSupported:false,useWasm:false,disableFontFace:true,useSystemFonts:false});try{const doc=await task.promise;const page=await doc.getPage(1),v=page.getViewport({scale:1}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;const ctx=c.getContext('2d');await page.render({canvasContext:ctx,canvas:c,viewport:v}).promise;return {text:(await page.getTextContent()).items.length,mask:[...ctx.getImageData(180,80,1,1).data]}}finally{await task.destroy()}},replacement);
+  assert.equal(inspected.text,0);assert.ok(inspected.mask.slice(0,3).every(x=>x<12));
+ });
  await check('Logout revokes individual session',async()=>{
-  const p=desk.page;await p.locator('[data-act=logout]').click();await wait(p,'form[data-form=login]');const r=await p.request.get(origin+'/api/feedback',{headers:{Authorization:auth}});assert.equal(r.status(),401);
+  const p=desk.page;await p.locator('[data-act=logout]').click();await wait(p,'form[data-form=login]');const status=await p.evaluate(async()=>(await fetch('/api/feedback',{credentials:'same-origin'})).status);assert.equal(status,401);
  });
 }finally{
  for(const c of [pub,desk,team])if(c)await c.c.close();await browser.close();await new Promise(r=>server.close(r));db.close();
