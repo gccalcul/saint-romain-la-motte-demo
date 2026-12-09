@@ -1,8 +1,8 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "0b7803ef-0091-42f7-9feb-e369bd8d1cb1",
-  "deployment": "3b5cd19b-087f-4b00-a101-9c6d59421e36",
-  "verifiedDate": "2026-12-08",
+  "version": "efcda5b9-28ee-4e57-b3ae-999eb4251120",
+  "deployment": "516bf806-0e42-449c-b890-0ec8b870eee3",
+  "verifiedDate": "2026-12-09",
   "mainModule": "entry.mjs",
   "modules": {
     "entry.mjs": {
@@ -13,21 +13,21 @@
     },
     "worker.mjs": {
       "source": "worker.mjs",
-      "bytes": 65573,
-      "git": "b4d048e8032b9fcfb6d733699a2a8976c284721c",
-      "sha256": "81c05ace7191090d524083d997f0f096a18ce8423518bad4d5548ab7bc21dfdb"
+      "bytes": 153135,
+      "git": "e4e8d9acd3616af1986f3cd645601e9b403e6ac8",
+      "sha256": "31f3bfa0c793f828720e73007a22dcf5dad0ee4c4b9d198b222acf19798f22d4"
     },
     "site.html": {
       "source": "site.html",
-      "bytes": 1364302,
-      "git": "fb05d80b24524f832c23ac9b9edf49a15dbfb826",
-      "sha256": "303da91d823e0e294bf019c99329319e3874c8f76723fdb8a7411dc4e5ccd5dc"
+      "bytes": 1367570,
+      "git": "f37e72e139c7fb87b7c1e64c9b4a67a67b2ba172",
+      "sha256": "ed35e8227788b5b199c0be0e9ab860eae624f891500b143aa7af49a90554defd"
     },
     "admin.html": {
       "source": "gestion.html",
-      "bytes": 607483,
-      "git": "b9049b2b14dced7e3f71be9b4766fe95642fd35c",
-      "sha256": "fb625d02af66af449eaeadee596232dc23aada9830c786116234164ac30606f8"
+      "bytes": 655526,
+      "git": "28805c0cf949abd3b9549cc95aa94b5564073064",
+      "sha256": "e98c354fa2497c95a2bf529cc698d6beb721835fe3e80a5aa89a38750e78b7f1"
     },
     "pdf-engine.txt": {
       "source": "vendor/pdfjs/pdf.min.mjs",
@@ -43,9 +43,9 @@
     },
     "backup-runtime.txt": {
       "source": "generated:build-backup-runtime.mjs",
-      "bytes": 111470,
-      "git": "32f27c112e3218ce18a501c5e7a305af89fe974d",
-      "sha256": "e8a84d22b5401052c50385fa4d0af99340223b6b36352de6932614a8efc56b3c"
+      "bytes": 209033,
+      "git": "2ede5b414cf108bda96de2bc7fafcca689742193",
+      "sha256": "bde64b2e18a51d1fe3788068426e63ee0849d98adfd61048aa39302d37c5b6b4"
     }
   }
 }

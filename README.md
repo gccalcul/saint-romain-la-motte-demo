@@ -2,7 +2,7 @@
 
 Projet de refonte non officiel, indépendant de GC Calcul.
 
-## Site unique — référence consolidée au 8 décembre 2026
+## Site unique — référence consolidée au 9 décembre 2026
 
 - Site public : https://saint-romain-la-motte-pilote.contact-gccalcul.workers.dev/
 - Administration protégée : https://saint-romain-la-motte-pilote.contact-gccalcul.workers.dev/gestion
@@ -15,4 +15,4 @@ Ce dépôt public ne doit contenir ni secrets, ni données internes, ni photogra
 
 ## Recette de passation
 
-Voir [documentation/RECETTE-PASSATION.md](documentation/RECETTE-PASSATION.md). `npm run check:pilot` vérifie la référence et teste le vrai Worker sur SQLite en mémoire. `npm run build` prépare les modules du pilote sans déployer ; l'ancien build est réservé à `npm run demo:build`.
+Voir [PASSATION-WEBMASTER.md](PASSATION-WEBMASTER.md), dossier central de passation. Node.js 22.23.5, outils système age et unzip pour les tests RGPD de chiffrement. `npm run test:live` contrôle le pilote en lecture seule. `npm run check:pilot` vérifie la référence et teste le vrai Worker sur SQLite en mémoire et les outils RGPD. `npm run build` prépare les modules du pilote sans déployer ; l'ancien build est réservé à `npm run demo:build`.
