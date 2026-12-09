@@ -129,8 +129,12 @@ test('pilote: accès administrateur et publication atomique SQLite',async t=>{
  const {req,sql}=fixture(t);assert.equal((await req('/api/history?kind=pages&id=accueil',{auth:true,role:'admin'})).status,200);
  const stamp='2026-01-01T00:00:00.000Z';
  sql.prepare('INSERT INTO proposals(id,author_id,kind,item_id,base_revision,payload,status,created_at,modified_at) VALUES(?,?,?,?,?,?,?,?,?)').run('prop','team','news','fixture-news',0,JSON.stringify({title:'Nouvelle',published:true}),'pending',stamp,stamp);
- const r=await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published'}});
- assert.equal(r.status,200);assert.equal(sql.prepare("SELECT revision FROM documents WHERE kind='news' AND item_id='fixture-news'").get().revision,1);
+ // The deployed RGPD review requires a version-bound acknowledgement for incomplete inspection.
+ assert.equal((await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published'}})).status,409);
+ const check=await req('/api/rgpd/review-check?id=prop',{auth:true,role:'admin'});
+ assert.equal(check.status,200);const report=await check.json();assert.equal(report.modified_at,stamp);assert.ok(report.token);
+ const r=await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published',modified_at:report.modified_at,rgpd:{token:report.token,checked:true,reason:'Contrôle de la contribution fictive'}}});
+ assert.equal(r.status,200,await r.text());assert.equal(sql.prepare("SELECT revision FROM documents WHERE kind='news' AND item_id='fixture-news'").get().revision,1);
  assert.equal(sql.prepare("SELECT count(*) AS n FROM revisions WHERE kind='news' AND item_id='fixture-news'").get().n,1);
  assert.equal((await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published'}})).status,409);
 });
