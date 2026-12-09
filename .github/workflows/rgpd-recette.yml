@@ -55,6 +55,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/srm-browser" --no-save --ignore-scripts playwright@1.56.1
           node "$RUNNER_TEMP/srm-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Download and verify pinned OCR assets
+        run: node pilot/setup-ocr.mjs
       - name: Browser smoke tests with synthetic data
         run: |
           export SRM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/srm-browser/node_modules/playwright/index.mjs"
