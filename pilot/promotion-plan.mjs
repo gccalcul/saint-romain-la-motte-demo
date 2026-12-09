@@ -37,12 +37,12 @@ export function simulatePromotion(db,plan,restrictedIds,verifiedStage){
  try{
   const actor=db.prepare("SELECT id FROM accounts WHERE id=? AND role='admin' AND status='active'").get(p.actor);if(!actor)throw Error('Administrateur requis.');
   const scope=db.prepare(PROMOTION_CHECK_SQL).all(p.id);
-  const expected=[...p.rules].sort((a,b)=>a.key.localeCompare(b.key));
-  if(scope.length!==expected.length||scope.some((r,i)=>r.key!==expected[i].key||r.value!==expected[i].value))throw Error('Règles ou références modifiées.');
+  const expected=new Map(p.rules.map(r=>[r.key,r.value]));
+  if(scope.length!==expected.size||scope.some(r=>expected.get(r.key)!==r.value))throw Error('Règles ou références modifiées.');
   if(!db.prepare("SELECT 1 AS yes FROM documents d,json_each(d.payload,'$.attachments') a WHERE json_extract(a.value,'$.id')=? AND COALESCE(json_extract(d.payload,'$.deleted'),0)=0 AND (d.kind IN ('pages','settings','alert') OR json_extract(d.payload,'$.published')=1) LIMIT 1").get(p.id))throw Error('Aucun usage publié.');
   if(db.prepare("SELECT 1 AS yes FROM proposals p,json_each(p.payload,'$.attachments') a WHERE p.status IN ('draft','pending') AND json_extract(a.value,'$.id')=? LIMIT 1").get(p.id))throw Error('Contribution ouverte.');
   if(db.prepare("SELECT 1 AS yes FROM media WHERE sha256=? AND id<>? UNION ALL SELECT 1 FROM media_copies WHERE sha256=? LIMIT 1").get(p.originalHash,p.id,p.originalHash))throw Error('Original dupliqué.');
-  if(db.prepare("SELECT 1 AS yes FROM metadata WHERE key IN (?,?,?,?) LIMIT 1").get('rgpd:private-media:'+p.id,'rgpd:private-sha256:'+p.originalHash,'rgpd:private-sha256:'+p.finalHash,'rgpd:retired-sha256:'+p.finalHash))throw Error('Restriction ou retrait.');
+  if(db.prepare("SELECT 1 AS yes FROM metadata WHERE key IN (?,?,?,?,?) LIMIT 1").get('rgpd:private-media:'+p.id,'rgpd:private-sha256:'+p.originalHash,'rgpd:private-sha256:'+p.finalHash,'rgpd:retired-sha256:'+p.finalHash,'rgpd:retired-sha256:'+p.originalHash))throw Error('Restriction ou retrait.');
   const updated=db.prepare(PROMOTION_UPDATE_SQL).run(p.stageKey,p.finalSize,p.finalHash,p.id,p.originalKey,p.originalSize,p.originalHash,p.copyKey,p.finalSize,p.finalHash);if(Number(updated.changes)!==1)throw Error('Version modifiée.');
   const deleted=db.prepare(PROMOTION_DELETE_COPY_SQL).run(p.id,p.copyKey,p.finalHash);if(Number(deleted.changes)!==1)throw Error('Copie modifiée.');
   const journal=promotionJournal(p);
