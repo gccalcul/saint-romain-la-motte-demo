@@ -33,3 +33,7 @@ jobs:
           node --check pilot/worker.mjs
           node --check pilot/restore-backup.mjs
           node --check pilot/promotion-plan.mjs
+      - name: Build candidate without changing production manifest
+        run: |
+          node pilot/build-production.mjs --candidate "$RUNNER_TEMP/srm-candidate"
+          git diff --exit-code -- pilot/production-manifest.json
