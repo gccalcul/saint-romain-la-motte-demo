@@ -29,3 +29,8 @@ Responsable du traitement, coordonnées, éventuels responsables conjoints, DPO 
 Le webmaster maintient les informations techniques et alerte sur les changements ; le DPO accompagne les décisions de finalité, base, droits, durée et transferts ; la mairie valide les usages et les textes. Revue à chaque modification significative et revue annuelle proposée. Les fiches ci-dessus sont à fusionner avec le registre existant de la commune, pas à recopier dans une seconde base opérationnelle. Prévoir un canal fonctionnel de réception des droits et le suivi des échéances. Voir CONFORMITE-MENTIONS.md et PASSATION-WEBMASTER.md.
 
 Références : https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement ; https://eur-lex.europa.eu/eli/reg/2016/679/oj/fra .
+
+
+### Actualisation candidate T06 — F8.1A.11
+
+Données supplémentaires minimales : version et acceptation de la notice, empreinte du code secret de retrait, marqueur de référence retirée. Le code brut n'est pas conservé par le logiciel serveur ; les avis retirés disparaissent de la base active. Retrait autonome pour les nouveaux avis et administratif après vérification proportionnée ; marqueurs inclus dans le registre indépendant candidat pour prévenir la réapparition dans une restauration. Durée de 90 jours proposée en simulation uniquement ; durée des avis et marqueurs à valider et mécanisme de rotation effective à réceptionner. Aucune mise en production ni validation DPO.
