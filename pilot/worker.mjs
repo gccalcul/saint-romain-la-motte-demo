@@ -1039,9 +1039,13 @@ async function listFeedback(db){
 async function withdrawFeedback(req,env){
  const b=await body(req),id=b.reference,secret=b.withdrawSecret;
  if(!feedbackIdOk(id)||!feedbackSecretOk(secret))fail(400,'Référence ou code de retrait invalide.');
- const db=env.DB,key='feedback:'+id,marker=FEEDBACK_WITHDRAW_PREFIX+id,hash=await feedbackHash(id,secret);
+ const db=env.DB,key='feedback:'+id,hash=await feedbackHash(id,secret);
  const row=await first(db,'SELECT value FROM metadata WHERE key=?',key);
  if(!row||!eq(JSON.parse(row.value).withdrawHash,hash))fail(404,'Avis introuvable ou code de retrait incorrect. Si vous avez perdu votre code, contactez le responsable du site.');
+ return removeFeedbackRecord(env,id,row);
+}
+async function removeFeedbackRecord(env,id,row){
+ const db=env.DB,key='feedback:'+id,marker=FEEDBACK_WITHDRAW_PREFIX+id;
  const result=await db.batch([
   query(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE EXISTS(SELECT 1 FROM metadata WHERE key=? AND value=?)",marker,JSON.stringify({withdrawn:true}),key,row.value),
   query(db,"DELETE FROM metadata WHERE key=? AND value=? AND EXISTS(SELECT 1 FROM metadata WHERE key=?)",key,row.value,marker)
@@ -1049,6 +1053,24 @@ async function withdrawFeedback(req,env){
  if(!changed(result[1]))fail(409,'Avis modifié ou déjà retiré. Contactez le responsable du site si nécessaire.');
  let registrySynced=false;try{registrySynced=(await syncIndependentRegistry(env)).synced===true}catch{}
  return json({ok:true,registrySynced});
+}
+async function withdrawFeedbackAdmin(req,env,user){
+ admin(user);const b=await body(req),id=b.reference;
+ if(!feedbackIdOk(id)||b.verified!==true)fail(400,'Référence et vérification de la demande requises.');
+ const row=await first(env.DB,'SELECT value FROM metadata WHERE key=?','feedback:'+id);if(!row)fail(404,'Avis introuvable.');
+ // The verification is an explicit human attestation, not automatic identity proof.
+ return removeFeedbackRecord(env,id,row);
+}
+export function feedbackRetentionPreview(items,days,at){
+ if(!Number.isInteger(days)||days<1||days>730||!Number.isFinite(Date.parse(at)))throw Error('Durée de simulation invalide.');
+ const cutoff=Date.parse(at)-days*86400000;let due=0,unknown=0,retained=0;
+ for(const x of items){const date=Date.parse(x?.date);if(!Number.isFinite(date)||date>Date.parse(at))unknown++;else if(date<=cutoff)due++;else retained++;}
+ return {simulation:true,days,due,unknown,retained};
+}
+async function previewFeedbackRetention(req,db,user){
+ admin(user);const b=await body(req),days=b.days;if(!Number.isInteger(days)||days<1||days>730)fail(400,'Durée : 1 à 730 jours.');
+ const list=await rows(db,"SELECT value FROM metadata WHERE key LIKE 'feedback:%' LIMIT 501");if(list.length>500)fail(409,'Inventaire incomplet.');
+ return json(feedbackRetentionPreview(list.map(x=>JSON.parse(x.value)),days,now()));
 }
 
 
@@ -1120,6 +1142,8 @@ async function route(req,env,assets){
  }
  const user=await session(req,db);requireUser(user);
  if(p==='/api/feedback'&&method==='GET'){admin(user);return listFeedback(db)}
+ if(p==='/api/feedback/admin-withdraw'&&method==='POST')return withdrawFeedbackAdmin(req,env,user);
+ if(p==='/api/feedback/retention-preview'&&method==='POST')return previewFeedbackRetention(req,db,user);
  if(p==='/api/media-copy'&&method==='GET'){const m=await copyOwner(db,user,u.searchParams.get('id'));return json({copy:copyView(await mediaCopy(db,m.id))})}
  if(p==='/api/media-copy'&&method==='POST')return uploadPdfCopy(req,env,user,u.searchParams.get('id'));
  if(p==='/api/media-copy/approve'&&method==='POST'){const v=await body(req);return approvePdfCopy(env,user,v.id)}
