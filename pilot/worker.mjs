@@ -681,10 +681,17 @@ export function buildPromotionBatch(p){
  ];
  return {journal,statements};
 }
-export async function executePromotionBatch(db,p){
+export async function executePromotionBatch(db,p,stageRaw=null){
  const {journal,statements}=buildPromotionBatch(p);
+ if(stageRaw!==null){
+  const key='rgpd:promotion-stage:'+p.id,stage=JSON.parse(stageRaw);
+  if(stage.format!=='srm-promotion-stage-v1'||JSON.stringify(stage.plan)!==JSON.stringify(p))throw Error('Réservation incompatible.');
+  // A missing reservation must also fail the batch, not merely affect zero rows.
+  statements.unshift({sql:"INSERT INTO metadata(key,value) VALUES(?,CASE WHEN EXISTS(SELECT 1 FROM metadata WHERE key=? AND value=?) THEN 'reserved' ELSE NULL END)",args:['rgpd:promotion-guard:'+p.id,key,stageRaw]});
+  statements.push({sql:"DELETE FROM metadata WHERE key IN (?,?)",args:[key,'rgpd:promotion-guard:'+p.id]});
+ }
  const result=await db.batch(statements.map(x=>query(db,x.sql,...x.args)));
- if(!Array.isArray(result)||result.length!==statements.length||result.some(x=>x.success===false)||!changed(result[1])||!changed(result[2]))throw Error('Résultat de promotion non confirmé : vérifier le journal avant toute reprise.');
+ if(!Array.isArray(result)||result.length!==statements.length||result.some(x=>x.success===false)||!changed(result[stageRaw===null?1:2])||!changed(result[stageRaw===null?2:3]))throw Error('Résultat de promotion non confirmé : vérifier le journal avant toute reprise.');
  return journal;
 }
 export function promotionCleanupPlan(m,j,retiredHashes,referencedKeys){
@@ -836,19 +843,46 @@ export async function verifyPromotionStage(env,state){
  buildPromotionBatch(p);
  const refs=await first(env.DB,'SELECT object_key FROM media WHERE object_key=? UNION SELECT object_key FROM media_copies WHERE object_key=? LIMIT 1',p.finalKey,p.finalKey);
  if(refs)fail(409,'Clé de préparation déjà référencée.');
- const old=await backupObject(env,{object_key:p.originalKey,size:p.originalSize,sha256:p.originalHash,mime:'application/pdf'});
- if(fileType(old)!=='application/pdf')fail(409,'Original invalide.');
+ async function checkOriginal(){const old=await backupObject(env,{object_key:p.originalKey,size:p.originalSize,sha256:p.originalHash,mime:'application/pdf'});if(fileType(old)!=='application/pdf')fail(409,'Original invalide.');}
+ await checkOriginal();
  const spec={object_key:p.finalKey,size:p.finalSize,sha256:p.finalHash,mime:'application/pdf'};
  const existing=await env.MEDIA.head(p.finalKey);
- if(!existing){
+ async function verifyCopyAndStage(){
   const bytes=await backupObject(env,{...spec,object_key:p.copyKey});
   if(fileType(bytes)!=='application/pdf')fail(409,'Copie invalide.');
-  // Ecriture conditionnelle : ne jamais écraser une clé préexistante.
-  await env.MEDIA.put(p.finalKey,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/pdf'}});
+  if(!existing){
+   // Ecriture conditionnelle : ne jamais écraser une clé préexistante.
+   await env.MEDIA.put(p.finalKey,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/pdf'}});
+  }
  }
+ await verifyCopyAndStage();
  const final=await backupObject(env,spec);
  if(fileType(final)!=='application/pdf')fail(409,'Fichier préparé invalide.');
  return true;
+}
+export async function orchestratePromotionCandidate(env,user,id,controls){
+ admin(user);id=mediaId(id);
+ if(!controls||typeof controls.withExclusive!=='function'||typeof controls.authorize!=='function')fail(403,'Orchestration et autorisations indépendantes requises.');
+ if(!env.MEDIA||!env.RGPD_REGISTRY||env.MEDIA===env.RGPD_REGISTRY)fail(503,'Stockages indépendants non raccordés.');
+ // This is an internal integration seam, not an endpoint. The controls must
+ // be provided by trusted server infrastructure, never by HTTP request data.
+ return runPromotionOrchestration({
+  withExclusive:work=>controls.withExclusive(id,work),
+  inspect:()=>promotionStageState(env,user,id),
+  authorize:async(phase,state)=>{
+   if(await controls.authorize(phase,state)!==true)return false;
+   if(phase==='promote'){
+    const local=await currentRestoreRegistry(env.DB),union=await independentRegistryUnion(env,local);
+    if(JSON.stringify(canonicalRegistry(local))!==JSON.stringify(canonicalRegistry(union)))return false;
+    const sync=await syncIndependentRegistry(env);return sync.synced===true;
+   }
+   return true;
+  },
+  reserve:state=>reservePromotionStage(env,user,state),
+  stage:state=>verifyPromotionStage(env,state),
+  promote:state=>executePromotionBatch(env.DB,state.plan,state.raw),
+  cleanup:()=>resumePromotionCleanup(env,id,async state=>controls.authorize('cleanup-object',state))
+ });
 }
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
