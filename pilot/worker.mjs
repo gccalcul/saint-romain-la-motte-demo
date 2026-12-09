@@ -191,7 +191,8 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
  // A payload may contain editorial text copied from OCR. Do not retain
  // any of that payload when linked to a quarantined or retired file.
  function cleanRecord(row,table){
-  if(!referencesAffected(row.payload)&&!referencesAffected(row.reason))return {...row};
+  const before=JSON.parse(row.payload),canonical=canonicalPromotedPayload(before,validPromotions),raw=canonical===before?row.payload:JSON.stringify(canonical);
+  if(!referencesAffected(raw)&&!referencesAffected(row.reason))return {...row,payload:raw};
   const item=row.item_id,kind=row.kind,notice='Contenu temporairement indisponible — contrôle documentaire requis.';
   let payload={id:item,title:'Contenu à vérifier',body:notice,kind:'',published:false,attachments:[],blocks:[],url:'',date:'',end:'',place:'',phone:'',email:''};
   if(kind==='pages')payload={body:notice,url:'',attachments:[],blocks:[]};
@@ -205,9 +206,11 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
   }
   return out;
  }
+ const validPromotions=promotedMediaMap(tables.media,[...metadata.values()]);
+ for(const [id,entry] of validPromotions)if(affected.has(id)||!retired.has(entry.journal.original.sha256)||restrictedHashes.has(entry.journal.original.sha256)||tables.media_copies.some(c=>c.media_id===id))validPromotions.delete(id);
  const result={...tables,media:tables.media.filter(m=>!affected.has(m.id)),media_copies:tables.media_copies.filter(c=>!affected.has(c.media_id)),
   documents:tables.documents.map(r=>cleanRecord(r,'documents')),revisions:tables.revisions.map(r=>cleanRecord(r,'revisions')),proposals:tables.proposals.map(r=>cleanRecord(r,'proposals')),
-  metadata:[...metadata.values()].filter(x=>Object.values(prefixes).some(p=>x.key.startsWith(p))||x.key.startsWith('rgpd:derived:')||!referencesAffected(x.key+'\n'+x.value))};
+  metadata:[...metadata.values()].filter(x=>Object.values(prefixes).some(p=>x.key.startsWith(p))||x.key.startsWith('rgpd:derived:')||(x.key.startsWith('rgpd:promotion:')&&validPromotions.has(x.key.slice('rgpd:promotion:'.length)))||!referencesAffected(x.key+'\n'+x.value))};
  assertRestoreRegistry(result,merged);
  return {tables:result,covers:retainedCovers,report:{format:'srm-restore-reconciliation-v1',registryGeneratedAt:registry.generatedAt,excluded,neutralized,retainedMedia:result.media.length,retainedCopies:result.media_copies.length}};
 }
@@ -755,7 +758,7 @@ async function route(req,env,assets){
   const orders={'date-desc':'display_date IS NULL,display_date DESC,modified_at DESC,id DESC','date-asc':'display_date IS NULL,display_date ASC,modified_at DESC,id DESC','modified':'modified_at DESC,id DESC'};if(!Object.hasOwn(orders,sort))fail(400,'Tri invalide.');
   const dateExpression="CASE WHEN length(json_extract(payload,'$.date'))=10 AND date(json_extract(payload,'$.date'))=json_extract(payload,'$.date') THEN json_extract(payload,'$.date') WHEN kind='docs' AND json_extract(payload,'$.kind')='Bulletins municipaux' AND lower(coalesce(json_extract(payload,'$.title'),'')) LIKE 'p’tit curieux – %' AND substr(lower(coalesce(json_extract(payload,'$.title'),'')),-4) GLOB '[0-9][0-9][0-9][0-9]' THEN substr(lower(coalesce(json_extract(payload,'$.title'),'')),-4)||'-'||(CASE WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'janvier ')>0 THEN '01' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'février ')>0 THEN '02' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'mars ')>0 THEN '03' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'avril ')>0 THEN '04' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'mai ')>0 THEN '05' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'juin ')>0 THEN '06' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'juillet ')>0 THEN '07' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'août ')>0 THEN '08' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'septembre ')>0 THEN '09' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'octobre ')>0 THEN '10' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'novembre ')>0 THEN '11' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'décembre ')>0 THEN '12' END) END";
   const items=await rows(db,'SELECT *,'+dateExpression+' AS display_date FROM proposals WHERE '+where+' ORDER BY '+orders[sort]+' LIMIT ? OFFSET ?',...params,size,(page-1)*size);
-  const promoted=await loadPromotedMedia(db);return json({items:items.map(x=>{const payload=canonicalPromotedPayload(JSON.parse(x.payload),promoted);return {...x,payload,...(user.role==='admin'&&x.status==='pending'?{rgpd:rgpdInspectPayload(payload)}:{})}}),total,page,pages,size,sort});
+  const promoted=await loadPromotedMedia(db);return json({items:items.map(x=>{const originalPayload=JSON.parse(x.payload),payload=canonicalPromotedPayload(originalPayload,promoted);return {...x,payload,...(user.role==='admin'&&x.status==='pending'?{rgpd:rgpdInspectPayload(originalPayload)}:{})}}),total,page,pages,size,sort});
  }
  if(p==='/api/proposal'&&method==='GET'){const id=ident(u.searchParams.get('id')),x=await first(db,'SELECT * FROM proposals WHERE id=?'+(user.role==='admin'?'':' AND author_id=?'),id,...(user.role==='admin'?[]:[user.id]));if(!x)fail(404,'Contribution introuvable.');return json({...x,payload:canonicalPromotedPayload(JSON.parse(x.payload),await loadPromotedMedia(db))})}
  if(p==='/api/workspace'&&method==='GET'){
