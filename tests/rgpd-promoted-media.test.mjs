@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {verifiedPromotion,promotedMediaMap,canonicalPromotedPayload,reconcileRestoreSnapshot,assertRestoreRegistry} from '../pilot/worker.mjs';
+import {verifiedPromotion,promotedMediaMap,canonicalPromotedPayload,reconcileRestoreSnapshot,assertRestoreRegistry,createWorker} from '../pilot/worker.mjs';
 function cases(verified,map,canonical,reconcile,guard,assert){
  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',stage='cccccccc-cccc-4ccc-8ccc-cccccccccccc',old='a'.repeat(64),final='b'.repeat(64),stamp='2026-12-09T12:00:00Z';
  const media={id,name:'test.pdf',mime:'application/pdf',size:500,sha256:final,processing:'ready',object_key:'originals/'+stage};
@@ -26,3 +26,20 @@ function cases(verified,map,canonical,reconcile,guard,assert){
  assert.equal(stale.tables.media.length,0);assert.equal(stale.report.neutralized.length,2);
 }
 test('Finalized media remain available with historical references and selective restore',()=>cases(verifiedPromotion,promotedMediaMap,canonicalPromotedPayload,reconcileRestoreSnapshot,assertRestoreRegistry,assert));
+
+async function testFinalLinks(createWorker,Request,assert){
+ const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',stage='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',hash='b'.repeat(64),old='a'.repeat(64);
+ const m={id,owner_id:'owner',name:'test.pdf',mime:'application/pdf',size:5,sha256:hash,processing:'ready',object_key:'originals/'+stage};
+ const j={format:'srm-promotion-journal-v1',id,phase:'complete',original:{sha256:old},final:{key:m.object_key,sha256:hash,size:5}};
+ let restricted=false,valid=true;const reads=[];
+ const DB={prepare(sql){return {bind(...args){return {async first(){if(sql.startsWith('SELECT * FROM media WHERE'))return m;if(sql.startsWith('SELECT id FROM (WITH RECURSIVE linked'))return restricted?{id}:null;if(sql.startsWith('SELECT 1 AS yes'))return {yes:1};if(sql.startsWith('SELECT * FROM media_copies'))return null;if(sql==='SELECT value FROM metadata WHERE key=?')return {value:JSON.stringify(valid?j:{...j,phase:'planned'})};throw Error('Unhandled '+sql)}}}}}};
+ const MEDIA={async get(k){reads.push(k);return {size:5,body:'%PDF-'}},async head(k){reads.push(k);return {size:5}}};
+ const worker=createWorker({site:'',admin:''}),call=(suffix,method='GET')=>worker.fetch(new Request('https://test.invalid/media/'+id+suffix,{method}),{DB,MEDIA});
+ for(const method of ['GET','HEAD'])for(const suffix of ['','?original=1','?copy=1']){
+  const res=await call(suffix,method);assert.equal(res.status,200);assert.equal(res.headers.get('Content-Length'),'5');
+ }
+ assert.deepEqual(reads,Array(6).fill(m.object_key));
+ restricted=true;assert.equal((await call('?copy=1')).status,404);assert.equal(reads.length,6);
+ restricted=false;valid=false;assert.equal((await call('?copy=1')).status,404);assert.equal(reads.length,6);
+}
+test('Finalized media links use only the verified final object, including old copy aliases',()=>testFinalLinks(createWorker,Request,assert));
