@@ -12,3 +12,7 @@ Projet de refonte non officiel, indépendant de GC Calcul.
 Ce dépôt public ne doit contenir ni secrets, ni données internes, ni photographies dont les droits de diffusion ne sont pas confirmés.
 
 **Maintenance :** le site public de référence est `pilot/site.html`. `npm run pilot:verify` vérifie le code exact de la version déployée ; `npm run pilot:build -- dist/pilot` prépare les sept modules sans déployer. Le générateur historique ne doit plus servir à reconstruire la production. Voir `pilot/README.md`.
+
+## Recette de passation
+
+Voir [documentation/RECETTE-PASSATION.md](documentation/RECETTE-PASSATION.md). `npm run check:pilot` vérifie la référence et teste le vrai Worker sur SQLite en mémoire. `npm run build` prépare les modules du pilote sans déployer ; l'ancien build est réservé à `npm run demo:build`.

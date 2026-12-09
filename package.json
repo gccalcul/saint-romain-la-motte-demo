@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "build": "cf build",
+    "test": "node --test tests/pilot-access.test.mjs tests/access.test.mjs",
+    "build": "node pilot/build-production.mjs dist/pilot",
     "deploy": "node -e \"console.error('Ancienne demo archivee : deployer uniquement le pilote selon le DEVLOG.'); process.exit(1)\"",
     "pilot:verify": "node pilot/build-production.mjs --verify",
-    "pilot:build": "node pilot/build-production.mjs"
+    "pilot:build": "node pilot/build-production.mjs",
+    "test:pilot": "node --test tests/pilot-access.test.mjs",
+    "test:legacy": "node --test tests/access.test.mjs",
+    "check:pilot": "npm run pilot:verify && npm run test:pilot",
+    "demo:build": "cf build"
   },
   "devDependencies": {
     "cf": "latest",

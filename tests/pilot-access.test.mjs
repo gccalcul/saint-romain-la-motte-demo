@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { createHash, pbkdf2Sync } from 'node:crypto';
+import { createWorker } from '../pilot/worker.mjs';
+
+const origin='https://pilot.invalid';
+const secret='fixture-only-general-password-not-production';
+const password='fixture-only-account-password';
+const general='Basic '+Buffer.from('mairie:'+secret).toString('base64');
+const digest=s=>createHash('sha256').update(s).digest('hex');
+const salt='11'.repeat(16);
+const hash=pbkdf2Sync(password,Buffer.from(salt,'hex'),100000,32,'sha256').toString('hex');
+const ids={pub:'11111111-1111-4111-8111-111111111111',priv:'22222222-2222-4222-8222-222222222222'};
+const tokens={admin:'a'.repeat(64),team:'b'.repeat(64),association:'c'.repeat(64),expired:'d'.repeat(64),suspended:'e'.repeat(64)};
+function fixture(t){
+ const sql=new DatabaseSync(':memory:');
+ t.after(()=>sql.close());
+ sql.exec(readFileSync(new URL('../pilot/schema.sql',import.meta.url),'utf8'));
+ class Statement{
+  constructor(q,args=[]){this.q=q;this.args=args}
+  bind(...args){return new Statement(this.q,args)}
+  async first(){return sql.prepare(this.q).get(...this.args)||null}
+  async all(){return {results:sql.prepare(this.q).all(...this.args)}}
+  async run(){return {meta:{changes:Number(sql.prepare(this.q).run(...this.args).changes)}}}
+ }
+ const DB={prepare:q=>new Statement(q),async batch(stmts){
+  sql.exec('BEGIN IMMEDIATE');
+  try{const r=[];for(const s of stmts)r.push(/^\s*SELECT\b/i.test(s.q)?await s.all():await s.run());sql.exec('COMMIT');return r}
+  catch(e){sql.exec('ROLLBACK');throw e}
+ }};
+ const stamp='2026-01-01T00:00:00.000Z';
+ const insertAccount=sql.prepare('INSERT INTO accounts VALUES(?,?,?,?,?,?,?,?,?,?)');
+ for(const [id,role,status,association] of [['admin','admin','active',null],['team','team','active',null],['association','association','active','club'],['suspended','team','suspended',null]])insertAccount.run(id,id,id,role,association,status,salt,hash,100000,stamp);
+ for(const [name,token] of Object.entries(tokens))sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token),name==='expired'?'admin':name,Date.now()+(name==='expired'?-60000:3600000));
+ const insertDoc=sql.prepare('INSERT INTO documents VALUES(?,?,?,?,?,?)');
+ function doc(kind,id,payload){insertDoc.run(kind,id,1,JSON.stringify(payload),stamp,'admin')}
+ doc('pages','accueil',{body:'Fixture publique'});
+ doc('docs','public',{title:'Publié',published:true,attachments:[{id:ids.pub,type:'image',pdfAnalysis:{index:false,text:'PRIVE'},optimized:{internal:true}}]});
+ doc('docs','private',{title:'Non publié',published:false,attachments:[{id:ids.priv,type:'image'}]});
+ doc('assos','club',{title:'Club A',kind:'Association',published:true});
+ doc('assos','other',{title:'Club B',kind:'Association',published:true});
+ const media=sql.prepare('INSERT INTO media VALUES(?,?,?,?,?,?,?,?,?)');
+ for(const id of Object.values(ids))media.run(id,'admin','originals/'+id,'fixture.png','image/png',3,'0'.repeat(64),stamp,'original');
+ const MEDIA={async get(){return {body:new Uint8Array([1,2,3]),size:3}},async head(){return {size:3}}};
+ const worker=createWorker({site:'<h1>Public</h1>',admin:'<h1>Administration</h1>'});
+ const env={DB,MEDIA,PILOT_PASSWORD:secret};
+ function req(path,{auth=false,role,method='GET',body,from=origin,overrides={}}={}){
+  const headers=new Headers();
+  if(auth)headers.set('Authorization',general);
+  if(role)headers.set('Cookie','__Host-srm_session='+tokens[role]);
+  if(method==='POST')headers.set('Origin',from);
+  if(body!==undefined)headers.set('Content-Type','application/json');
+  return worker.fetch(new Request(origin+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})}),{...env,...overrides});
+ }
+ return {req,sql};
+}
+
+test('pilote: accueil public et HEAD',async t=>{
+ const {req}=fixture(t);const r=await req('/');
+ assert.equal(r.status,200);assert.match(await r.text(),/Public/);
+ assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
+ const h=await req('/site',{method:'HEAD'});assert.equal(h.status,200);assert.equal(await h.text(),'');
+});
+test('pilote: absence de secret ferme les routes privées',async t=>{
+ const {req}=fixture(t);assert.equal((await req('/gestion',{overrides:{PILOT_PASSWORD:undefined}})).status,503);
+ assert.equal((await req('/',{overrides:{PILOT_PASSWORD:undefined}})).status,200);
+});
+test('pilote: routes privées refusées sans accès général',async t=>{
+ const {req}=fixture(t);
+ for(const p of ['/gestion','/api/status','/api/export','/api/backup.zip','/api/backup/catalog','/api/backup/page','/api/backup/asset','/vendor/pdfjs/pdf.min.mjs','/vendor/ocr/worker.min.js']){
+  const r=await req(p);assert.equal(r.status,401,p);assert.match(r.headers.get('WWW-Authenticate'),/^Basic/);
+ }
+});
+test('pilote: accès général seul ne donne pas une session individuelle',async t=>{
+ const {req}=fixture(t);assert.equal((await req('/gestion',{auth:true})).status,200);
+ for(const p of ['/api/export','/api/backup.zip','/api/workspace','/api/history?kind=pages&id=accueil','/vendor/pdfjs/pdf.min.mjs'])assert.equal((await req(p,{auth:true})).status,401,p);
+});
+test('pilote: sessions expirées et comptes suspendus refusés',async t=>{
+ const {req}=fixture(t);
+ for(const role of ['expired','suspended'])assert.equal((await req('/api/workspace',{auth:true,role})).status,401,role);
+});
+test('pilote: équipe et association ne peuvent exporter ou administrer',async t=>{
+ const {req}=fixture(t);
+ for(const role of ['team','association']){
+  for(const p of ['/api/export','/api/backup.zip','/api/backup/catalog','/api/history?kind=pages&id=accueil','/api/feedback','/api/media-retention'])assert.equal((await req(p,{auth:true,role})).status,403,role+' '+p);
+  assert.equal((await req('/api/account',{auth:true,role,method:'POST',body:{id:'team',status:'suspended'}})).status,403);
+ }
+});
+test('pilote: catalogue association limité à sa fiche',async t=>{
+ const {req}=fixture(t);const r=await req('/api/catalog?kind=assos',{auth:true,role:'association'});
+ assert.equal(r.status,200);assert.deepEqual((await r.json()).map(x=>x.id),['club']);
+ assert.equal((await req('/api/catalog?kind=docs',{auth:true,role:'association'})).status,403);
+ assert.equal((await req('/api/catalog?kind=assos',{auth:true,role:'team'})).status,403);
+});
+test('pilote: API publique filtre contenu non publié et analyse non indexée',async t=>{
+ const {req}=fixture(t);const r=await req('/api/public');assert.equal(r.status,200);
+ const j=await r.json();assert.equal(j.pages.accueil.body,'Fixture publique');
+ assert.deepEqual(j.docs.map(d=>d.title),['Publié']);assert.equal(j.docs[0].attachments[0].pdfAnalysis,undefined);assert.equal(j.docs[0].attachments[0].optimized,undefined);
+});
+test('pilote: accès aux médias selon publication et propriétaire',async t=>{
+ const {req}=fixture(t);
+ assert.equal((await req('/media/'+ids.pub)).status,200);
+ assert.equal((await req('/media/'+ids.pub,{method:'HEAD'})).status,200);
+ assert.equal((await req('/media/'+ids.priv)).status,404);
+ assert.equal((await req('/media/'+ids.priv,{auth:true,role:'team'})).status,404);
+ assert.equal((await req('/media/'+ids.priv,{auth:true,role:'admin'})).status,200);
+});
+test('pilote: refus des écritures cross-origin, y compris avis public',async t=>{
+ const {req}=fixture(t);
+ for(const p of ['/api/feedback','/api/account','/api/logout'])assert.equal((await req(p,{auth:true,role:'admin',method:'POST',from:'https://foreign.invalid',body:{}})).status,403,p);
+});
+test('pilote: connexion réelle, cookie sécurisé, révocation au logout',async t=>{
+ const {req,sql}=fixture(t);const r=await req('/api/login',{auth:true,method:'POST',body:{username:'admin',password}});
+ assert.equal(r.status,200);const cookie=r.headers.get('Set-Cookie');
+ for(const flag of ['Secure','HttpOnly','SameSite=Strict','Path=/','Max-Age=28800'])assert.ok(cookie.includes(flag),flag);
+ assert.ok(sql.prepare('SELECT count(*) AS n FROM sessions WHERE account_id=?').get('admin').n>=2);
+ const logout=await req('/api/logout',{auth:true,role:'team',method:'POST',body:{}});
+ assert.equal(logout.status,200);assert.equal((await req('/api/workspace',{auth:true,role:'team'})).status,401);
+});
+test('pilote: administrateur déjà initialisé et inscription admin refusée',async t=>{
+ const {req}=fixture(t);
+ assert.equal((await req('/api/bootstrap',{auth:true,method:'POST',body:{username:'newadmin',password}})).status,409);
+ assert.equal((await req('/api/register',{auth:true,method:'POST',body:{username:'newadmin',password,role:'admin'}})).status,400);
+});
+test('pilote: accès administrateur et publication atomique SQLite',async t=>{
+ const {req,sql}=fixture(t);assert.equal((await req('/api/history?kind=pages&id=accueil',{auth:true,role:'admin'})).status,200);
+ const stamp='2026-01-01T00:00:00.000Z';
+ sql.prepare('INSERT INTO proposals(id,author_id,kind,item_id,base_revision,payload,status,created_at,modified_at) VALUES(?,?,?,?,?,?,?,?,?)').run('prop','team','news','fixture-news',0,JSON.stringify({title:'Nouvelle',published:true}),'pending',stamp,stamp);
+ const r=await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published'}});
+ assert.equal(r.status,200);assert.equal(sql.prepare("SELECT revision FROM documents WHERE kind='news' AND item_id='fixture-news'").get().revision,1);
+ assert.equal(sql.prepare("SELECT count(*) AS n FROM revisions WHERE kind='news' AND item_id='fixture-news'").get().n,1);
+ assert.equal((await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published'}})).status,409);
+});
