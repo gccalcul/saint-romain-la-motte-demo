@@ -179,3 +179,9 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 - [x] Préparer le moteur conditionnel de rotation, non activé et sans adaptateur destructif.
 - [ ] Suivre `pilot/TRANSFERT-FINAL.md` lors du choix de l'hébergeur : clés et stockage indépendants, secret BACKUP_READ_TOKEN, planification, alertes, verrou global, inventaire de confiance, vérification de restauration, rotation et contrôle du registre. Les nouveaux outils sont hors ZIP déployé ; joindre les sources de confiance au transfert. Ne jamais supposer que le checkpoint signé prouve l'exhaustivité du registre.
 - [ ] Choisir et recetter la MFA effective et l'antivirus/quarantaine ; leurs intégrations applicatives ne sont pas livrées. Rétention effective des avis, purge physique, recette navigateur/OCR, audit sécurité/accessibilité, corpus et validation DPO restent ouverts. La clôture de préparation n'autorise ni publication ni suppression.
+
+### Q02 — Débogage transversal F8.2
+- [x] Mettre en place une CI Chromium sur Worker et SQLite isolés, corpus et comptes fictifs, sans accès à la production.
+- [x] Corriger recherche sur corpus incomplet, actualisation de la liste des comptes et affichage des erreurs d'avis. Rejouer les 12 parcours navigateur (run 48306569716), y compris import et anonymisation réels PNG/PDF, zéro exception JS. 54 tests RGPD natifs et build réussis.
+- [x] Rectifier l'URL de téléchargement du fichier de langue française OCR (branche gh-pages) ; empreinte et taille vérifiées à l'installation.
+- [ ] À la réception : recetter sur l'hébergeur cible, vérifier corpus réel, liens externes, navigateurs hors Chromium, appareils, charge, accessibilité RGAA, sécurité et fonctions non couvertes. Revoir les anciens scripts de test autonomes dont les fixtures sont obsolètes. Les corrections restent candidates ; aucun déploiement effectué.
