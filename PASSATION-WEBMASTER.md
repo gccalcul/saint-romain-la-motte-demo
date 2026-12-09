@@ -27,7 +27,7 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 | R03 | Registre indépendant : authenticité, fraîcheur, copie hors compte, compaction | À développer / valider | Développeur |
 | R04 | Antivirus, quarantaine, analyse bloquante | À développer / raccorder | Développeur + hébergeur |
 | R05 | Règles d'archives, durées, DPO et mentions | À valider / compléter | Mairie + DPO + archives |
-| R06 | Promotion de copie et suppression physique reprise sur incident | Prototype transactionnel SQLite avec rollback ; intégration et purge à développer | Développeur |
+| R06 | Promotion de copie et suppression physique reprise sur incident | Prototype transactionnel SQLite avec rollback et lecture serveur compatible ; écriture D1, nettoyage et purge à développer | Développeur |
 | B01 | Sauvegarde périodique chiffrée hors hébergeur | Export ZIP manuel existant ; automatisation à développer | Webmaster |
 | B02 | Rotation des sauvegardes et restauration sélective | Restauration sélective candidate ; rotation à définir et développer | Webmaster + développeur |
 | M01 | Supervision, alertes, mises à jour, budget | À configurer / tester | Webmaster |
@@ -100,3 +100,8 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 **Références :** `DEVLOG.md` (état détaillé et tests), `pilot/BACKUP-README.txt` (reprise), `pilot/PROMPTS-TRANSFERT.txt` (migration guidée), `pilot/production-manifest.json` (référence déployée), `tests/rgpd-*.test.mjs`.
 
 **Règle de maintenance :** à chaque nouvelle fonctionnalité, ajouter ici son raccordement éventuel, la configuration attendue, les tests et le statut réel. Tenir le DEVLOG synchronisé. Quand un point est résolu, noter la preuve et la date ; ne pas simplement supprimer la ligne.
+
+### R06 — Compatibilité lecture des PDF promus (F8.1A.7f)
+- [ ] Recetter la lecture canonique sur les routes publiques, catalogue, historique, contributions et médiathèque ; les anciens liens `?copy=1` et `?original=1` doivent servir la version définitive validée sans accès à l'ancien objet. Vérifier la fermeture des restrictions via le journal de promotion. Un retrait de redondance seul ne rend pas le PDF confidentiel ; un retrait de confidentialité de l'ancien PDF doit également bloquer le PDF promu.
+- [ ] Recetter une sauvegarde post-promotion (métadonnées d'anciennes pièces jointes réconciliées), puis traiter séparément une sauvegarde antérieure à la promotion : le registre actuel ne permet pas de choisir automatiquement une ancienne copie sûre ; la famille concernée reste écartée. Prévoir une preuve indépendante de correspondance et les contrôles d'intégrité avant d'autoriser cette récupération.
+- [ ] La compatibilité de lecture ne constitue pas un moteur de promotion. Aucun endpoint d'écriture ou de purge actif ; achever et tester la transaction D1, l'adaptateur objet et le journal de reprise, puis valider les prérequis R01–R06 et B01–B02 avant tout effacement.
