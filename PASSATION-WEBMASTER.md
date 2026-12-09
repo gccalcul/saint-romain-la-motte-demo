@@ -27,7 +27,7 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 | R03 | Registre indépendant : authenticité, fraîcheur, copie hors compte, compaction | À développer / valider | Développeur |
 | R04 | Antivirus, quarantaine, analyse bloquante | À développer / raccorder | Développeur + hébergeur |
 | R05 | Règles d'archives, durées, DPO et mentions | À valider / compléter | Mairie + DPO + archives |
-| R06 | Promotion de copie et suppression physique reprise sur incident | À développer ; désactivée | Développeur |
+| R06 | Promotion de copie et suppression physique reprise sur incident | Prototype transactionnel SQLite avec rollback ; intégration et purge à développer | Développeur |
 | B01 | Sauvegarde périodique chiffrée hors hébergeur | Export ZIP manuel existant ; automatisation à développer | Webmaster |
 | B02 | Rotation des sauvegardes et restauration sélective | Restauration sélective candidate ; rotation à définir et développer | Webmaster + développeur |
 | M01 | Supervision, alertes, mises à jour, budget | À configurer / tester | Webmaster |
@@ -68,6 +68,7 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 - [ ] Compléter mentions légales/confidentialité, registre de traitements, contacts DPO/droits des personnes, retrait des données, contrats, incidents et notification selon obligations applicables, traceurs, accessibilité/RGAA et droits de diffusion. Faire approuver les textes et procédures, sans inventer coordonnées.
 - [ ] Recetter l'audit documentaire et l'anonymisation : OCR, détection des alertes, images, texte caché, métadonnées, index, couvertures, doublons, liens, révisions/restauration, droits des rôles. Les contrôles textuels ne garantissent pas la détection exhaustive ; les images et données recopiées hors références restent à examiner.
 - [ ] Développer la promotion atomique de la copie optimisée approuvée avec identifiant/lien stable, contrôle d'intégrité et verrou/concurrence, journal de reprise de suppression objet. Distinguer une compression équivalente d'une anonymisation. Traiter originaux, dérivés, historiques, index, sauvegardes et empreintes sans fuite ni réapparition. La procédure `GET /api/rgpd/purge-preflight?id=...` est une **simulation non destructive**, pas une autorisation d'effacer.
+- [ ] Prototype de recette : `pilot/promotion-plan.mjs`, `tests/rgpd-promotion-plan.test.mjs`. La simulation annule toujours la transaction, n'accède pas au stockage et n'est pas appelée par le Worker. Adapter à une transaction D1 réellement atomique, recalculer la fermeture des restrictions dans la transaction (le prototype reçoit un ensemble externe), vérifier les octets de la copie dans une nouvelle clé `originals/`, mettre à jour les métadonnées de pièces jointes courantes/historiques par lecture canonique sans altérer l'historique légal, et valider l'idempotence/reprise du nettoyage des anciennes clés. Préparer registre et sauvegardes avant tout effet irréversible. Vérifier également l'absence de doublons et de nouvelles contributions sous concurrence.
 - [ ] Interdire toute purge tant que le registre indépendant et le cycle des sauvegardes ne sont pas validés, que les preuves légales ne sont pas réunies et que le moteur de suppression n'est pas recetté sur copie isolée.
 
 ## 7. Sauvegardes et restauration (B01–B02)
