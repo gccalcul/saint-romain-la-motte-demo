@@ -104,3 +104,23 @@ d'un bucket. Les droits de modification/suppression du stockage doivent
 être limités. Aucun bucket ni Cron n'est créé par cette version ; aucun
 effacement physique n'est activé. Tester le raccordement, les interruptions,
 la rotation et la restauration sélective avant toute purge.
+
+
+REPRISE D'UNE SAUVEGARDE ANTERIEURE A UNE PROMOTION (version candidate)
+Le registre indépendant peut contenir des correspondances minimales entre
+l'identifiant du PDF, les SHA-256 et tailles de l'original retiré et du PDF
+final. Avec le logiciel courant et le registre courant authentifié, une
+ancienne sauvegarde contenant la copie approuvée exactement correspondante
+peut conserver ce PDF et ses publications, sans réintroduire l'original.
+Les octets ont été contrôlés par le manifeste avant rapprochement ; aucun
+nouveau fichier n'est inventé. La clé optimized/ de la copie devient la clé
+canonique dans l'instance restaurée. L'identifiant et les liens sont stables.
+Le rapport JSON comporte recovered, pour les copies ainsi récupérées.
+Sans preuve, en cas de correspondances contradictoires, de copie absente,
+non approuvée ou différente, de retrait de la copie ou de confidentialité,
+le document concerné reste écarté ; les autres contenus restent disponibles.
+Les anciens ZIP et registres sans correspondance restent lisibles avec
+cette règle prudente. Cette récupération ne détruit pas le ZIP source.
+Le SHA-256 ne remplace pas l'authentification du registre indépendant.
+Tester le parcours ZIP complet, les sauvegardes suivantes et les accès
+avant toute activation de la purge physique.
