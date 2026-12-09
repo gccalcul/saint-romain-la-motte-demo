@@ -78,3 +78,11 @@ Les formulaires de compte et d'avis doivent renvoyer à la politique complète, 
 - LCEN art. 1-1 : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049568614
 - RGAA : https://accessibilite.numerique.gouv.fr/obligations/mentions-et-pages-obligatoires/
 - Déclaration : https://accessibilite.numerique.gouv.fr/obligations/declaration-accessibilite/
+
+## 7. Correctif éditorial du pilote (avant toute diffusion du candidat)
+
+Lecture seule D1 du 9 décembre : les trois pages existent, mais le texte Confidentialité (révision 2) présente encore l'accès général comme protégé par mot de passe. Or les routes publiques sont ouvertes sans compte et le mot de passe général protège l'espace de gestion. Remplacer la phrase obsolète par : « Les pages publiques de cette démonstration sont accessibles sans compte. L'espace de gestion est protégé par un accès général et des comptes individuels soumis à validation. » Ce correctif doit être appliqué dans un brouillon éditorial et relu, pas par une réécriture silencieuse des données de production. Vérifier également l'ensemble de la notice actuelle, le statut public du pilote et l'information des visiteurs réels.
+
+Avant de recueillir de nouveaux avis sur une instance publique, préciser l'identité et le contact du responsable du pilote, la base applicable, la durée de conservation et le mécanisme de retrait par référence. Le questionnaire actuellement enregistré ne conserve pas de version distincte de la mention de consentement ni de preuve explicite exploitable du choix au-delà de la validation de la case lors de l'envoi. Le serveur ne fournit pas encore d'outil de retrait individualisé par référence ; définir et tester ce processus avant ouverture officielle. Ne pas présenter ces points comme déjà résolus.
+
+Vérifier sur une instance isolée les liens de confidentialité dans les formulaires de compte et d'avis, l'ouverture en nouvel onglet et la mention « Accessibilité : non conforme » dans le pied de page. Après audit valable, actualiser la déclaration et le libellé du pied de page ensemble. Ne pas republier ces modèles sans avoir renseigné et validé tous les champs applicables.
