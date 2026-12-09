@@ -2,13 +2,14 @@
 // Only read-only HTTPS export capability; no administrative login, no write API.
 // Configure outside Git, on an independent trusted backup host.
 import {createHash,randomUUID} from 'node:crypto';
-import {createWriteStream,existsSync,mkdirSync,linkSync,unlinkSync,statSync,openSync,fsyncSync,closeSync,readFileSync} from 'node:fs';
-import {resolve,join} from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createWriteStream,existsSync,mkdirSync,linkSync,unlinkSync,statSync,openSync,fsyncSync,closeSync,readFileSync,realpathSync} from 'node:fs';
+import {resolve,join,sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {backupZip,validateRestoreRegistry,mergeRestoreRegistries} from './worker.mjs';
+import {signRegistryCheckpoint} from './registry-checkpoint.mjs';
 
 const TABLES=['accounts','documents','revisions','proposals','audit','metadata','media','media_copies'];
 const hash=(algorithm,b)=>createHash(algorithm).update(b).digest('hex');
@@ -86,25 +87,28 @@ export async function* verifiedEntries(source,state){
 export async function encryptStream(iterable,target,recipient,{age='age'}={}){
  if(!/^age1[0-9a-z]{58}$/.test(recipient||''))throw Error('Destinataire age X25519 requis.');
  const tmp=target+'.partial-'+randomUUID();if(existsSync(target))throw Error('Destination déjà existante.');
- const child=spawn(age,['-r',recipient],{stdio:['pipe','pipe','pipe']});
- let stderr='';child.stderr.on('data',c=>{if(stderr.length<2000)stderr+=c.toString().slice(0,2000-stderr.length)});
+ const env={...process.env};delete env.SRM_BACKUP_READ_TOKEN;
+ const child=spawn(age,['-r',recipient],{stdio:['pipe','pipe','pipe'],env});
+ child.stderr.resume();
  const exit=new Promise((res,rej)=>{child.once('error',rej);child.once('close',code=>code===0?res():rej(Error('Chiffrement age échoué (code '+code+').')));});
+ const tasks=[pipeline(Readable.from(iterable),child.stdin),pipeline(child.stdout,createWriteStream(tmp,{flags:'wx',mode:0o600})),exit];
  try{
-  await Promise.all([pipeline(Readable.from(iterable),child.stdin),pipeline(child.stdout,createWriteStream(tmp,{flags:'wx',mode:0o600})),exit]);
+  await Promise.all(tasks);
   if(statSync(tmp).size<32)throw Error('Archive chiffrée vide.');
   const fd=openSync(tmp,'r');try{fsyncSync(fd)}finally{closeSync(fd);}
   linkSync(tmp,target);unlinkSync(tmp);
- }catch(e){child.kill();try{unlinkSync(tmp)}catch{}throw e;}
+ }catch(e){child.kill();await Promise.allSettled(tasks);try{unlinkSync(tmp)}catch{}throw e;}
 }
-export async function runBackup({source,backupDir,registryDir,recipient,age='age'}){
- const out=resolve(backupDir),regOut=resolve(registryDir);
- if(out===regOut||out.startsWith(regOut+'/')||regOut.startsWith(out+'/'))throw Error('Le registre doit être séparé du cycle des sauvegardes.');
- for(const dir of [out,regOut]){if(!existsSync(dir)||!statSync(dir).isDirectory())throw Error('Créer et sécuriser les destinations avant exécution.');}
+export async function runBackup({source,backupDir,registryDir,recipient,signingKey,age='age'}){
+ if(!signingKey)throw Error('Clé de signature du registre requise.');
+ const out=realpathSync(backupDir),regOut=realpathSync(registryDir);
+ if(out===regOut||out.startsWith(regOut+sep)||regOut.startsWith(out+sep))throw Error('Le registre doit être séparé du cycle des sauvegardes.');
+ for(const dir of [out,regOut]){if(!statSync(dir).isDirectory())throw Error('Créer et sécuriser les destinations avant exécution.');}
  const id=new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID(),state={};
  const archive=join(out,'srm-'+id+'.zip.age'),registry=join(regOut,'srm-registre-'+id+'.json.age');
  // The source is re-read even when the previous run succeeded.
  await encryptStream(backupZip(verifiedEntries(source,state)),archive,recipient,{age});
- try{await encryptStream([bytes(state.registry)],registry,recipient,{age});}
+ try{await encryptStream([bytes(signRegistryCheckpoint(state.registry,signingKey))],registry,recipient,{age});}
  catch(e){try{unlinkSync(archive)}catch{}throw Error('Registre indépendant non exporté : sauvegarde non validée.');}
  return {ok:true,id,archive,registry,files:state.files,snapshotAt:state.snapshotAt,restoreVerified:false};
 }
@@ -112,7 +116,7 @@ async function main(){
  const config=process.argv[2];if(!config)throw Error('Usage : node pilot/backup-automation.mjs /chemin/prive/config.json');
  const c=JSON.parse(readFileSync(config,'utf8'));
  const token=process.env.SRM_BACKUP_READ_TOKEN;
- const result=await runBackup({...c,source:createBackupSource(c.origin,token)});
+ const result=await runBackup({...c,signingKey:readFileSync(c.signingKeyPath),source:createBackupSource(c.origin,token)});
  // No token, content, archive password or document paths in logs.
  console.log(JSON.stringify({ok:true,id:result.id,files:result.files,snapshotAt:result.snapshotAt,restoreVerified:false}));
 }
