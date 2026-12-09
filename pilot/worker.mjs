@@ -188,6 +188,20 @@ export function assertRestoreRegistry(tables,registry){
  return true;
 }
 // Restauration sélective : le contrôle strict reste une postcondition.
+export function recoverPromotedCopies(tables,registry){
+ const proofById=new Map(),conflicts=new Set(),privateIds=new Set(registry.restrictedIds),privateHashes=new Set(registry.restrictedHashes),retired=new Set(registry.retiredHashes);
+ for(const p of unionPromotionProofs([registry])){if(proofById.has(p.id))conflicts.add(p.id);else proofById.set(p.id,p);}
+ const copies=new Map(tables.media_copies.map(c=>[c.media_id,c])),metadata=new Map(tables.metadata.map(x=>[x.key,x])),recovered=[],excluded=[],used=new Set();
+ const media=tables.media.map(m=>{
+  const p=proofById.get(m.id),c=copies.get(m.id);
+  if(!p||conflicts.has(m.id)||privateIds.has(m.id)||privateHashes.has(p.originalHash)||privateHashes.has(p.finalHash)||!retired.has(p.originalHash)||retired.has(p.finalHash)||m.mime!=='application/pdf'||m.sha256!==p.originalHash||m.size!==p.originalSize||!c||c.status!=='approved'||!c.approved_at||!c.approved_by||c.sha256!==p.finalHash||c.size!==p.finalSize||!/^optimized\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(c.object_key)||!/^originals\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(m.object_key)||metadata.has('rgpd:promotion:'+m.id))return m;
+  const j={format:'srm-promotion-journal-v1',id:m.id,phase:'complete',original:{key:m.object_key,sha256:m.sha256,size:m.size},final:{key:c.object_key,sha256:c.sha256,size:c.size},at:registry.generatedAt,recoveredFromBackup:true};
+  metadata.set('rgpd:promotion:'+m.id,{key:'rgpd:promotion:'+m.id,value:JSON.stringify(j)});
+  used.add(m.id);recovered.push({id:m.id,key:c.object_key,sha256:c.sha256});excluded.push({id:m.id,key:m.object_key,sha256:m.sha256,disposition:'retired-excluded'});
+  return {...m,object_key:c.object_key,sha256:c.sha256,size:c.size,processing:'ready'};
+ });
+ return {tables:{...tables,media,media_copies:tables.media_copies.filter(c=>!used.has(c.media_id)),metadata:[...metadata.values()]},recovered,excluded};
+}
 export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={}){
  validateRestoreRegistry(registry);
  const metadata=new Map(tables.metadata.map(x=>[x.key,{...x}]));
@@ -199,9 +213,15 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
   }
  }
  persist(registry);
- const merged=restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt);
- validateRestoreRegistry(merged);persist(merged);
- const restrictedIds=new Set(merged.restrictedIds),restrictedHashes=new Set(merged.restrictedHashes),retired=new Set(merged.retiredHashes),affected=new Set(restrictedIds),excluded=[],neutralized=[],affectedHashes=new Set([...restrictedHashes,...retired]);
+ // Expand confidentiality through independently recorded equivalences before recovery.
+ let merged=mergeRestoreRegistries([registry,restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt)],registry.generatedAt);
+ const privateHashes=new Set(merged.restrictedHashes),privateIds=new Set(merged.restrictedIds);
+ for(const p of merged.promotions||[])if(privateIds.has(p.id)||privateHashes.has(p.originalHash)||privateHashes.has(p.finalHash)){privateHashes.add(p.originalHash);privateHashes.add(p.finalHash);}
+ persist({...merged,restrictedHashes:[...privateHashes]});
+ merged=mergeRestoreRegistries([merged,restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt)],registry.generatedAt);persist(merged);
+ const recovery=recoverPromotedCopies({...tables,metadata:[...metadata.values()]},merged);
+ tables=recovery.tables;for(const x of tables.metadata)metadata.set(x.key,x);
+ const restrictedIds=new Set(merged.restrictedIds),restrictedHashes=new Set(merged.restrictedHashes),retired=new Set(merged.retiredHashes),affected=new Set(restrictedIds),excluded=[...recovery.excluded],neutralized=[],affectedHashes=new Set([...restrictedHashes,...retired]);
  // Retired bytes must not enter the restored instance. When an ID has a
  // problematic original or derivative, quarantine its whole version family.
  for(const m of tables.media)if(restrictedHashes.has(m.sha256)||retired.has(m.sha256))affected.add(m.id);
@@ -239,7 +259,7 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
   documents:tables.documents.map(r=>cleanRecord(r,'documents')),revisions:tables.revisions.map(r=>cleanRecord(r,'revisions')),proposals:tables.proposals.map(r=>cleanRecord(r,'proposals')),
   metadata:[...metadata.values()].filter(x=>Object.values(prefixes).some(p=>x.key.startsWith(p))||x.key.startsWith('rgpd:derived:')||(x.key.startsWith('rgpd:promotion:')&&validPromotions.has(x.key.slice('rgpd:promotion:'.length)))||!referencesAffected(x.key+'\n'+x.value))};
  assertRestoreRegistry(result,merged);
- return {tables:result,covers:retainedCovers,report:{format:'srm-restore-reconciliation-v1',registryGeneratedAt:registry.generatedAt,excluded,neutralized,retainedMedia:result.media.length,retainedCopies:result.media_copies.length}};
+ return {tables:result,covers:retainedCovers,report:{format:'srm-restore-reconciliation-v1',registryGeneratedAt:registry.generatedAt,excluded,neutralized,recovered:recovery.recovered,retainedMedia:result.media.length,retainedCopies:result.media_copies.length}};
 }
 export function mergeRestoreRegistries(registries,generatedAt){
  const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set()]));
@@ -767,7 +787,7 @@ async function backupAsset(req,env,assets,u){
  if(!path.startsWith('media/')||!env.MEDIA)fail(404,'Ressource de sauvegarde inconnue.');
  const key=path.slice(6);let expected;
  if(/^originals\/[0-9a-f-]{36}$/.test(key))expected=await first(env.DB,'SELECT size FROM media WHERE object_key=?',key);
- else if(/^optimized\/[0-9a-f-]{36}$/.test(key))expected=await first(env.DB,"SELECT size FROM media_copies WHERE object_key=? AND status<>'uploading'",key);
+ else if(/^optimized\/[0-9a-f-]{36}$/.test(key))expected=await first(env.DB,"SELECT size FROM media WHERE object_key=? UNION ALL SELECT size FROM media_copies WHERE object_key=? AND status<>'uploading' LIMIT 1",key,key);
  else if(COVER_KEY.test(key)){const id=key.slice(15,-4);if(!await first(env.DB,"SELECT id FROM media WHERE id=? AND mime='application/pdf'",id))fail(404,'Couverture inconnue.');const o=await env.MEDIA.get(key);if(!o||o.size>5*1024*1024||o.etag!==(u.searchParams.get('etag')||''))fail(409,'Couverture modifiée ou indisponible.');return response(o.body,200,{'Content-Type':'application/octet-stream','Content-Length':String(o.size)})}
  if(!expected)fail(404,'Fichier inconnu.');const o=await env.MEDIA.get(key);if(!o||o.size!==expected.size)fail(409,'Fichier modifié ou indisponible.');return response(o.body,200,{'Content-Type':'application/octet-stream','Content-Length':String(o.size)})
 }
