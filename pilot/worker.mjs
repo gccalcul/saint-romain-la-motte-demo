@@ -96,6 +96,19 @@ export function rgpdInspectPayload(payload){
  return {...result,status:result.findings.length?'review':c.truncated||c.pdfTextMissing||c.pdfTextIncomplete||c.imagesNotInspected?'incomplete':'no_text_alert'};
 }
 // F8.1A : restriction globale et persistante d'un fichier, distincte de la compression.
+// Diagnostic indicatif : ne constitue ni une validation juridique ni une analyse antivirus.
+export function rgpdReviewRequired(report){return report.status!=='no_text_alert';}
+export function rgpdReviewDecision(report,ack,token){
+ if(!rgpdReviewRequired(report))return null;
+ if(!ack||ack.token!==token||ack.checked!==true)fail(409,'Contrôle RGPD à confirmer sur cette version exacte.');
+ const reason=typeof ack.reason==='string'?str(ack.reason,500):'';
+ if(report.findings.length&&reason.length<10)fail(400,'Justifiez la diffusion des données signalées, sans recopier de données personnelles.');
+ return {reason:reason||'Vérification manuelle des éléments non analysés.',version:report.version};
+}
+async function rgpdReviewContext(raw,scope){
+ const report=rgpdInspectPayload(JSON.parse(raw));
+ return {...report,token:await digest(JSON.stringify([scope,raw,report.version]))};
+}
 const PRIVATE_MEDIA_PREFIX='rgpd:private-media:';
 async function isRestrictedMedia(db,id){return !!(await first(db,'SELECT key FROM metadata WHERE key=?',PRIVATE_MEDIA_PREFIX+id))}
 async function restrictedMediaSet(db){return new Set((await rows(db,"SELECT key FROM metadata WHERE key LIKE 'rgpd:private-media:%'")).map(x=>x.key.slice(PRIVATE_MEDIA_PREFIX.length)))}
@@ -314,6 +327,19 @@ async function route(req,env,assets){
  if(p==='/api/media-copy'&&method==='GET'){const m=await copyOwner(db,user,u.searchParams.get('id'));return json({copy:copyView(await mediaCopy(db,m.id))})}
  if(p==='/api/media-copy'&&method==='POST')return uploadPdfCopy(req,env,user,u.searchParams.get('id'));
  if(p==='/api/media-copy/approve'&&method==='POST'){const v=await body(req);return approvePdfCopy(env,user,v.id)}
+ if(p==='/api/rgpd/review-check'&&method==='GET'){
+  admin(user);const id=ident(u.searchParams.get('id'));
+  if(u.searchParams.get('kind')){
+   const k=kind(u.searchParams.get('kind')),rev=Number(u.searchParams.get('revision'));
+   if(!Number.isSafeInteger(rev)||rev<1)fail(400,'Révision invalide.');
+   const x=await first(db,'SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?',k,id,rev);
+   if(!x)fail(404,'Version introuvable.');
+   return json(await rgpdReviewContext(x.payload,['restore',k,id,rev]));
+  }
+  const x=await first(db,"SELECT payload,modified_at FROM proposals WHERE id=? AND status='pending'",id);
+  if(!x)fail(409,'Contribution déjà traitée ou inconnue.');
+  return json({...await rgpdReviewContext(x.payload,['review',id,x.modified_at]),modified_at:x.modified_at});
+ }
  if(p==='/api/rgpd/audit'&&method==='GET'){
   admin(user);
   const raw=u.searchParams.get('offset')||'0';
@@ -342,7 +368,7 @@ async function route(req,env,assets){
   const orders={'date-desc':'display_date IS NULL,display_date DESC,modified_at DESC,id DESC','date-asc':'display_date IS NULL,display_date ASC,modified_at DESC,id DESC','modified':'modified_at DESC,id DESC'};if(!Object.hasOwn(orders,sort))fail(400,'Tri invalide.');
   const dateExpression="CASE WHEN length(json_extract(payload,'$.date'))=10 AND date(json_extract(payload,'$.date'))=json_extract(payload,'$.date') THEN json_extract(payload,'$.date') WHEN kind='docs' AND json_extract(payload,'$.kind')='Bulletins municipaux' AND lower(coalesce(json_extract(payload,'$.title'),'')) LIKE 'p’tit curieux – %' AND substr(lower(coalesce(json_extract(payload,'$.title'),'')),-4) GLOB '[0-9][0-9][0-9][0-9]' THEN substr(lower(coalesce(json_extract(payload,'$.title'),'')),-4)||'-'||(CASE WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'janvier ')>0 THEN '01' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'février ')>0 THEN '02' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'mars ')>0 THEN '03' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'avril ')>0 THEN '04' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'mai ')>0 THEN '05' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'juin ')>0 THEN '06' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'juillet ')>0 THEN '07' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'août ')>0 THEN '08' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'septembre ')>0 THEN '09' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'octobre ')>0 THEN '10' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'novembre ')>0 THEN '11' WHEN instr(lower(coalesce(json_extract(payload,'$.title'),'')),'décembre ')>0 THEN '12' END) END";
   const items=await rows(db,'SELECT *,'+dateExpression+' AS display_date FROM proposals WHERE '+where+' ORDER BY '+orders[sort]+' LIMIT ? OFFSET ?',...params,size,(page-1)*size);
-  return json({items:items.map(x=>({...x,payload:JSON.parse(x.payload)})),total,page,pages,size,sort});
+  return json({items:items.map(x=>{const payload=JSON.parse(x.payload);return {...x,payload,...(user.role==='admin'&&x.status==='pending'?{rgpd:rgpdInspectPayload(payload)}:{})}}),total,page,pages,size,sort});
  }
  if(p==='/api/proposal'&&method==='GET'){const id=ident(u.searchParams.get('id')),x=await first(db,'SELECT * FROM proposals WHERE id=?'+(user.role==='admin'?'':' AND author_id=?'),id,...(user.role==='admin'?[]:[user.id]));if(!x)fail(404,'Contribution introuvable.');return json({...x,payload:JSON.parse(x.payload)})}
  if(p==='/api/workspace'&&method==='GET'){
@@ -382,9 +408,28 @@ async function route(req,env,assets){
   else await exec(db,'INSERT INTO proposals(id,author_id,kind,item_id,base_revision,payload,status,created_at,modified_at) VALUES(?,?,?,?,?,?,?,?,?)',proposal,user.id,k,id,baseRev,JSON.stringify(payload),b.status,now(),now());
   return json({ok:true,id:proposal,item_id:id,base_revision:baseRev,status:b.status},201)
  }
- if(p==='/api/review'){admin(user);const id=ident(b.id),decision=b.decision;if(!['published','refused'].includes(decision))fail(400,'Décision invalide.');const reason=str(b.reason??'',1000);if(decision==='refused'&&!reason)fail(400,'Motif obligatoire.');if(decision==='published'){const proposal=await first(db,"SELECT payload FROM proposals WHERE id=? AND status='pending'",id);if(!proposal)fail(409,'Proposition déjà traitée ou inconnue.');await assertPublishableMedia(db,JSON.parse(proposal.payload));}let r;try{r=await exec(db,"UPDATE proposals SET status=?,reviewer_id=?,reason=?,modified_at=? WHERE id=? AND status='pending'",decision,user.id,reason,now(),id)}catch(e){if(String(e).includes('revision_conflict'))fail(409,'Une version plus récente existe. Refusez la proposition et demandez une nouvelle rédaction.');throw e}if(!changed(r))fail(409,'Proposition déjà traitée ou inconnue.');await audit(db,user.id,'review:'+decision,id);return json({ok:true})}
+ if(p==='/api/review'){
+  admin(user);const id=ident(b.id),decision=b.decision;if(!['published','refused'].includes(decision))fail(400,'Décision invalide.');
+  let reason=str(b.reason??'',1000),proposal=null,ack=null;
+  if(decision==='refused'&&!reason)fail(400,'Motif obligatoire.');
+  if(decision==='published'){
+   proposal=await first(db,"SELECT payload,modified_at FROM proposals WHERE id=? AND status='pending'",id);
+   if(!proposal||b.modified_at!==proposal.modified_at)fail(409,'Contribution modifiée ou déjà traitée. Actualisez la liste.');
+   await assertPublishableMedia(db,JSON.parse(proposal.payload));
+   const ctx=await rgpdReviewContext(proposal.payload,['review',id,proposal.modified_at]);
+   ack=rgpdReviewDecision(ctx,b.rgpd,ctx.token);
+   reason=ack?'Contrôle RGPD : '+ack.reason:'';
+  }
+  let r;try{
+   const where="id=? AND status='pending'"+(proposal?" AND modified_at=? AND payload=? AND NOT EXISTS (SELECT 1 FROM json_each(proposals.payload,'$.attachments') a JOIN metadata m ON m.key='rgpd:private-media:'||json_extract(a.value,'$.id'))":"");
+   const args=[decision,user.id,reason,now(),id,...(proposal?[proposal.modified_at,proposal.payload]:[])];
+   r=await exec(db,"UPDATE proposals SET status=?,reviewer_id=?,reason=?,modified_at=? WHERE "+where,...args);
+  }catch(e){if(String(e).includes('revision_conflict'))fail(409,'Une version plus récente existe. Refusez la proposition et demandez une nouvelle rédaction.');throw e}
+  if(!changed(r))fail(409,'Proposition modifiée ou déjà traitée. Actualisez la liste.');
+  await audit(db,user.id,ack?'review:published:rgpd-reviewed':'review:'+decision,id);return json({ok:true});
+ }
  if(p==='/api/delete-content')return deleteContent(db,user,b);
- if(p==='/api/restore'){admin(user);const k=kind(b.kind),id=ident(b.id),rev=Number(b.revision),base=Number(b.base_revision);if(!Number.isInteger(rev)||!Number.isInteger(base))fail(400,'Version invalide.');const target=await first(db,'SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?',k,id,rev);if(!target)fail(409,'Version introuvable.');await assertPublishableMedia(db,JSON.parse(target.payload));const r=await exec(db,'UPDATE documents SET payload=(SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?),revision=revision+1,modified_at=?,actor=? WHERE kind=? AND item_id=? AND revision=? AND EXISTS(SELECT 1 FROM revisions WHERE kind=? AND item_id=? AND revision=?)',k,id,rev,now(),user.id,k,id,base,k,id,rev);if(!changed(r))fail(409,'Version introuvable ou contenu modifié.');await audit(db,user.id,'restore',k+':'+id);return json({ok:true})}
+ if(p==='/api/restore'){admin(user);const k=kind(b.kind),id=ident(b.id),rev=Number(b.revision),base=Number(b.base_revision);if(!Number.isInteger(rev)||!Number.isInteger(base))fail(400,'Version invalide.');const target=await first(db,'SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?',k,id,rev);if(!target)fail(409,'Version introuvable.');await assertPublishableMedia(db,JSON.parse(target.payload));const ctx=await rgpdReviewContext(target.payload,['restore',k,id,rev]);const ack=rgpdReviewDecision(ctx,b.rgpd,ctx.token);const r=await exec(db,'UPDATE documents SET payload=(SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?),revision=revision+1,modified_at=?,actor=? WHERE kind=? AND item_id=? AND revision=? AND EXISTS(SELECT 1 FROM revisions WHERE kind=? AND item_id=? AND revision=?) AND NOT EXISTS (SELECT 1 FROM revisions v,json_each(v.payload,\'$.attachments\') a JOIN metadata m ON m.key=\'rgpd:private-media:\'||json_extract(a.value,\'$.id\') WHERE v.kind=? AND v.item_id=? AND v.revision=?)',k,id,rev,now(),user.id,k,id,base,k,id,rev,k,id,rev);if(!changed(r))fail(409,'Version introuvable ou contenu modifié.');await audit(db,user.id,ack?'restore:rgpd-reviewed':'restore',k+':'+id);return json({ok:true})}
  fail(404,'Action inconnue.')
 }
 export function createWorker(assets){return {async fetch(req,env){try{return await route(req,env,assets)}catch(e){if(e.status)return json({error:e.message},e.status);console.error('Pilot request failed');return json({error:'Erreur du pilote. Réessayez ou contactez le responsable.'},500)}}}}
