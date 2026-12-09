@@ -280,7 +280,51 @@ function earlyPdfRetention(before,after){return usefulPdfGain(before,after)&&bef
 function retentionDue(created){const d=new Date(created);if(!created||!Number.isFinite(+d))return null;const y=d.getUTCFullYear()+2,m=d.getUTCMonth(),day=Math.min(d.getUTCDate(),new Date(Date.UTC(y,m+1,0)).getUTCDate());d.setUTCDate(1);d.setUTCFullYear(y);d.setUTCMonth(m);d.setUTCDate(day);return d.toISOString()}
 function retentionRow(x,nowIso){const useful=usefulPdfGain(x.size,x.copy_size),early=useful&&earlyPdfRetention(x.size,x.copy_size),due=retentionDue(x.created_at),approved=x.copy_status==='approved',eligible=approved&&useful&&(early||!!due&&due<=nowIso);return {id:x.id,name:x.name,size:x.size,created_at:x.created_at,copy_size:x.copy_size,copy_status:x.copy_status,approved_at:x.approved_at,normalDue:due,gainPercent:useful?Math.round(1000*(1-x.copy_size/x.size))/10:null,early,eligible,reason:eligible?(early?'large-high-gain':'two-years'):null}}
 function retentionTotals(items,totals){return {originalBytes:totals.original_bytes||0,copyBytes:items.reduce((n,x)=>n+x.copy_size,0),pdfCount:totals.pdf_count||0,copyCount:items.length,approvedCount:items.filter(x=>x.copy_status==='approved').length,pendingCount:items.filter(x=>x.copy_status==='pending').length,uploadingCount:items.filter(x=>x.copy_status==='uploading').length,eligibleCount:items.filter(x=>x.eligible).length,reclaimableBytes:items.filter(x=>x.eligible).reduce((n,x)=>n+x.size,0)}}
-async function retentionDashboard(db){const raw=await rows(db,"SELECT m.id,m.name,m.size,m.created_at,c.size AS copy_size,c.status AS copy_status,c.approved_at FROM media m JOIN media_copies c ON c.media_id=m.id WHERE m.mime='application/pdf' ORDER BY m.created_at DESC,m.id"),totals=await first(db,"SELECT count(*) AS pdf_count,COALESCE(SUM(size),0) AS original_bytes FROM media WHERE mime='application/pdf'"),items=raw.map(x=>retentionRow(x,now()));return {simulation:true,automaticDeletion:false,summary:retentionTotals(items,totals),items,candidates:items.filter(x=>x.eligible).map(x=>({...x,archiveVerificationRequired:true})),policy:{earlyOriginalBytes:3000000,earlyThresholdExclusive:true,earlyGainPercent:60,normalYears:2},note:'Aucune suppression. Vérifier archivage et copie avant toute purge.'}}
+// F8.1A.6 — rules approved by the municipality, not inferred statutory periods.
+const RETENTION_RULE_PREFIX='rgpd:retention-rule:';
+const retentionScope=(k,c)=>JSON.stringify([k,c]);
+export function retentionAssessment(row,scopes,rules,restricted){
+ if(restricted)return {state:'restricted',eligible:false};
+ if(!scopes.length)return {state:'unclassified',eligible:false};
+ const decisions=scopes.map(scope=>rules.get(JSON.stringify([scope.kind,scope.category])));
+ if(decisions.some(x=>x?.mode==='preserve'))return {state:'preserve',eligible:false};
+ if(decisions.some(x=>x?.mode!=='web-redundant'))return {state:'review',eligible:false};
+ if(row.copy_status!=='approved'||!Number.isSafeInteger(row.copy_size)||row.copy_size<=0||row.copy_size>=row.size)return {state:'no-replacement',eligible:false};
+ if(!scopes.some(x=>x.current>0))return {state:'history-only',eligible:false};
+ return {state:'candidate',eligible:true};
+}
+async function retentionInventory(db){
+ const media=await rows(db,"SELECT m.id,m.name,m.mime,m.size,m.sha256,m.created_at,c.size AS copy_size,c.sha256 AS copy_sha256,c.status AS copy_status,c.approved_at FROM media m LEFT JOIN media_copies c ON c.media_id=m.id ORDER BY m.id");
+ const refs=await rows(db,`WITH records(kind,payload,source) AS (
+ SELECT kind,payload,'current' FROM documents
+ UNION ALL SELECT kind,payload,'history' FROM revisions
+ UNION ALL SELECT kind,payload,'proposal' FROM proposals
+ ) SELECT json_extract(a.value,'$.id') AS id,r.kind,COALESCE(NULLIF(json_extract(r.payload,'$.kind'),''),'(sans catégorie)') AS category,
+ SUM(CASE WHEN source='current' AND COALESCE(json_extract(r.payload,'$.deleted'),0)=0 AND (r.kind IN ('pages','settings','alert') OR json_extract(r.payload,'$.published')=1) THEN 1 ELSE 0 END) AS current,
+ COUNT(*) AS refs FROM records r,json_each(r.payload,'$.attachments') a
+ WHERE json_type(a.value,'$.id')='text' GROUP BY id,r.kind,category`);
+ const rules=new Map((await rows(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:retention-rule:%'")).map(x=>[x.key.slice(RETENTION_RULE_PREFIX.length),JSON.parse(x.value)]));
+ const byId=new Map(),groups=new Map(),known=new Set(media.map(m=>m.id));
+ for(const x of refs){if(!known.has(x.id))continue;const scope={kind:x.kind,category:x.category,current:Number(x.current),refs:Number(x.refs)},key=retentionScope(x.kind,x.category);if(!byId.has(x.id))byId.set(x.id,[]);byId.get(x.id).push(scope);const g=groups.get(key)||{kind:x.kind,category:x.category,files:0,rule:rules.get(key)||null};g.files++;groups.set(key,g);}
+ const restricted=await restrictedMediaSet(db);
+ const items=media.map(m=>{const scopes=byId.get(m.id)||[],a=retentionAssessment(m,scopes,rules,restricted.has(m.id));return {...m,...a,scopes,gainPercent:m.copy_size?Math.round(1000*(1-m.copy_size/m.size))/10:null};});
+ return {items,groups:[...groups.values()].sort((a,b)=>a.kind.localeCompare(b.kind)||a.category.localeCompare(b.category))};
+}
+async function retentionDashboard(db){
+ const {items,groups}=await retentionInventory(db);
+ const summary={mediaCount:items.length,originalBytes:items.reduce((n,x)=>n+x.size,0),copyBytes:items.reduce((n,x)=>n+(x.copy_size||0),0),copyCount:items.filter(x=>x.copy_status).length,pendingCount:items.filter(x=>x.copy_status==='pending').length,eligibleCount:items.filter(x=>x.eligible).length,reclaimableBytes:items.filter(x=>x.eligible).reduce((n,x)=>n+x.size,0),unclassifiedCount:items.filter(x=>['unclassified','review','history-only'].includes(x.state)).length};
+ return {simulation:true,automaticDeletion:false,summary,groups,items,policy:{mode:'legal-necessity',default:'review',minimumAge:null},note:'Liste préparatoire : aucune suppression. Les règles ne constituent pas une autorisation de détruire une archive publique.'};
+}
+async function setRetentionRule(db,user,b){
+ admin(user);const k=kind(b.kind),category=str(b.category,180),mode=b.mode;
+ if(!category||!['review','preserve','web-redundant'].includes(mode))fail(400,'Règle de conservation invalide.');
+ const reference=str(b.reference??'',500);
+ if(mode!=='review'&&reference.length<10)fail(400,'Indiquez la référence de la procédure validée par la commune et le service d’archives compétent.');
+ const {groups}=await retentionInventory(db);if(!groups.some(g=>g.kind===k&&g.category===category))fail(404,'Catégorie inconnue dans le corpus.');
+ const key=RETENTION_RULE_PREFIX+retentionScope(k,category),value=JSON.stringify({mode,reference,at:now(),actor:user.id});
+ await db.batch([query(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",key,value),query(db,'INSERT INTO audit VALUES(?,?,?,?,?)',uuid(),user.id,'rgpd:retention-rule:'+mode,key,now())]);
+ return json({ok:true});
+}
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
 async function recordMediaDerivation(db,id,parent){if(parent)await exec(db,'INSERT OR IGNORE INTO metadata(key,value) VALUES(?,?)','rgpd:derived:'+id+':'+parent,'{}')}
@@ -478,6 +522,7 @@ async function route(req,env,assets){
  if(method!=='POST')fail(404,'Page introuvable.');
  const b=await body(req);
  if(p==='/api/account'){admin(user);const id=ident(b.id);if(!['active','suspended','refused'].includes(b.status))fail(400,'Statut invalide.');const r=await exec(db,"UPDATE accounts SET status=? WHERE id=? AND role<>'admin'",b.status,id);if(!changed(r))fail(404,'Compte introuvable ou protégé.');if(b.status!=='active')await exec(db,'DELETE FROM sessions WHERE account_id=?',id);await audit(db,user.id,'account:'+b.status,id);return json({ok:true})}
+ if(p==='/api/rgpd/retention-rule')return setRetentionRule(db,user,b);
  if(p==='/api/rgpd/restrict-media')return restrictMedia(db,user,b);
  if(p==='/api/delete-draft')return deleteDraft(db,user,b);
  if(p==='/api/proposal'){
