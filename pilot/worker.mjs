@@ -924,6 +924,56 @@ async function backupAsset(req,env,assets,u){
  if(!expected)fail(404,'Fichier inconnu.');const o=await env.MEDIA.get(key);if(!o||o.size!==expected.size)fail(409,'Fichier modifié ou indisponible.');return response(o.body,200,{'Content-Type':'application/octet-stream','Content-Length':String(o.size)})
 }
 
+// F8.1A.8 — politique de rotation, simulation uniquement. Inventaire de confiance fourni par l'hébergeur.
+export function backupRotationPolicy(input={}){
+ const p={dailyDays:input.dailyDays??7,weeklyWeeks:input.weeklyWeeks??4,maxDays:input.maxDays??30,minVerified:input.minVerified??2};
+ for(const [k,min,max] of [['dailyDays',1,30],['weeklyWeeks',0,12],['maxDays',7,90],['minVerified',2,10]])if(!Number.isInteger(p[k])||p[k]<min||p[k]>max)throw Error('Paramètre de sauvegarde invalide : '+k);
+ if(p.dailyDays>p.maxDays||p.weeklyWeeks*7>p.maxDays)throw Error('La durée maximale doit couvrir les périodes journalière et hebdomadaire.');
+ return p;
+}
+export function planBackupRotation(inventory,policy,at){
+ const p=backupRotationPolicy(policy),t=Date.parse(at),day=86400000;
+ if(!Number.isFinite(t)||!inventory||inventory.complete!==true||inventory.authenticated!==true||!Array.isArray(inventory.items)||inventory.items.length>10000)throw Error('Inventaire de sauvegardes incomplet ou non authentifié.');
+ const ids=new Set(),verified=[],protectedItems=[],unknown=[];
+ for(const a of inventory.items){
+  if(!a||typeof a.id!=='string'||!a.id||a.id.length>200||ids.has(a.id))throw Error('Identifiant de sauvegarde invalide ou dupliqué.');ids.add(a.id);
+  const ts=Date.parse(a.createdAt);
+  if(a.hold===true){protectedItems.push({id:a.id,reason:'hold'});continue;}
+  if(a.managed!==true||a.complete!==true||a.encrypted!==true||a.integrityVerified!==true||!Number.isFinite(ts)||ts>t||!/^[a-f0-9]{64}$/.test(a.manifestHash||'')){unknown.push({id:a.id,reason:'unverified'});continue;}
+  verified.push({id:a.id,ts,manifestHash:a.manifestHash,ageDays:(t-ts)/day,restoreVerified:a.restoreVerified===true});
+ }
+ verified.sort((a,b)=>b.ts-a.ts||a.id.localeCompare(b.id));
+ const keep=new Map(),restorable=verified.filter(a=>a.restoreVerified);
+ // Always retain a floor of independently restoration-tested recovery points.
+ for(const a of restorable.slice(0,p.minVerified))keep.set(a.id,'recovery-floor');
+ if(verified.length)keep.set(verified[0].id,'latest');
+ const days=new Set(),weeks=new Set();
+ for(const a of verified){
+  if(a.ageDays>p.maxDays)continue;
+  const utcDay=Math.floor(a.ts/day),week=Math.floor((utcDay+3)/7);
+  if(a.ageDays<p.dailyDays&&!days.has(utcDay)){days.add(utcDay);keep.set(a.id,keep.get(a.id)||'daily');}
+  else if(a.ageDays<p.weeklyWeeks*7&&!weeks.has(week)){weeks.add(week);keep.set(a.id,keep.get(a.id)||'weekly');}
+ }
+ const blockers=[];
+ if(restorable.length<p.minVerified)blockers.push('insufficient-restore-tested-points');
+ if(!verified.length||verified[0].ageDays>2)blockers.push('no-recent-verified-backup');
+ if(unknown.length)blockers.push('unverified-inventory-items');
+ const kept=verified.filter(a=>keep.has(a.id)).map(a=>({id:a.id,reason:keep.get(a.id),overMaxAge:a.ageDays>p.maxDays}));
+ if(kept.some(a=>a.overMaxAge))blockers.push('recovery-floor-exceeds-retention');
+ const candidates=verified.filter(a=>!keep.has(a.id)).map(a=>({id:a.id,manifestHash:a.manifestHash,reason:a.ageDays>p.maxDays?'expired':'redundant'}));
+ return {format:'srm-backup-rotation-plan-v1',simulation:true,automaticDeletion:false,at,policy:p,blockers,kept,protected:protectedItems,unknown,candidates,eligibleForReview:blockers.length===0};
+}
+const BACKUP_POLICY_KEY='rgpd:backup-policy:v1';
+async function backupPolicyStatus(db,user){
+ admin(user);const row=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_POLICY_KEY);
+ return json({policy:backupRotationPolicy(row?JSON.parse(row.value).policy:{}),saved:!!row,simulation:true,automaticDeletion:false,inventoryConnected:false,note:'Politique de gestion proposée ; le stockage indépendant et son inventaire doivent être raccordés.'});
+}
+async function setBackupPolicy(db,user,b){
+ admin(user);let policy;try{policy=backupRotationPolicy(b)}catch(e){fail(400,e.message)}
+ const value=JSON.stringify({policy,at:now(),actor:user.id});
+ await db.batch([query(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",BACKUP_POLICY_KEY,value),query(db,'INSERT INTO audit VALUES(?,?,?,?,?)',uuid(),user.id,'rgpd:backup-policy',BACKUP_POLICY_KEY,now())]);
+ return json({ok:true,policy,automaticDeletion:false});
+}
 async function backupSnapshot(db){const result=await db.batch(BACKUP_TABLES.map(t=>query(db,'SELECT * FROM '+t)));if(result.length!==BACKUP_TABLES.length||result.some(r=>!Array.isArray(r.results)))fail(503,'Instantané de sauvegarde indisponible.');const tables=Object.fromEntries(BACKUP_TABLES.map((t,i)=>[t,result[i].results]));if(tables.media_copies.some(c=>c.status==='uploading'))fail(409,'Une copie PDF est en cours de dépôt. Réessayez après sa fin.');return {format:'srm-backup-v1',exportedAt:now(),tables}}
 async function backupObject(env,m){if(!/^(?:originals|optimized)\/[0-9a-f-]{36}$/.test(m.object_key)||!Number.isSafeInteger(m.size)||m.size<1||m.size>mediaLimit(m.object_key.startsWith('optimized/')?'application/pdf':m.mime)||!env.MEDIA)throw Error('Média invalide ou stockage indisponible');const o=await env.MEDIA.get(m.object_key);if(!o||o.size!==m.size)throw Error('Média manquant');const bytes=o.arrayBuffer?new Uint8Array(await o.arrayBuffer()):new Uint8Array(o.body);if(bytes.length!==m.size||hex(await crypto.subtle.digest('SHA-256',bytes))!==m.sha256)throw Error('Intégrité média non vérifiée');return bytes}
 async function* backupEntries(req,env,assets,snapshot,data){yield {name:'backup.json',data};for(const [name,value] of Object.entries(assets.backupFiles)){if(typeof value!=='string')throw Error('Ressource de sauvegarde invalide');yield {name,data:encoder.encode(value)}}yield {name:'site.html',data:encoder.encode(assets.site)};yield {name:'gestion.html',data:encoder.encode(assets.admin)};for(const name of Object.keys(PDF_VENDOR)){const res=await pdfVendor(req,assets,name);yield {name:'vendor/pdfjs/'+name,data:new Uint8Array(await res.arrayBuffer())}}for(const name of Object.keys(OCR_ASSETS)){const res=await serveOcr(req,env,assets,name);yield {name:'vendor/ocr/'+name,data:new Uint8Array(await res.arrayBuffer())}}for(const m of [...snapshot.tables.media,...snapshot.tables.media_copies])yield {name:'media/'+m.object_key,data:await backupObject(env,m)};for(const c of snapshot.covers||[]){const o=await env.MEDIA.get(c.key);if(!o||o.size!==c.size||o.etag!==c.etag)throw Error('Couverture modifiée');yield {name:'media/'+c.key,data:o.arrayBuffer?new Uint8Array(await o.arrayBuffer()):new Uint8Array(o.body)}}}
@@ -1076,6 +1126,7 @@ async function route(req,env,assets){
  }
  if(p==='/api/catalog'&&method==='GET'){const k=kind(u.searchParams.get('kind'));if(user.role!=='admin'&&!(k==='assos'&&user.role==='association'))fail(403,'Accès interdit.');const result=await rows(db,"SELECT item_id,revision,payload,modified_at FROM documents WHERE kind=? "+(user.role==='association'?'AND item_id=? ':'')+"ORDER BY modified_at DESC,item_id",k,...(user.role==='association'?[user.association_id]:[]));const promoted=await loadPromotedMedia(db);return json(result.map(x=>({id:x.item_id,revision:x.revision,payload:canonicalPromotedPayload(JSON.parse(x.payload),promoted),modified_at:x.modified_at})))}
  if(p==='/api/history'&&method==='GET'){admin(user);const k=kind(u.searchParams.get('kind')),id=ident(u.searchParams.get('id'));const promoted=await loadPromotedMedia(db);return json((await rows(db,'SELECT * FROM revisions WHERE kind=? AND item_id=? ORDER BY revision DESC LIMIT 200',k,id)).map(x=>({...x,payload:canonicalPromotedPayload(JSON.parse(x.payload),promoted)})))}
+ if(p==='/api/backup/policy'&&method==='GET')return backupPolicyStatus(db,user);
  if(p==='/api/backup/catalog'&&method==='GET'){admin(user);return json(await backupCatalog(env,assets))}
  if(p==='/api/backup/page'&&method==='GET'){admin(user);return backupPage(db,u)}
  if(p==='/api/backup/asset'&&method==='GET'){admin(user);return backupAsset(req,env,assets,u)}
@@ -1085,6 +1136,7 @@ async function route(req,env,assets){
  const b=await body(req);
  if(p==='/api/account'){admin(user);const id=ident(b.id);if(!['active','suspended','refused'].includes(b.status))fail(400,'Statut invalide.');const r=await exec(db,"UPDATE accounts SET status=? WHERE id=? AND role<>'admin'",b.status,id);if(!changed(r))fail(404,'Compte introuvable ou protégé.');if(b.status!=='active')await exec(db,'DELETE FROM sessions WHERE account_id=?',id);await audit(db,user.id,'account:'+b.status,id);return json({ok:true})}
  if(p==='/api/rgpd/retention-rule')return setRetentionRule(db,user,b);
+ if(p==='/api/backup/policy'&&method==='POST')return setBackupPolicy(db,user,b);
  if(p==='/api/rgpd/restrict-media')return restrictMedia(env,user,b);
  if(p==='/api/rgpd/registry-sync'){admin(user);return json(await syncIndependentRegistry(env));}
  if(p==='/api/delete-draft')return deleteDraft(db,user,b);
