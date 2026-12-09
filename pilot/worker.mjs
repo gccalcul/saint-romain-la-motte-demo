@@ -359,6 +359,50 @@ async function setRetentionRule(db,user,b){
  await db.batch([query(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",key,value),query(db,'INSERT INTO audit VALUES(?,?,?,?,?)',uuid(),user.id,'rgpd:retention-rule:'+mode,key,now())]);
  return json({ok:true});
 }
+// F8.1A.7 — précontrôle non destructif avant promotion d'une copie équivalente.
+export function purgePreflightBlockers(item,original,copy,openProposals,duplicateCount){
+ const blockers=[];
+ if(!item||item.eligible!==true)blockers.push('retention-rule');
+ if(!original||original.mime!=='application/pdf'||!/^originals\/[a-f0-9-]{36}$/.test(original.object_key)||!Number.isSafeInteger(original.size)||original.size<1||!/^[a-f0-9]{64}$/.test(original.sha256))blockers.push('original-invalid');
+ if(!copy||copy.status!=='approved'||!/^optimized\/[a-f0-9-]{36}$/.test(copy.object_key)||!Number.isSafeInteger(copy.size)||copy.size<1||!original||copy.size>=original.size||!/^[a-f0-9]{64}$/.test(copy.sha256)||copy.sha256===original.sha256||!copy.approved_at||!copy.approved_by)blockers.push('copy-invalid');
+ if(original&&item&&(item.sha256!==original.sha256||item.size!==original.size))blockers.push('original-changed');
+ if(copy&&item&&(item.copy_sha256!==copy.sha256||item.copy_size!==copy.size))blockers.push('copy-changed');
+ if(openProposals!==0)blockers.push('open-contribution');
+ if(duplicateCount!==0)blockers.push('duplicate-original');
+ return blockers;
+}
+async function purgePreflight(env,user,id){
+ admin(user);id=mediaId(id);
+ if(!env.MEDIA)fail(503,'Stockage indisponible.');
+ const db=env.DB;
+ async function snapshot(){
+  const {items,groups}=await retentionInventory(db),item=items.find(x=>x.id===id);
+  if(!item)fail(404,'Fichier inconnu.');
+  const original=await first(db,'SELECT * FROM media WHERE id=?',id),copy=await mediaCopy(db,id);
+  const open=await first(db,"SELECT count(*) AS n FROM proposals p WHERE p.status IN ('draft','pending') AND EXISTS (SELECT 1 FROM json_each(p.payload,'$.attachments') a WHERE json_extract(a.value,'$.id')=?)",id);
+  const duplicates=await first(db,"SELECT count(*) AS n FROM media WHERE sha256=? AND id<>?",original?.sha256||'',id);
+  const rules=item.scopes.map(scope=>({kind:scope.kind,category:scope.category,current:scope.current,refs:scope.refs,rule:groups.find(g=>g.kind===scope.kind&&g.category===scope.category)?.rule||null})).sort((a,b)=>a.kind.localeCompare(b.kind)||a.category.localeCompare(b.category));
+  const blockers=purgePreflightBlockers(item,original,copy,Number(open?.n),Number(duplicates?.n));
+  if(await isRestrictedMedia(db,id))blockers.push('restricted');
+  const fingerprint=await digest(JSON.stringify({version:1,id,original,copy,rules,blockers}));
+  return {item,original,copy,rules,blockers,fingerprint};
+ }
+ const before=await snapshot(),report={format:'srm-purge-preflight-v1',id,checkedAt:now(),simulation:true,automaticDeletion:false,blockers:[...before.blockers],fingerprint:before.fingerprint,originalSha256:before.original?.sha256||null,copySha256:before.copy?.sha256||null,originalBytes:before.original?.size||0,copyBytes:before.copy?.size||0,rules:before.rules.map(({kind,category,rule})=>({kind,category,reference:rule?.reference||''})),integrityVerified:false};
+ if(!report.blockers.length){
+  try{
+   // Lire et hacher les objets réels, séquentiellement, sans les renvoyer.
+   const old=await backupObject(env,before.original);if(fileType(old)!=='application/pdf')throw Error('format');
+   const final=await backupObject(env,before.copy);if(fileType(final)!=='application/pdf')throw Error('format');
+   report.integrityVerified=true;
+  }catch{report.blockers.push('storage-integrity');}
+  const after=await snapshot();
+  if(after.fingerprint!==before.fingerprint)report.blockers.push('snapshot-changed');
+ }
+ report.technicallyReady=report.blockers.length===0&&report.integrityVerified;
+ // Ces conditions sont indépendantes des contrôles binaires : ne jamais les déclarer satisfaites ici.
+ report.activationRequirements=['archive-procedure-confirmed','backup-expiry-and-restore-guard','atomic-promotion-and-resume-tested'];
+ return json(report);
+}
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
 async function recordMediaDerivation(db,id,parent){if(parent)await exec(db,'INSERT OR IGNORE INTO metadata(key,value) VALUES(?,?)','rgpd:derived:'+id+':'+parent,'{}')}
@@ -518,6 +562,7 @@ async function route(req,env,assets){
   return json({scope:'stored-published-payloads',readOnly:true,items,next:records.length>limit?offset+limit:null});
  }
  if(p==='/api/rgpd/restricted-media'&&method==='GET'){admin(user);const ids=await restrictedMediaSet(db);const items=await rows(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' ORDER BY key");const explicit=new Map(items.map(x=>[x.key.slice(PRIVATE_MEDIA_PREFIX.length),JSON.parse(x.value)]));return json({items:[...ids].sort().map(id=>({id,...(explicit.get(id)||{reason:'duplicate-or-derived'})}))})}
+ if(p==='/api/rgpd/purge-preflight'&&method==='GET')return purgePreflight(env,user,u.searchParams.get('id'));
  if(p==='/api/media-retention'&&method==='GET'){admin(user);return json(await retentionDashboard(db))}
  if(p==='/api/media-copy/revoke'&&method==='POST'){const v=await body(req);return revokePdfCopy(env,user,v.id)}
  if(p==='/api/legacy-image'&&method==='POST')return importLegacyImage(req,env,user);
