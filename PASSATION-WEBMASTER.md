@@ -172,3 +172,10 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 - [x] Tester le script CLI réel sur une archive extraite fictive : SQLite, fichiers exclus, copie approuvée, retrait d'avis, intégrité, archive corrompue et refus d'écrasement. Les binaires OCR de test sont factices ; génération/extraction d'un ZIP complet et fonctionnement navigateur non validés.
 - [x] Corriger la lenteur du détecteur sur les longs textes OCR ; test limite ramené de 54,69 s à 7,62 ms, test de non-régression ajouté.
 - [ ] Rejouer après tout changement technique ; actualiser les actions GitHub épinglées (avertissement runtime Node 20), maintenir le workflow en lecture seule et sans déploiement. Recette des portes B à I, sauvegarde/registre indépendants et procédures de réception à compléter.
+
+
+### R01–R06 / B01–B02 / Q01 — Clôture du socle portable F8.1A.14–15
+- [x] Préparer le producteur Node/age, l'export HTTPS en lecture seule et le checkpoint Ed25519 signé. Essais de chiffrement, déchiffrement et intégrité ZIP sur fixtures, vérification de signature et fraîcheur, 54 tests natifs et build réussi (run 48304524186).
+- [x] Préparer le moteur conditionnel de rotation, non activé et sans adaptateur destructif.
+- [ ] Suivre `pilot/TRANSFERT-FINAL.md` lors du choix de l'hébergeur : clés et stockage indépendants, secret BACKUP_READ_TOKEN, planification, alertes, verrou global, inventaire de confiance, vérification de restauration, rotation et contrôle du registre. Les nouveaux outils sont hors ZIP déployé ; joindre les sources de confiance au transfert. Ne jamais supposer que le checkpoint signé prouve l'exhaustivité du registre.
+- [ ] Choisir et recetter la MFA effective et l'antivirus/quarantaine ; leurs intégrations applicatives ne sont pas livrées. Rétention effective des avis, purge physique, recette navigateur/OCR, audit sécurité/accessibilité, corpus et validation DPO restent ouverts. La clôture de préparation n'autorise ni publication ni suppression.
