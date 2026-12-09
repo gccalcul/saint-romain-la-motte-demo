@@ -195,6 +195,78 @@ const MEDIA_LIMIT=5*1024*1024, PDF_MEDIA_LIMIT=30*1024*1024, PILOT_MEDIA_LIMIT=1
 const mediaLimit=mime=>mime==='application/pdf'?PDF_MEDIA_LIMIT:MEDIA_LIMIT;
 const mediaId=v=>{if(typeof v!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v))fail(400,'Référence média invalide.');return v};
 function fileType(b){if(b.length>=5&&String.fromCharCode(...b.slice(0,5))==='%PDF-')return 'application/pdf';if(b.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v))return 'image/png';if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';if(b.length>=12&&String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP')return 'image/webp';return ''}
+// F8.1A.5 : retire les métadonnées non nécessaires avant stockage. Pas un antivirus.
+export function stripImageMetadata(data,mime){
+ const invalid=()=>{throw Object.assign(Error('Structure image invalide ou non prise en charge.'),{status:415});};
+ const view=new DataView(data.buffer,data.byteOffset,data.byteLength);
+ const str=(i,n)=>String.fromCharCode(...data.subarray(i,i+n));
+ const ascii=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
+ const join=chunks=>{const out=new Uint8Array(chunks.reduce((n,b)=>n+b.length,0));let o=0;for(const b of chunks){out.set(b,o);o+=b.length;}return out;};
+ const u32=(n,le=false)=>{const a=new Uint8Array(4);new DataView(a.buffer).setUint32(0,n,le);return a;};
+ // Only non-identifying orientation may survive, encoded in a fresh minimal TIFF.
+ function orientation(tiff){
+  try{const v=new DataView(tiff.buffer,tiff.byteOffset,tiff.byteLength),le=v.getUint16(0)===0x4949;if(!le&&v.getUint16(0)!==0x4d4d||v.getUint16(2,le)!==42)return 1;
+   const o=v.getUint32(4,le),n=v.getUint16(o,le);if(n>512||o+2+n*12>tiff.length)return 1;
+   for(let i=0;i<n;i++){const p=o+2+i*12;if(v.getUint16(p,le)===274&&v.getUint16(p+2,le)===3&&v.getUint32(p+4,le)===1){const x=v.getUint16(p+8,le);return x>=1&&x<=8?x:1;}}
+  }catch{}return 1;
+ }
+ const minimalTiff=o=>Uint8Array.of(0x49,0x49,42,0,8,0,0,0,1,0,0x12,1,3,0,1,0,0,0,o,0,0,0,0,0,0,0);
+ if(mime==='image/jpeg'){
+  if(data.length<4||view.getUint16(0)!==0xffd8)invalid();let i=2,segments=0,ended=false,scan=false,orient=1;const chunks=[data.subarray(0,2)];
+  while(i<data.length){
+   if(++segments>8192)invalid();
+   if(scan){const start=i;while(i<data.length){if(data[i++]!==255)continue;const mark=i-1;while(data[i]===255)i++;const m=data[i];if(m===0||m>=0xd0&&m<=0xd7){i++;continue;}i=mark;break;}chunks.push(data.subarray(start,i));scan=false;if(i>=data.length)invalid();}
+   if(data[i]!==255)invalid();const start=i;while(data[i]===255)i++;if(i>=data.length)invalid();const m=data[i++];
+   if(m===0xd9){chunks.push(Uint8Array.of(255,217));ended=true;break;}
+   if(m===0||m===0xd8||m>=0xd0&&m<=0xd7)invalid();
+   if(m===1){chunks.push(data.subarray(start,i));continue;}
+   if(i+2>data.length)invalid();const len=view.getUint16(i);if(len<2||i+len>data.length)invalid();const p=i+2,end=i+len;
+   if(m===0xe1&&str(p,6)==='Exif\0\0')orient=orientation(data.subarray(p+6,end));
+   if(!(m>=0xe0&&m<=0xef||m===0xfe)||m===0xee&&len===14&&str(p,5)==='Adobe')chunks.push(data.subarray(start,end));
+   i=end;if(m===0xda)scan=true;
+  }
+  if(!ended)invalid();
+  if(orient!==1){const exif=join([ascii('Exif\0\0'),minimalTiff(orient)]);chunks.splice(1,0,Uint8Array.of(255,225,0,exif.length+2),exif);}
+  return join(chunks);
+ }
+ if(mime==='image/png'){
+  if(data.length<20||str(1,3)!=='PNG')invalid();let i=8,count=0,ended=false,seenHeader=false,seenImage=false;const chunks=[data.subarray(0,8)];
+  const keep=new Set(['IHDR','PLTE','IDAT','IEND','tRNS','gAMA','cHRM','sRGB','sBIT','pHYs','acTL','fcTL','fdAT']);
+  while(i+12<=data.length){
+   if(++count>8192)invalid();const n=view.getUint32(i),type=str(i+4,4),p=i+8,end=p+n;
+   if(end+4>data.length||!(/^[A-Za-z]{4}$/).test(type)||zipCrc(data.subarray(i+4,end))!==view.getUint32(end))invalid();
+   if(!seenHeader&&type!=='IHDR'||type==='IHDR'&&(seenHeader||n!==13))invalid();
+   if(type==='IHDR')seenHeader=true;if(type==='IDAT')seenImage=true;
+   if(type==='eXIf'){const o=orientation(data.subarray(p,end));if(o!==1){const safe=join([ascii(type),minimalTiff(o)]);chunks.push(u32(safe.length-4),safe,u32(zipCrc(safe)));}}
+   else if(keep.has(type))chunks.push(data.subarray(i,end+4));else if(type[0]===type[0].toUpperCase())invalid();
+   i=end+4;if(type==='IEND'){if(n!==0||!seenImage)invalid();ended=true;break;}
+  }
+  if(!ended)invalid();return join(chunks);
+ }
+ if(mime==='image/webp'){
+  if(data.length<20||str(0,4)!=='RIFF'||str(8,4)!=='WEBP'||view.getUint32(4,true)+8!==data.length)invalid();
+  let i=12,count=0,orient=1,extended=null,image=false;const chunks=[];
+  const keep=new Set(['VP8 ','VP8L','ALPH','ANIM','ANMF']);
+  const chunk=(type,payload)=>join([ascii(type),u32(payload.length,true),payload,...(payload.length%2?[Uint8Array.of(0)]:[])]);
+  while(i+8<=data.length){
+   if(++count>8192)invalid();const type=str(i,4),n=view.getUint32(i+4,true),p=i+8,end=p+n,next=end+(n%2);
+   if(next>data.length)invalid();
+   if(type==='VP8X'){if(extended||i!==12||n!==10)invalid();extended=data.slice(p,end);}
+   else if(type==='EXIF'){const raw=data.subarray(p,end);orient=orientation(str(p,6)==='Exif\0\0'?raw.subarray(6):raw);}
+   else if(keep.has(type)){
+    if(type==='VP8 '||type==='VP8L'||type==='ANMF')image=true;
+    if(type==='ANMF'){if(n<16)invalid();let j=p+16;while(j+8<=end){const t=str(j,4),z=view.getUint32(j+4,true);if(!['ALPH','VP8 ','VP8L'].includes(t))invalid();j+=8+z+(z%2);if(j>end)invalid();}if(j!==end)invalid();}
+    chunks.push(chunk(type,data.subarray(p,end)));
+   }
+   i=next;
+  }
+  if(i!==data.length||!image)invalid();
+  if(extended){extended[0]&=~0x2c;if(orient!==1){extended[0]|=8;chunks.push(chunk('EXIF',minimalTiff(orient)));}chunks.unshift(chunk('VP8X',extended));}
+  else if(orient!==1)invalid();
+  const body=join([ascii('WEBP'),...chunks]);return join([ascii('RIFF'),u32(body.length,true),body]);
+ }
+ return data;
+}
 async function readUpload(req,limit=MEDIA_LIMIT){if(!req.body)fail(400,'Fichier absent.');const reader=req.body.getReader(),chunks=[];let n=0;while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>limit){await reader.cancel();fail(413,'Fichier supérieur à '+(limit/1048576)+' Mio.')}chunks.push(value)}if(!n)fail(400,'Fichier vide.');const b=new Uint8Array(n);let offset=0;for(const x of chunks){b.set(x,offset);offset+=x.length}return b}
 const mediaView=m=>({id:m.id,name:m.name,type:m.mime.startsWith('image/')?'image':'pdf',mime:m.mime,size:m.size,sha256:m.sha256,processing:m.processing,url:'/media/'+m.id});
 function usefulPdfGain(before,after){return Number.isSafeInteger(before)&&Number.isSafeInteger(after)&&before>=512000&&after>0&&before-after>=100000&&after*5<=before*4}
@@ -210,7 +282,7 @@ function retentionTotals(items,totals){return {originalBytes:totals.original_byt
 async function retentionDashboard(db){const raw=await rows(db,"SELECT m.id,m.name,m.size,m.created_at,c.size AS copy_size,c.status AS copy_status,c.approved_at FROM media m JOIN media_copies c ON c.media_id=m.id WHERE m.mime='application/pdf' ORDER BY m.created_at DESC,m.id"),totals=await first(db,"SELECT count(*) AS pdf_count,COALESCE(SUM(size),0) AS original_bytes FROM media WHERE mime='application/pdf'"),items=raw.map(x=>retentionRow(x,now()));return {simulation:true,automaticDeletion:false,summary:retentionTotals(items,totals),items,candidates:items.filter(x=>x.eligible).map(x=>({...x,archiveVerificationRequired:true})),policy:{earlyOriginalBytes:3000000,earlyThresholdExclusive:true,earlyGainPercent:60,normalYears:2},note:'Aucune suppression. Vérifier archivage et copie avant toute purge.'}}
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
-async function uploadMedia(req,env,user){if(!env.MEDIA)fail(503,'Stockage des fichiers indisponible.');let name;try{name=decodeURIComponent(req.headers.get('X-File-Name')||'')}catch{fail(400,'Nom de fichier invalide.')}name=str(name,180).replace(/[\\\/]/g,'_');if(!name||req.headers.get('X-Publication-Rights')!=='confirmed')fail(400,'Confirmez les droits et la possibilité de publication.');const data=await readUpload(req,mediaLimit(req.headers.get('Content-Type'))),mime=fileType(data);if(!mime||mime!==req.headers.get('Content-Type'))fail(415,'Seuls les fichiers PDF, PNG, JPEG et WebP valides sont acceptés.');const sha=hex(await crypto.subtle.digest('SHA-256',data));await assertUnrestrictedHash(env.DB,sha);const duplicate=await first(env.DB,'SELECT * FROM media WHERE owner_id=? AND sha256=?',user.id,sha);if(duplicate){if(await isRestrictedMedia(env.DB,duplicate.id))fail(409,'Fichier retiré de la diffusion.');return json(mediaView(duplicate));}const id=uuid(),key='originals/'+id,created=now();const record={id,owner_id:user.id,object_key:key,name,mime,size:data.length,sha256:sha,created_at:created,processing:'original'};const reserve=await exec(env.DB,'INSERT INTO media(id,owner_id,object_key,name,mime,size,sha256,created_at) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COALESCE(SUM(size),0) FROM media)+(SELECT COALESCE(SUM(size),0) FROM media_copies)+?<=?',id,user.id,key,name,mime,data.length,sha,created,data.length,PILOT_MEDIA_LIMIT);if(!changed(reserve))fail(507,'Quota global de 1 Gio atteint.');try{await env.MEDIA.put(key,data,{httpMetadata:{contentType:mime}})}catch(e){await exec(env.DB,'DELETE FROM media WHERE id=?',id);fail(503,'Échec du stockage du fichier.')}return json(mediaView(record),201)}
+async function uploadMedia(req,env,user){if(!env.MEDIA)fail(503,'Stockage des fichiers indisponible.');let name;try{name=decodeURIComponent(req.headers.get('X-File-Name')||'')}catch{fail(400,'Nom de fichier invalide.')}name=str(name,180).replace(/[\\\/]/g,'_');if(!name||req.headers.get('X-Publication-Rights')!=='confirmed')fail(400,'Confirmez les droits et la possibilité de publication.');let data=await readUpload(req,mediaLimit(req.headers.get('Content-Type')));const mime=fileType(data);if(!mime||mime!==req.headers.get('Content-Type'))fail(415,'Seuls les fichiers PDF, PNG, JPEG et WebP valides sont acceptés.');const rawSha=hex(await crypto.subtle.digest('SHA-256',data));await assertUnrestrictedHash(env.DB,rawSha);if(mime.startsWith('image/'))data=stripImageMetadata(data,mime);const sha=hex(await crypto.subtle.digest('SHA-256',data));if(sha!==rawSha)await assertUnrestrictedHash(env.DB,sha);const duplicate=await first(env.DB,'SELECT * FROM media WHERE owner_id=? AND sha256=?',user.id,sha);if(duplicate){if(await isRestrictedMedia(env.DB,duplicate.id))fail(409,'Fichier retiré de la diffusion.');return json(mediaView(duplicate));}const id=uuid(),key='originals/'+id,created=now();const record={id,owner_id:user.id,object_key:key,name,mime,size:data.length,sha256:sha,created_at:created,processing:'original'};const reserve=await exec(env.DB,'INSERT INTO media(id,owner_id,object_key,name,mime,size,sha256,created_at) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COALESCE(SUM(size),0) FROM media)+(SELECT COALESCE(SUM(size),0) FROM media_copies)+?<=?',id,user.id,key,name,mime,data.length,sha,created,data.length,PILOT_MEDIA_LIMIT);if(!changed(reserve))fail(507,'Quota global de 1 Gio atteint.');try{await env.MEDIA.put(key,data,{httpMetadata:{contentType:mime}})}catch(e){await exec(env.DB,'DELETE FROM media WHERE id=?',id);fail(503,'Échec du stockage du fichier.')}return json(mediaView(record),201)}
 const LEGACY_IMAGES=[{"id":"pat-001","page":"eglise","name":"HISTOIRE-cache_2411829095.jpg","url":"https://static.neopse.com/medias/p/5038/site/ad/f3/7e/adf37e18f0138cbdbb77098426b50d35ca6c2c95.jpg?v=v1"},{"id":"pat-002","page":"eglise","name":"HISTOIRE-cache_2411829235.jpg","url":"https://static.neopse.com/medias/p/5038/site/9e/33/7b/9e337b2e32c644576a76b5e72292da0ca7583578.jpg?v=v1"},{"id":"pat-003","page":"chateaux","name":"CHATEAU DE LA MOTTE-cache_2460694023.jpg","url":"https://static.neopse.com/medias/p/5038/site/01/8d/ff/018dffd85ec5bc8c5b7507558c66edb7977e6e1f.jpg?v=v1"},{"id":"pat-004","page":"chateaux","name":"LA MOTTE.jpg","url":"https://static.neopse.com/medias/p/5038/site/2c/18/0e/2c180e68735f5638240edb1691e94e7571b043fd.jpg?v=v1"},{"id":"pat-005","page":"chateaux","name":"MOTTE DE LA FOREST-cache_2460693691.jpg","url":"https://static.neopse.com/medias/p/5038/site/33/da/5a/33da5a9d002022a3c0d1629c847dd49827f2728a.jpg?v=v1"},{"id":"pat-006","page":"chateaux","name":"CHAMARANDE-cache_2460693588.jpg","url":"https://static.neopse.com/medias/p/5038/site/86/37/44/86374420716977360e367d790d26baa9c3570781.jpg?v=v1"},{"id":"pat-007","page":"chateaux","name":"HAUTE MAISON-cache_2460693853.jpg","url":"https://static.neopse.com/medias/p/5038/site/cf/ef/f9/cfeff9f2056324c177872b2bb5c43d0bfc13a37f.jpg?v=v1"},{"id":"pat-008","page":"chateaux","name":"HAUTE MAISON-cache_2460693898.jpg","url":"https://static.neopse.com/medias/p/5038/site/cd/15/ae/cd15ae1e971e237cd67b68c4e18889636b349b7e.jpg?v=v1"},{"id":"pat-009","page":"chateaux","name":"HAUTE MAISON-cache_2460693897.jpg","url":"https://static.neopse.com/medias/p/5038/site/84/e8/48/84e848438c00f56bd09c1e9f3aeba6b2a0734c29.jpg?v=v1"},{"id":"pat-010","page":"chateaux","name":"582-saint-romain-le-motte-chateau-grand-mareuil.jpg","url":"https://static.neopse.com/medias/p/5038/site/ad/e3/ca/ade3ca2b25f86d7a90be913878ad651fce10cc17.jpg?v=v1"},{"id":"pat-011","page":"chateaux","name":"LA BROSSE-cache_2460693581.jpg","url":"https://static.neopse.com/medias/p/5038/site/94/2f/85/942f8586b20dbfd907bddf0fa3cc2425349968bf.jpg?v=v1"},{"id":"pat-012","page":"chateaux","name":"LE TEMPLE-cache_2460694165.jpg","url":"https://static.neopse.com/medias/p/5038/site/10/bf/c9/10bfc9c85a07723135f5a70bfe9ff7d1c68b1965.jpg?v=v1"},{"id":"pat-013","page":"chateaux","name":"SENOUCE-cache_2460694652.jpg","url":"https://static.neopse.com/medias/p/5038/site/48/3e/eb/483eeb7b40c29b2d8e1c5c641654083bebaa44c8.jpg?v=v1"},{"id":"pat-014","page":"chateaux","name":"SENOUCHE-ANCIEN DESSIN.jpg","url":"https://static.neopse.com/medias/p/5038/site/8f/57/b7/8f57b7bd6dda3f927f8639d2b186211b49d80d40.jpg?v=v1"},{"id":"pat-015","page":"chateaux","name":"TREBANDE-cache_2460694755.jpg","url":"https://static.neopse.com/medias/p/5038/site/eb/1a/f4/eb1af4c4b3a953722c82ac0244cf492cf5958aa6.jpg?v=v1"},{"id":"pat-016","page":"chateaux","name":"VAUX-cache_2460694843.jpg","url":"https://static.neopse.com/medias/p/5038/site/59/5f/c7/595fc72929a96ca922bf6f792508fb6ad76ec43e.jpg?v=v1"}];
 function attachmentLimit(kind){return kind==='pages'?60:6}
 function legacyImageSpec(id,page){return LEGACY_IMAGES.find(x=>x.id===id&&x.page===page)||null}
