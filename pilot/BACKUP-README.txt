@@ -59,10 +59,19 @@ utiliser le script restore.mjs ET worker.mjs de la dernière version de
 confiance, dans leur dossier logiciel distinct du ZIP extrait :
  node restore.mjs instance --backup-dir "chemin-du-zip-extrait" --registry "chemin-du-registre-courant.json" --require-registry
 Dans le dépôt source, utiliser pilot/restore-backup.mjs à la place de restore.mjs.
-Le contrôle refuse les sauvegardes qui n'intègrent pas les restrictions et
-empreintes de retrait du registre courant, ou qui contiennent un original
-marqué définitivement retiré. Il n'effectue aucune destruction et ne modifie
-pas le ZIP. Utiliser uniquement le logiciel courant pour une remise en ligne.
+Le contrôle rapproche automatiquement les restrictions du ZIP et du registre
+courant. Les fichiers définitivement retirés sont exclus de la restauration ;
+les fichiers confidentiels ou incertains et leurs dérivés restent isolés dans
+la sauvegarde source privée, sans copie dans l'instance restaurée. Les contenus
+et versions qui les référencent sont neutralisés pour éviter la réapparition
+d'un texte OCR ou éditorial confidentiel. Le reste du site est restauré.
+Consulter instance/rapport-restauration-rgpd.json : identifiants, fichiers
+exclus et contenus à réexaminer. Ne récupérer un original confidentiel que
+si sa conservation est juridiquement nécessaire et après contrôle du contenu.
+Aucun octet n'est détruit dans le ZIP source. Le registre invalide, les défauts
+d'intégrité ou une impossibilité de réconciliation restent bloquants.
+Utiliser uniquement le logiciel courant pour une remise en ligne ; contrôler
+les éventuelles données recopiées hors des références identifiées avant publication.
 
 Sans registre externe, la restauration autonome reste possible pour une
 recette locale isolée, avec avertissement. L'option --require-registry ou
