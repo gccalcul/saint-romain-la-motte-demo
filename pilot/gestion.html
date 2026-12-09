@@ -782,7 +782,7 @@ function cancelEditor(){
  pendingFiles=[];edit=null;render();msg('Modifications non enregistrées abandonnées.');
 }
 
-function showEdit(x){retainDraft();edit=structuredClone(x);edit.local_id??=crypto.randomUUID();render();document.getElementById('editor')?.scrollIntoView({block:'start'})}
+function showEdit(x){retainDraft();edit=structuredClone(x);edit.local_id??=crypto.randomUUID();render();document.getElementById(helpActive?'help-live':'editor')?.scrollIntoView({block:'start'})}
 app.addEventListener('input',e=>{if(e.target.closest('[data-form="proposal"]')){if(category==='events'&&['place_choice','place'].includes(e.target.name))eventVenueInput(e.target);if(category==='events'&&e.target.form?.elements.allDay){const f=e.target.form.elements;if(e.target.name==='start_time')f.allDay.checked=!f.start_time.value;if(e.target.name==='allDay'&&f.allDay.checked){f.start_time.value='';f.end_time.value=''}}if(category==='news'&&e.target.name==='date'){const box=e.target.form.elements.showInAgenda;if(box){box.disabled=!e.target.value;if(box.disabled)box.checked=false}}const m=e.target.name?.match(/^media-crop(?:X|Y|Zoom|Mode)-(\d+)$/);if(m)refreshCrop(Number(m[1]));retainDraft();if(supportsBlocks(category))refreshPagePreview()}});
 window.addEventListener('pagehide',()=>retainDraft());
 window.addEventListener('beforeunload',e=>{if(activeBackup||selectedFile()||busy&&edit){e.preventDefault();e.returnValue='';}});
