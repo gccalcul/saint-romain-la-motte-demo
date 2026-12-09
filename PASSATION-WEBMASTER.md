@@ -165,3 +165,10 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 - [ ] Consulter `pilot/RECETTE-RGPD.md` : 16 suites rejouées sur environnement adapté, 363 assertions JS (dont 8 après correctif) et 65 contrôles SQL locaux. Exécuter les 20 fichiers RGPD avec Node 22 récent sur une copie intégrale ; joindre sorties, version et commit. Rejouer build et manifeste, tests en navigateur et instance isolée avant déploiement.
 - [ ] Vérifier que le retrait d'un avis ne réinitialise pas le quota journalier, que le jour connu est conservé après restauration, que les anciens marqueurs sans date ne sont pas falsifiés et que les limites de croissance du registre sont maîtrisées. Tester la suite native des avis (crypto, HTTP, SQLite), non exécutée intégralement durant cette campagne.
 - [ ] Suivre les neuf portes de réception du dossier : tests/build, navigateur, instance isolée, registre, sauvegardes, suppression, corpus, gouvernance, sécurité/accessibilité. Pas de mise en service tant que les contrôles requis et les validations ne sont pas acquis.
+
+
+### Q01 — Recette native et build F8.1A.13
+- [x] Rejouer les tests natifs : run GitHub Actions 48302734289, 48 tests sur 21 fichiers, Node v22.23.5, zéro échec. Sept modules candidats construits et manifeste de production inchangé. Voir pilot/RECETTE-RGPD.md. La recette automatique ne se déclenche que sur f8-1-rgpd, sans secrets ni déploiement.
+- [x] Tester le script CLI réel sur une archive extraite fictive : SQLite, fichiers exclus, copie approuvée, retrait d'avis, intégrité, archive corrompue et refus d'écrasement. Les binaires OCR de test sont factices ; génération/extraction d'un ZIP complet et fonctionnement navigateur non validés.
+- [x] Corriger la lenteur du détecteur sur les longs textes OCR ; test limite ramené de 54,69 s à 7,62 ms, test de non-régression ajouté.
+- [ ] Rejouer après tout changement technique ; actualiser les actions GitHub épinglées (avertissement runtime Node 20), maintenir le workflow en lecture seule et sans déploiement. Recette des portes B à I, sauvegarde/registre indépendants et procédures de réception à compléter.
