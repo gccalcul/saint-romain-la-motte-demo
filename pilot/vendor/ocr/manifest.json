@@ -25,7 +25,7 @@
     },
     {
       "name": "fra.traineddata.gz",
-      "url": "https://raw.githubusercontent.com/naptha/tessdata/master/4.0.0_fast/fra.traineddata.gz",
+      "url": "https://raw.githubusercontent.com/naptha/tessdata/gh-pages/4.0.0_fast/fra.traineddata.gz",
       "gitBlobSha": "719367123844268a19e02e060d7e54d4f585c1b0",
       "size": 609363,
       "parts": 3
