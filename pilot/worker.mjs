@@ -49,6 +49,52 @@ async function pdfVendor(req,assets,name){if(!Object.hasOwn(PDF_VENDOR,name))fai
 const OCR_ASSETS={'tesseract.min.js':[1,62961,'63f0bd4369eb2a4fea0cb697ebeca5a4f0433ba6'],'worker.min.js':[1,111162,'feb48279e8cc12e00a35e350235a5127819b3512'],'tesseract-core-lstm.wasm.js':[11,3954181,'98e27db70996a18d3101710d04496eddb96e1799'],'fra.traineddata.gz':[3,609363,'719367123844268a19e02e060d7e54d4f585c1b0']};
 async function serveOcr(req,env,assets,name){if(!Object.hasOwn(OCR_ASSETS,name))fail(404,'Module inconnu.');const [count,size,sha]=OCR_ASSETS[name];let data;if(assets.ocrVendor){data=await assets.ocrVendor(name)}else{if(!env.MEDIA)fail(503,'Moteur OCR indisponible.');const parts=await Promise.all(Array.from({length:count},(_,i)=>env.MEDIA.get('vendor/ocr-v6/'+name+'/'+i)));if(parts.some(x=>!x))fail(503,'Moteur OCR incomplet.');const buffers=await Promise.all(parts.map(x=>x.arrayBuffer()));data=new Uint8Array(size);let offset=0;for(const b of buffers){data.set(new Uint8Array(b),offset);offset+=b.byteLength}if(offset!==size)fail(503,'Taille du moteur OCR invalide.')}if(!(data instanceof Uint8Array)||data.length!==size)fail(503,'Taille du moteur OCR invalide.');const prefix=encoder.encode('blob '+data.length+'\0'),blob=new Uint8Array(prefix.length+data.length);blob.set(prefix);blob.set(data,prefix.length);if(hex(await crypto.subtle.digest('SHA-1',blob))!==sha)fail(503,'Intégrité du moteur OCR non vérifiée.');return response(req.method==='HEAD'?null:data,200,{'Content-Type':name.endsWith('.gz')?'application/gzip':'text/javascript; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:; worker-src 'self'; object-src 'none'",'Cache-Control':'private, max-age=86400'})}
 function cleanPdfAnalysis(a){if(!a||typeof a!=='object'||Array.isArray(a))return null;const states=['ready','partial','needs-ocr','failed','manual'];if(!states.includes(a.status))return null;const count=v=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(100000,Math.floor(v))):0;const text=str(a.text??'',16000);if(encoder.encode(text).length>30000)fail(400,'Texte extrait trop volumineux.');return {status:a.status,text,pages:count(a.pages),processed:count(a.processed),blank:count(a.blank),ocrPages:count(a.ocrPages),ocrLow:count(a.ocrLow),title:str(a.title??'',180),date:/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:'',category:str(a.category??'',180),resume:a.resume===true&&['partial','needs-ocr','failed'].includes(a.status)&&count(a.processed)<count(a.pages),stopReason:['paused','timeout','batch','ocr','error','text-limit'].includes(a.stopReason)?a.stopReason:'',index:a.index===true&&!!text}}
+// F8.1A : diagnostic textuel indicatif, aucune transmission ni valeur détectée dans le résultat.
+export function rgpdInspectPayload(payload){
+ const result={version:1,findings:[],coverage:{fields:0,characters:0,pdf:0,pdfTextMissing:0,pdfTextIncomplete:0,imagesNotInspected:0,truncated:false}};
+ const c=result.coverage;
+ const MAX_CHARS=250000,MAX_FINDINGS=100;
+ const add=(field,type,level,count)=>{if(!count)return;if(result.findings.length>=MAX_FINDINGS){c.truncated=true;return;}result.findings.push({field,type,level,count});};
+ const mod=(s,n)=>{let r=0;for(const digit of s)r=(r*10+Number(digit))%n;return r;};
+ function inspect(value,field){
+  if(typeof value!=='string'||!value)return;
+  const remaining=MAX_CHARS-c.characters;
+  if(remaining<=0){c.truncated=true;return;}
+  if(value.length>remaining)c.truncated=true;
+  const s=value.slice(0,remaining).normalize('NFKC').replace(/[\u00a0\u202f]/g,' ');
+  c.fields++;c.characters+=Math.min(value.length,remaining);
+  const iban=[...s.matchAll(/(?<![A-Z0-9])FR(?:[ -]?[A-Z0-9]){25}(?![A-Z0-9])/gi)].map(x=>x[0].toUpperCase().replace(/[^A-Z0-9]/g,'')).filter(x=>/^FR\d{12}[A-Z0-9]{11}\d{2}$/.test(x)&&mod((x.slice(4)+x.slice(0,4)).replace(/[A-Z]/g,a=>String(a.charCodeAt(0)-55)),97)===1);
+  add(field,'iban_fr_checksum','high',iban.length);
+  const nir=[...s.matchAll(/(?<![A-Z0-9])(?:[12])(?:[ .-]?\d){4}[ .-]?(?:2[AB]|(?:\d[ .-]?\d))(?:[ .-]?\d){8}(?![A-Z0-9])/gi)].map(x=>x[0].toUpperCase().replace(/[ .-]/g,'')).filter(x=>{const base=x.slice(0,13).replace('2A','19').replace('2B','18');return /^\d{13}$/.test(base)&&97-mod(base,97)===Number(x.slice(13));});
+  add(field,'nir_checksum','high',nir.length);
+  const rules=[
+   ['email','review',/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi],
+   ['phone_fr','review',/(?<![\d+])(?:\+33[ .-]?(?:\(0\)[ .-]?)?|0)[1-9](?:[ .-]?\d{2}){4}(?!\d)/g],
+   ['birth_context','review',/\b(?:date\s+de\s+naissance|n[ée]e?\s+le)\s*[:\-]?\s*\d{1,2}[ /.-]\d{1,2}[ /.-]\d{2,4}\b/gi],
+   ['home_context','review',/\b(?:adresse\s+(?:personnelle|priv[ée]e)|domicili[ée]e?\s+(?:au|à)|domicile\s*:)/gi],
+   ['identity_context','high',/\b(?:num[ée]ro\s+(?:de\s+)?(?:passeport|carte\s+(?:nationale\s+)?d['’]identit[ée])|copie\s+(?:de\s+)?(?:pi[èe]ce\s+d['’]identit[ée]|passeport))/gi],
+   ['health_context','review',/\b(?:secret\s+m[ée]dical|certificat\s+m[ée]dical|diagnostic\s+m[ée]dical|dossier\s+m[ée]dical|pathologie|traitement\s+m[ée]dical)\b/gi],
+   ['minor_context','review',/\b(?:enfant\s+mineur|[ée]l[èe]ve\s+n[ée]e?\s+le|responsable\s+l[ée]gal|autorisation\s+parentale)\b/gi],
+   ['bank_context','review',/\b(?:coordonn[ée]es\s+bancaires|relev[ée]\s+d['’]identit[ée]\s+bancaire|IBAN)\b/gi]
+  ];
+  for(const [type,level,re] of rules)add(field,type,level,[...s.matchAll(re)].length);
+ }
+ if(!payload||typeof payload!=='object'||Array.isArray(payload))return {...result,status:'incomplete'};
+ for(const k of ['title','body','name','tagline','headline','intro','address','phone','email','hours','place','url'])inspect(payload[k],k);
+ if(Array.isArray(payload.blocks))payload.blocks.forEach((b,i)=>{if(!b||typeof b!=='object')return;if(typeof b.text==='string'&&!String(payload.body||'').includes(b.text))inspect(b.text,`blocks.${i}.text`);inspect(b.label,`blocks.${i}.label`);inspect(b.url,`blocks.${i}.url`);});
+ if(Array.isArray(payload.attachments))payload.attachments.forEach((a,i)=>{
+  if(!a||typeof a!=='object')return;
+  for(const k of ['name','alt','caption','credit'])inspect(a[k],`attachments.${i}.${k}`);
+  if(a.type==='image'||String(a.mime||'').startsWith('image/'))c.imagesNotInspected++;
+  if(a.type==='pdf'||a.mime==='application/pdf'){
+   c.pdf++;
+   const p=a.pdfAnalysis;
+   if(!p||typeof p.text!=='string'||!p.text.trim())c.pdfTextMissing++;
+   else{inspect(p.text,`attachments.${i}.pdfAnalysis.text`);if(p.status!=='ready'||!(p.pages>0)||p.processed<p.pages||p.ocrLow>0||p.stopReason==='text-limit')c.pdfTextIncomplete++;}
+  }
+ });
+ return {...result,status:result.findings.length?'review':c.truncated||c.pdfTextMissing||c.pdfTextIncomplete||c.imagesNotInspected?'incomplete':'no_text_alert'};
+}
 function publicAttachments(p){if(!Array.isArray(p.attachments))return p;return {...p,attachments:p.attachments.map(a=>{const {pdfAnalysis,optimized,...rest}=a;return pdfAnalysis?.index===true?{...rest,pdfAnalysis:{index:true,text:pdfAnalysis.text}}:rest})}}
 async function publicData(db){const result={pages:{},news:[],events:[],docs:[],assos:[],settings:{},alert:{},version:1};for(const r of await rows(db,"SELECT kind,item_id,payload FROM documents WHERE kind IN ('pages','settings','alert') OR json_extract(payload,'$.published')=1 ORDER BY kind,item_id")){const p=publicAttachments(JSON.parse(r.payload));if(r.kind==='pages')result.pages[r.item_id]=p;else if(lists.includes(r.kind))result[r.kind].push(p);else result[r.kind]=p}return result}
 async function associations(db){return (await rows(db,"SELECT item_id,payload FROM documents WHERE kind='assos' AND json_extract(payload,'$.published')=1")).map(r=>({id:r.item_id,...JSON.parse(r.payload)})).filter(x=>/^Association(?:$| · )/.test(x.kind||'')).map(x=>({id:x.id,title:x.title}))}
@@ -235,6 +281,16 @@ async function route(req,env,assets){
  if(p==='/api/media-copy'&&method==='GET'){const m=await copyOwner(db,user,u.searchParams.get('id'));return json({copy:copyView(await mediaCopy(db,m.id))})}
  if(p==='/api/media-copy'&&method==='POST')return uploadPdfCopy(req,env,user,u.searchParams.get('id'));
  if(p==='/api/media-copy/approve'&&method==='POST'){const v=await body(req);return approvePdfCopy(env,user,v.id)}
+ if(p==='/api/rgpd/audit'&&method==='GET'){
+  admin(user);
+  const raw=u.searchParams.get('offset')||'0';
+  if(!/^\d{1,6}$/.test(raw))fail(400,'Offset invalide.');
+  const offset=Number(raw),limit=10;
+  const where="(kind IN ('pages','settings','alert') OR json_extract(payload,'$.published')=1)";
+  const records=await rows(db,"SELECT kind,item_id,revision,payload FROM documents WHERE "+where+" ORDER BY kind,item_id LIMIT ? OFFSET ?",limit+1,offset);
+  const items=records.slice(0,limit).map(r=>({kind:r.kind,id:r.item_id,revision:r.revision,...rgpdInspectPayload(JSON.parse(r.payload))}));
+  return json({scope:'stored-published-payloads',readOnly:true,items,next:records.length>limit?offset+limit:null});
+ }
  if(p==='/api/media-retention'&&method==='GET'){admin(user);return json(await retentionDashboard(db))}
  if(p==='/api/media-copy/revoke'&&method==='POST'){const v=await body(req);return revokePdfCopy(env,user,v.id)}
  if(p==='/api/legacy-image'&&method==='POST')return importLegacyImage(req,env,user);
