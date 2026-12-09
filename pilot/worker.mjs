@@ -952,7 +952,7 @@ export function planBackupRotation(inventory,policy,at){
   if(a.ageDays>p.maxDays)continue;
   const utcDay=Math.floor(a.ts/day),week=Math.floor((utcDay+3)/7);
   if(a.ageDays<p.dailyDays&&!days.has(utcDay)){days.add(utcDay);keep.set(a.id,keep.get(a.id)||'daily');}
-  else if(a.ageDays<p.weeklyWeeks*7&&!weeks.has(week)){weeks.add(week);keep.set(a.id,keep.get(a.id)||'weekly');}
+  else if(a.ageDays>=p.dailyDays&&a.ageDays<p.weeklyWeeks*7&&!weeks.has(week)){weeks.add(week);keep.set(a.id,keep.get(a.id)||'weekly');}
  }
  const blockers=[];
  if(restorable.length<p.minVerified)blockers.push('insufficient-restore-tested-points');
@@ -963,10 +963,33 @@ export function planBackupRotation(inventory,policy,at){
  const candidates=verified.filter(a=>!keep.has(a.id)).map(a=>({id:a.id,manifestHash:a.manifestHash,reason:a.ageDays>p.maxDays?'expired':'redundant'}));
  return {format:'srm-backup-rotation-plan-v1',simulation:true,automaticDeletion:false,at,policy:p,blockers,kept,protected:protectedItems,unknown,candidates,eligibleForReview:blockers.length===0};
 }
-const BACKUP_POLICY_KEY='rgpd:backup-policy:v1';
-async function backupPolicyStatus(db,user){
- admin(user);const row=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_POLICY_KEY);
- return json({policy:backupRotationPolicy(row?JSON.parse(row.value).policy:{}),saved:!!row,simulation:true,automaticDeletion:false,inventoryConnected:false,note:'Politique de gestion proposée ; le stockage indépendant et son inventaire doivent être raccordés.'});
+const BACKUP_POLICY_KEY='rgpd:backup-policy:v1',BACKUP_ROTATION_STATUS='rgpd:backup-rotation-status:v1';
+export async function simulateScheduledBackupRotation(env){
+ if(!env.BACKUP_INVENTORY||typeof env.BACKUP_INVENTORY.fetch!=='function')return {configured:false,simulation:true};
+ const db=env.DB;
+ const row=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_POLICY_KEY);
+ // Defaults are illustrative, not an approved policy.
+ if(!row)return {configured:true,simulation:true,blocked:'policy-not-saved'};
+ let result;
+ try{
+  const policy=backupRotationPolicy(JSON.parse(row.value).policy),at=now();
+  // Trusted private service binding only; never use a URL supplied by a user.
+  const response=await env.BACKUP_INVENTORY.fetch('https://backup-inventory.internal/inventory',{method:'GET',headers:{Accept:'application/json'}});
+  if(!response.ok)throw Error('Inventaire indisponible.');
+  const raw=await response.text();if(raw.length>4000000)throw Error('Inventaire trop volumineux.');
+  const inventory=JSON.parse(raw),stamp=Date.parse(inventory.generatedAt),time=Date.parse(at);
+  if(!Number.isFinite(stamp)||stamp>time+60000||time-stamp>900000)throw Error('Inventaire périmé.');
+  const plan=planBackupRotation(inventory,policy,at);
+  result={configured:true,simulation:true,at,policy,blockers:plan.blockers,kept:plan.kept.length,protected:plan.protected.length,unknown:plan.unknown.length,candidates:plan.candidates.length,automaticDeletion:false};
+ }catch{result={configured:true,simulation:true,at:now(),blockers:['inventory-unavailable-or-invalid'],automaticDeletion:false};}
+ await exec(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",BACKUP_ROTATION_STATUS,JSON.stringify(result));
+ return result;
+}
+async function backupPolicyStatus(env,user){
+ admin(user);const db=env.DB,row=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_POLICY_KEY),status=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_ROTATION_STATUS);
+ const policy=backupRotationPolicy(row?JSON.parse(row.value).policy:{});
+ const last=status?JSON.parse(status.value):null;
+ return json({policy,saved:!!row,simulation:true,automaticDeletion:false,inventoryConnected:!!env.BACKUP_INVENTORY,lastPlan:last&&JSON.stringify(last.policy)===JSON.stringify(policy)?last:null,note:'Rotation en simulation ; aucun fichier supprimé.'});
 }
 async function setBackupPolicy(db,user,b){
  admin(user);let policy;try{policy=backupRotationPolicy(b)}catch(e){fail(400,e.message)}
@@ -1126,7 +1149,7 @@ async function route(req,env,assets){
  }
  if(p==='/api/catalog'&&method==='GET'){const k=kind(u.searchParams.get('kind'));if(user.role!=='admin'&&!(k==='assos'&&user.role==='association'))fail(403,'Accès interdit.');const result=await rows(db,"SELECT item_id,revision,payload,modified_at FROM documents WHERE kind=? "+(user.role==='association'?'AND item_id=? ':'')+"ORDER BY modified_at DESC,item_id",k,...(user.role==='association'?[user.association_id]:[]));const promoted=await loadPromotedMedia(db);return json(result.map(x=>({id:x.item_id,revision:x.revision,payload:canonicalPromotedPayload(JSON.parse(x.payload),promoted),modified_at:x.modified_at})))}
  if(p==='/api/history'&&method==='GET'){admin(user);const k=kind(u.searchParams.get('kind')),id=ident(u.searchParams.get('id'));const promoted=await loadPromotedMedia(db);return json((await rows(db,'SELECT * FROM revisions WHERE kind=? AND item_id=? ORDER BY revision DESC LIMIT 200',k,id)).map(x=>({...x,payload:canonicalPromotedPayload(JSON.parse(x.payload),promoted)})))}
- if(p==='/api/backup/policy'&&method==='GET')return backupPolicyStatus(db,user);
+ if(p==='/api/backup/policy'&&method==='GET')return backupPolicyStatus(env,user);
  if(p==='/api/backup/catalog'&&method==='GET'){admin(user);return json(await backupCatalog(env,assets))}
  if(p==='/api/backup/page'&&method==='GET'){admin(user);return backupPage(db,u)}
  if(p==='/api/backup/asset'&&method==='GET'){admin(user);return backupAsset(req,env,assets,u)}
@@ -1137,6 +1160,7 @@ async function route(req,env,assets){
  if(p==='/api/account'){admin(user);const id=ident(b.id);if(!['active','suspended','refused'].includes(b.status))fail(400,'Statut invalide.');const r=await exec(db,"UPDATE accounts SET status=? WHERE id=? AND role<>'admin'",b.status,id);if(!changed(r))fail(404,'Compte introuvable ou protégé.');if(b.status!=='active')await exec(db,'DELETE FROM sessions WHERE account_id=?',id);await audit(db,user.id,'account:'+b.status,id);return json({ok:true})}
  if(p==='/api/rgpd/retention-rule')return setRetentionRule(db,user,b);
  if(p==='/api/backup/policy'&&method==='POST')return setBackupPolicy(db,user,b);
+ if(p==='/api/backup/rotation-preview'&&method==='POST'){admin(user);return json(await simulateScheduledBackupRotation(env));}
  if(p==='/api/rgpd/restrict-media')return restrictMedia(env,user,b);
  if(p==='/api/rgpd/registry-sync'){admin(user);return json(await syncIndependentRegistry(env));}
  if(p==='/api/delete-draft')return deleteDraft(db,user,b);
@@ -1181,4 +1205,4 @@ async function route(req,env,assets){
  if(p==='/api/restore'){admin(user);const k=kind(b.kind),id=ident(b.id),rev=Number(b.revision),base=Number(b.base_revision);if(!Number.isInteger(rev)||!Number.isInteger(base))fail(400,'Version invalide.');const target=await first(db,'SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?',k,id,rev);if(!target)fail(409,'Version introuvable.');await assertPublishableMedia(db,JSON.parse(target.payload));const ctx=await rgpdReviewContext(target.payload,['restore',k,id,rev]);const ack=rgpdReviewDecision(ctx,b.rgpd,ctx.token);const r=await exec(db,'UPDATE documents SET payload=(SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?),revision=revision+1,modified_at=?,actor=? WHERE kind=? AND item_id=? AND revision=? AND EXISTS(SELECT 1 FROM revisions WHERE kind=? AND item_id=? AND revision=?) AND NOT EXISTS (SELECT 1 FROM revisions v,json_each(v.payload,\'$.attachments\') a WHERE v.kind=? AND v.item_id=? AND v.revision=? AND json_extract(a.value,\'$.id\') IN ('+RESTRICTED_IDS+'))',k,id,rev,now(),user.id,k,id,base,k,id,rev,k,id,rev);if(!changed(r))fail(409,'Version introuvable ou contenu modifié.');await audit(db,user.id,ack?'restore:rgpd-reviewed':'restore',k+':'+id);return json({ok:true})}
  fail(404,'Action inconnue.')
 }
-export function createWorker(assets){return {async scheduled(event,env,ctx){ctx.waitUntil(syncIndependentRegistry(env));},async fetch(req,env){try{return await route(req,env,assets)}catch(e){if(e.status)return json({error:e.message},e.status);console.error('Pilot request failed');return json({error:'Erreur du pilote. Réessayez ou contactez le responsable.'},500)}}}}
+export function createWorker(assets){return {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([syncIndependentRegistry(env),simulateScheduledBackupRotation(env)]));},async fetch(req,env){try{return await route(req,env,assets)}catch(e){if(e.status)return json({error:e.message},e.status);console.error('Pilot request failed');return json({error:'Erreur du pilote. Réessayez ou contactez le responsable.'},500)}}}}
