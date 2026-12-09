@@ -1,7 +1,7 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "f6c57224-41fe-4bc3-b5d3-568c5c358184",
-  "deployment": "6b807a1b-9b8c-484c-b546-50a277ec4ed8",
+  "version": "6fbddbaa-3be8-46c0-a836-0d5955f8052d",
+  "deployment": "e28106d5-002a-44c2-a68d-d6dcc989c560",
   "verifiedDate": "2026-12-09",
   "mainModule": "entry.mjs",
   "modules": {
@@ -13,21 +13,21 @@
     },
     "worker.mjs": {
       "source": "worker.mjs",
-      "bytes": 155005,
-      "git": "ebdc65eb7de4c64ed6002c69ff90ce30c5400507",
-      "sha256": "bd76907e051d0f428e0b6920710ddd45e13a03721d2dff968e5dd726e4346226"
+      "bytes": 155285,
+      "git": "1749ff417cb01c1316f44fe6f447134b166d86d4",
+      "sha256": "840230b6a8ba12d14d40f6c53099d0bb2536a4a78734eb1fd9b1878b998f797a"
     },
     "site.html": {
       "source": "site.html",
-      "bytes": 1367570,
-      "git": "f37e72e139c7fb87b7c1e64c9b4a67a67b2ba172",
-      "sha256": "ed35e8227788b5b199c0be0e9ab860eae624f891500b143aa7af49a90554defd"
+      "bytes": 1368198,
+      "git": "6f1eea78d4af16639a5df58c9367219f2755a140",
+      "sha256": "69d0081c311f8927fd361ddbdf3076622789ae248b287268e57092a7a1546c0d"
     },
     "admin.html": {
       "source": "gestion.html",
-      "bytes": 665466,
-      "git": "b8c60b2476118ed3f4ab256817dad032226b8e35",
-      "sha256": "13497d8be8bb66b16731881ee425573597f0e9b4423984be21890f86dcd661b7"
+      "bytes": 676305,
+      "git": "e8c5694471bda4631dc10c0577659a24c8042997",
+      "sha256": "92cdef8b137ec63842eab885e4dcd4aff647072637799a631606e7039c1263c0"
     },
     "pdf-engine.txt": {
       "source": "vendor/pdfjs/pdf.min.mjs",
@@ -43,9 +43,9 @@
     },
     "backup-runtime.txt": {
       "source": "generated:build-backup-runtime.mjs",
-      "bytes": 210927,
-      "git": "206cfd46c099ae9db91289990743a2cb471d66f0",
-      "sha256": "70f1dfa58ae172e389b4b30d4ed1f2eb7e6893ce368819d80ff27157647abece"
+      "bytes": 211212,
+      "git": "4cace2b71265a2678024ea4edde576916cdc9b62",
+      "sha256": "5f6592fc68ee5eac0b621cd05f0114fc089a197da4714e80c06aa2a65bb223cc"
     }
   }
 }
