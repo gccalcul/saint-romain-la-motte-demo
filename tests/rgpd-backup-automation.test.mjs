@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,generateKeyPairSync} from 'node:crypto';
 import {mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createBackupSource,verifiedEntries,runBackup} from '../pilot/backup-automation.mjs';
 import {createWorker} from '../pilot/worker.mjs';
+import {signRegistryCheckpoint,verifyRegistryCheckpoint} from '../pilot/registry-checkpoint.mjs';
 
 const token='a'.repeat(64),origin='https://test.invalid';
 const tables=['accounts','documents','revisions','proposals','audit','metadata','media','media_copies'];
@@ -47,12 +48,26 @@ test('Real age encryption, ZIP validation, registry separation and failed backup
  try{
   const k=spawnSync('age-keygen',['-o',key],{encoding:'utf8'});assert.equal(k.status,0,k.stderr);
   const recipient=readFileSync(key,'utf8').match(/public key: (age1[0-9a-z]+)/)[1];
-  const f=fixture(),result=await runBackup({source:f.source,backupDir,registryDir,recipient});assert.equal(result.ok,true);assert.equal(result.restoreVerified,false);
+  const keys=generateKeyPairSync('ed25519'),signingKey=keys.privateKey.export({format:'pem',type:'pkcs8'}),publicKey=keys.publicKey.export({format:'pem',type:'spki'});
+  const f=fixture(),result=await runBackup({source:f.source,backupDir,registryDir,recipient,signingKey});assert.equal(result.ok,true);assert.equal(result.restoreVerified,false);
   assert.equal(readdirSync(backupDir).length,1);assert.equal(readdirSync(registryDir).length,1);
   const clear=join(root,'verified.zip'),decrypted=spawnSync('age',['-d','-i',key,'-o',clear,result.archive],{encoding:'utf8'});assert.equal(decrypted.status,0,decrypted.stderr);
   const check=spawnSync('unzip',['-t',clear],{encoding:'utf8'});assert.equal(check.status,0,check.stdout);
   const manifest=spawnSync('unzip',['-p',clear,'manifest.json'],{encoding:'utf8'});assert.equal(manifest.status,0);assert.equal(JSON.parse(manifest.stdout).files.length,15);
-  const decryptedRegistry=spawnSync('age',['-d','-i',key,result.registry],{encoding:'utf8'});assert.equal(decryptedRegistry.status,0);assert.deepEqual(JSON.parse(decryptedRegistry.stdout),reg);
-  f.files.set('worker.mjs',Buffer.from('changed'));await assert.rejects(runBackup({source:f.source,backupDir,registryDir,recipient}));assert.equal(readdirSync(backupDir).length,1);assert.equal(readdirSync(registryDir).length,1);
+  const decryptedRegistry=spawnSync('age',['-d','-i',key,result.registry],{encoding:'utf8'});assert.equal(decryptedRegistry.status,0);const verified=verifyRegistryCheckpoint(JSON.parse(decryptedRegistry.stdout),publicKey);assert.deepEqual({...verified,generatedAt:reg.generatedAt},reg);
+  f.files.set('worker.mjs',Buffer.from('changed'));await assert.rejects(runBackup({source:f.source,backupDir,registryDir,recipient,signingKey}));assert.equal(readdirSync(backupDir).length,1);assert.equal(readdirSync(registryDir).length,1);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('Registry signature binds payload, pinned key and observation time',()=>{
+ const keys=generateKeyPairSync('ed25519'),privatePem=keys.privateKey.export({format:'pem',type:'pkcs8'}),publicPem=keys.publicKey.export({format:'pem',type:'spki'});
+ const other=generateKeyPairSync('ed25519').publicKey.export({format:'pem',type:'spki'});
+ const at='2026-12-09T12:00:00Z',opts={now:at,maxAgeHours:36};
+ const envelope=signRegistryCheckpoint(reg,privatePem,at);
+ assert.deepEqual(verifyRegistryCheckpoint(envelope,publicPem,opts),reg);
+ const altered=structuredClone(envelope);altered.payload.registry.withdrawnFeedbackIds=['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'];
+ assert.throws(()=>verifyRegistryCheckpoint(altered,publicPem,opts),/Signature/);
+ assert.throws(()=>verifyRegistryCheckpoint(envelope,other,opts),/Clé/);
+ assert.throws(()=>verifyRegistryCheckpoint(envelope,publicPem,{now:'2026-12-11T12:00:00Z'}),/périmé/);
+ assert.throws(()=>verifyRegistryCheckpoint(envelope,publicPem,{now:'2026-12-09T11:00:00Z'}),/futur/);
 });
