@@ -216,8 +216,19 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
  // Expand confidentiality through independently recorded equivalences before recovery.
  let merged=mergeRestoreRegistries([registry,restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt)],registry.generatedAt);
  const privateHashes=new Set(merged.restrictedHashes),privateIds=new Set(merged.restrictedIds);
- for(const p of merged.promotions||[])if(privateIds.has(p.id)||privateHashes.has(p.originalHash)||privateHashes.has(p.finalHash)){privateHashes.add(p.originalHash);privateHashes.add(p.finalHash);}
- persist({...merged,restrictedHashes:[...privateHashes]});
+ // Include external proof edges in the same transitive closure as known media.
+ const byHash=new Map(),edges=merged.promotions||[];
+ for(const p of edges)for(const h of [p.originalHash,p.finalHash]){if(!byHash.has(h))byHash.set(h,[]);byHash.get(h).push(p);}
+ for(const p of edges)if(privateIds.has(p.id)){privateHashes.add(p.originalHash);privateHashes.add(p.finalHash);}
+ let previous=-1;
+ while(previous!==privateHashes.size){
+  previous=privateHashes.size;const queue=[...privateHashes];
+  for(let i=0;i<queue.length;i++)for(const p of byHash.get(queue[i])||[])for(const h of [p.originalHash,p.finalHash])if(!privateHashes.has(h)){privateHashes.add(h);queue.push(h);}
+  persist({...merged,restrictedHashes:[...privateHashes]});
+  const local=restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt);
+  for(const h of local.restrictedHashes)privateHashes.add(h);
+  if(privateHashes.size>100000)throw Error('Fermeture de confidentialité trop volumineuse.');
+ }
  merged=mergeRestoreRegistries([merged,restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt)],registry.generatedAt);persist(merged);
  const recovery=recoverPromotedCopies({...tables,metadata:[...metadata.values()]},merged);
  tables=recovery.tables;for(const x of tables.metadata)metadata.set(x.key,x);
