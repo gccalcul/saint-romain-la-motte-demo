@@ -127,7 +127,44 @@ export const RESTRICTED_IDS=RESTRICTED_CTE+" SELECT id FROM linked WHERE sha IN 
 async function isRestrictedMedia(db,id){return !!(await first(db,'SELECT id FROM ('+RESTRICTED_IDS+') WHERE id=? LIMIT 1',id))}
 async function isRestrictedHash(db,sha){return !!(await first(db,RESTRICTED_CTE+' SELECT sha FROM blocked WHERE sha=? LIMIT 1',sha))}
 async function restrictedMediaSet(db){return new Set((await rows(db,RESTRICTED_IDS)).map(x=>x.id))}
-async function assertUnrestrictedHash(db,sha){if(await isRestrictedHash(db,sha))fail(409,'Fichier identique à un document retiré de la diffusion. Déposez une version réellement corrigée.');}
+const RETIRED_HASH_PREFIX='rgpd:retired-sha256:';
+async function assertUnrestrictedHash(db,sha){if(await isRestrictedHash(db,sha)||await first(db,'SELECT key FROM metadata WHERE key=?',RETIRED_HASH_PREFIX+sha))fail(409,'Fichier identique à un document retiré de la diffusion ou à un original éliminé. Déposez une version réellement corrigée.');}
+// Registre minimal, sans noms de fichiers, contenu OCR ni identité des agents.
+export function restoreRegistryFromTables(tables,generatedAt){
+ const keys=new Set((tables.metadata||[]).map(x=>x.key)),idPrefix='rgpd:private-media:',hashPrefix='rgpd:private-sha256:',retiredPrefix='rgpd:retired-sha256:',derivedPrefix='rgpd:derived:';
+ const ids=[...keys].filter(k=>k.startsWith(idPrefix)).map(k=>k.slice(idPrefix.length)),hashes=new Set([...keys].filter(k=>k.startsWith(hashPrefix)).map(k=>k.slice(hashPrefix.length))),retired=[...keys].filter(k=>k.startsWith(retiredPrefix)).map(k=>k.slice(retiredPrefix.length));
+ const byId=new Map(),byHash=new Map(),media=new Map((tables.media||[]).map(m=>[m.id,m.sha256]));
+ const add=(id,hash)=>{if(!byId.has(id))byId.set(id,new Set());byId.get(id).add(hash);if(!byHash.has(hash))byHash.set(hash,new Set());byHash.get(hash).add(id);};
+ for(const [id,hash] of media)add(id,hash);
+ for(const c of tables.media_copies||[])add(c.media_id,c.sha256);
+ for(const k of keys)if(k.startsWith(derivedPrefix)){const pair=k.slice(derivedPrefix.length).split(':');if(pair.length===2&&media.has(pair[0])&&media.has(pair[1]))add(pair[0],media.get(pair[1]));}
+ for(const id of ids)for(const h of byId.get(id)||[])hashes.add(h);
+ const queue=[...hashes],seenIds=new Set();
+ for(let i=0;i<queue.length;i++)for(const id of byHash.get(queue[i])||[]){if(seenIds.has(id))continue;seenIds.add(id);for(const h of byId.get(id)||[])if(!hashes.has(h)){hashes.add(h);queue.push(h);}}
+ return {format:'srm-restore-registry-v1',generatedAt,restrictedIds:ids.sort(),restrictedHashes:[...hashes].sort(),retiredHashes:retired.sort()};
+}
+export function assertRestoreRegistry(tables,registry){
+ const fail=()=>{throw Error('Registre RGPD invalide.');};
+ if(!registry||registry.format!=='srm-restore-registry-v1'||typeof registry.generatedAt!=='string'||!Number.isFinite(Date.parse(registry.generatedAt)))fail();
+ for(const [name,re] of [['restrictedIds',/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/],['restrictedHashes',/^[a-f0-9]{64}$/],['retiredHashes',/^[a-f0-9]{64}$/]]){
+  const v=registry[name];if(!Array.isArray(v)||v.length>100000||v.some(x=>typeof x!=='string'||!re.test(x))||new Set(v).size!==v.length)fail();
+ }
+ const current=restoreRegistryFromTables(tables,registry.generatedAt),missing=[];
+ for(const name of ['restrictedIds','restrictedHashes','retiredHashes']){const present=new Set(current[name]);for(const x of registry[name])if(!present.has(x))missing.push(name);}
+ if(missing.length)throw Error('Sauvegarde antérieure au registre RGPD : restrictions ou retraits manquants. Restauration bloquée.');
+ const retired=new Set([...registry.retiredHashes,...current.retiredHashes]);
+ if([...(tables.media||[]),...(tables.media_copies||[])].some(m=>retired.has(m.sha256)))throw Error('Sauvegarde contenant un original retiré définitivement. Restauration bloquée.');
+ return true;
+}
+async function exportRestoreRegistry(db,user){
+ admin(user);
+ const result=await db.batch([query(db,"SELECT key FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%'"),query(db,'SELECT id,sha256 FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
+ if(result.length!==3||result.some(r=>!Array.isArray(r.results)))fail(503,'Registre indisponible.');
+ const tables={metadata:result[0].results,media:result[1].results,media_copies:result[2].results};
+ const registry=restoreRegistryFromTables(tables,now());
+ assertRestoreRegistry(tables,registry);
+ return json(registry,200,{'Content-Disposition':'attachment; filename="srm-registre-retraits.json"'});
+}
 export function filterRestrictedMedia(payload,restricted){
  if(!payload||typeof payload!=='object'||!Array.isArray(payload.attachments))return payload;
  const removed=new Set(payload.attachments.filter(a=>restricted.has(a?.id)).map(a=>a.id));
@@ -563,6 +600,7 @@ async function route(req,env,assets){
   return json({scope:'stored-published-payloads',readOnly:true,items,next:records.length>limit?offset+limit:null});
  }
  if(p==='/api/rgpd/restricted-media'&&method==='GET'){admin(user);const ids=await restrictedMediaSet(db);const items=await rows(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' ORDER BY key");const explicit=new Map(items.map(x=>[x.key.slice(PRIVATE_MEDIA_PREFIX.length),JSON.parse(x.value)]));return json({items:[...ids].sort().map(id=>({id,...(explicit.get(id)||{reason:'duplicate-or-derived'})}))})}
+ if(p==='/api/rgpd/restore-registry'&&method==='GET')return exportRestoreRegistry(db,user);
  if(p==='/api/rgpd/purge-preflight'&&method==='GET')return purgePreflight(env,user,u.searchParams.get('id'));
  if(p==='/api/media-retention'&&method==='GET'){admin(user);return json(await retentionDashboard(db))}
  if(p==='/api/media-copy/revoke'&&method==='POST'){const v=await body(req);return revokePdfCopy(env,user,v.id)}
