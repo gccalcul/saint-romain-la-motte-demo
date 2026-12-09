@@ -46,8 +46,8 @@ try{
  await check('Public homepage and 12 internal routes',async()=>{
   const p=pub.page;await p.goto(origin+'/');await wait(p,'.service-grid');
   assert.match(await p.locator('main h1').innerText(),/commune fictive/);
-  for(const route of ['quotidien','mairie','actualites','agenda','agenda?periode=calendrier','documents','associations','mentions','confidentialite','accessibilite','plan-site','mediatheque']){
-   await p.goto(origin+'/#/'+route);await wait(p,'main h1');await p.waitForFunction(()=>document.querySelector('main h1')?.textContent!=='Chargement du site communal…');
+  for(const [route,title] of [['quotidien','Vie quotidienne'],['mairie','Votre mairie'],['actualites','Actualités'],['agenda','Agenda'],['agenda?periode=calendrier','Agenda'],['documents','Documents municipaux'],['associations','Annuaire'],...['mentions','confidentialite','accessibilite','mediatheque'].map(id=>[id,pages.find(x=>x[0]===id)[1]]),['plan-site','Plan du site']]){
+   await p.goto(origin+'/#/'+route);await p.waitForFunction(title=>document.querySelector('main h1')?.textContent?.includes(title),title);
    assert.doesNotMatch(await p.locator('main h1').innerText(),/introuvable|indisponible/);
   }
  });
@@ -68,7 +68,7 @@ try{
   const p=desk.page;await p.goto(origin+'/gestion');await wait(p,'form[data-form=bootstrap]');await fillAuth(p,'bootstrap','admin-qa');await wait(p,'form[data-form=login]');await fillAuth(p,'login','admin-qa');await p.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(db.prepare("SELECT count(*) n FROM accounts WHERE role='admin'").get().n,1);
  });
  await check('Administrator reviews and feedback removal',async()=>{
-  const p=desk.page;await tab(p,'reviews');await p.getByText('Avis de recette fictif',{exact:true}).waitFor({state:'attached'});
+  const p=desk.page;await tab(p,'reviews');await p.getByText('Avis de recette fictif',{exact:true}).first().waitFor({state:'attached'});
   assert.ok(reference&&secret,'feedback creation prerequisite failed');const q=pub.page;await q.locator('footer [data-srm-guide="feedback-withdraw"]').click();const d=q.locator('#srm-guide');await d.locator('input').nth(0).fill(reference);await d.locator('input').nth(1).fill('0'.repeat(64));await d.getByRole('button',{name:'Confirmer le retrait'}).click();await d.getByText(/introuvable ou code de retrait incorrect/).waitFor();await d.locator('input').nth(1).fill(secret);await d.getByRole('button',{name:'Confirmer le retrait'}).click();await d.getByRole('heading',{name:'Avis retiré'}).waitFor();await d.getByRole('button',{name:'Fermer',exact:true}).click();
   await p.locator('[data-act=reviews-refresh]').click();await p.getByText('Aucun avis enregistré pour le moment.').waitFor();
  });
@@ -77,11 +77,11 @@ try{
  });
  team=await context();
  await check('Team registration, approval, role isolation',async()=>{
-  const q=team.page;await q.goto(origin+'/gestion');await wait(q,'form[data-form=register]');await fillAuth(q,'register','team-qa');await q.getByText(/Demande envoyée/).waitFor();const p=desk.page;await tab(p,'accounts');const entry=p.locator('.entry').filter({hasText:'Recette team-qa'});await entry.getByRole('button',{name:'Activer',exact:true}).click();await entry.getByText(/Actif/).waitFor();await fillAuth(q,'login','team-qa');await q.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(await q.locator('[data-act=tab][data-value=accounts]').count(),0);
+  const q=team.page;await q.goto(origin+'/gestion');await wait(q,'form[data-form=register]');await fillAuth(q,'register','team-qa');await q.getByText(/Demande envoyée/).waitFor();const p=desk.page;await tab(p,'accounts');const entry=p.locator('.entry').filter({hasText:'Recette team-qa'});await entry.getByRole('button',{name:'Activer',exact:true}).click();await entry.getByText(/Actif/).first().waitFor();await fillAuth(q,'login','team-qa');await q.getByRole('heading',{name:'Tableau de bord',exact:true}).waitFor();assert.equal(await q.locator('[data-act=tab][data-value=accounts]').count(),0);
   for(const path of ['/api/feedback','/api/rgpd/audit?offset=0','/api/backup/catalog','/api/catalog?kind=pages']){const r=await q.request.get(origin+path,{headers:{Authorization:auth}});assert.equal(r.status(),403,path)}
  });
  await check('Team creates proposal and admin publishes it',async()=>{
-  const q=team.page;await q.locator('[data-act=quick-new][data-value=news]').click();await wait(q,'#editor');const f=q.locator('[data-form=proposal]');await f.locator('[name=title]').fill('Actualité créée en recette');const kind=f.locator('[name=kind]');const option=await kind.locator('option').nth(1).getAttribute('value');await kind.selectOption(option);await f.locator('button[value=pending]').click();await q.getByText(/Contribution transmise à validation/).waitFor();assert.equal(db.prepare("SELECT count(*) n FROM proposals WHERE status='pending'").get().n,1);
+  const q=team.page;await q.locator('[data-act=quick-new][data-value=news]').click();await wait(q,'#editor');const f=q.locator('[data-form=proposal]');await f.locator('[name=title]').fill('Actualité créée en recette');await f.locator('textarea[data-pb-field=text]').first().fill('Information de recette sans donnée personnelle.');const kind=f.locator('[name=kind]');const option=await kind.locator('option').nth(1).getAttribute('value');await kind.selectOption(option);await f.locator('button[value=pending]').click();await q.getByText(/Contribution transmise à validation/).waitFor();assert.equal(db.prepare("SELECT count(*) n FROM proposals WHERE status='pending'").get().n,1);
   const p=desk.page;await tab(p,'mine');const card=p.locator('article.entry').filter({hasText:'Actualité créée en recette'});await card.getByRole('button',{name:'Valider et publier'}).click();await p.getByText('Décision enregistrée.').waitFor();assert.equal(db.prepare("SELECT count(*) n FROM proposals WHERE status='published'").get().n,1);
   await pub.page.goto(origin+'/#/actualites');await pub.page.reload();await pub.page.getByRole('link',{name:'Actualité créée en recette',exact:true}).first().waitFor();
  });
