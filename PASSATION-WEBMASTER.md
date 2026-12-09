@@ -185,3 +185,5 @@ Ce fichier centralise tous les raccordements, paramétrages et contrôles diffé
 - [x] Corriger recherche sur corpus incomplet, actualisation de la liste des comptes et affichage des erreurs d'avis. Rejouer les 12 parcours navigateur (run 48306569716), y compris import et anonymisation réels PNG/PDF, zéro exception JS. 54 tests RGPD natifs et build réussis.
 - [x] Rectifier l'URL de téléchargement du fichier de langue française OCR (branche gh-pages) ; empreinte et taille vérifiées à l'installation.
 - [ ] À la réception : recetter sur l'hébergeur cible, vérifier corpus réel, liens externes, navigateurs hors Chromium, appareils, charge, accessibilité RGAA, sécurité et fonctions non couvertes. Revoir les anciens scripts de test autonomes dont les fixtures sont obsolètes. Les corrections restent candidates ; aucun déploiement effectué.
+
+- [x] Validation étendue run 48307792227 : 54/54 natifs, 16/16 parcours navigateur, zéro exception JS. OCR réel français sur scan de recette, isolement des associations, date du calendrier et conservation du brouillon après panne. Build candidat OK. Recette sur stockage et hébergeur réels toujours à faire.
