@@ -642,6 +642,75 @@ export function promotionCleanupPlan(m,j,retiredHashes,referencedKeys){
  if(new Set(keys).size!==2||keys.includes(m.object_key)||keys.some(k=>referencedKeys.has(k)))return {ready:false,keys:[]};
  return {ready:true,keys,finalKey:m.object_key};
 }
+// Nettoyage reprenable, non raccordé aux routes ni aux tâches planifiées.
+export async function runPromotionCleanupSteps(adapter){
+ const first=await adapter.inspect();
+ if(first.complete===true)return {complete:true,alreadyComplete:true,removed:0};
+ if(first.ready!==true||!Array.isArray(first.keys)||first.keys.length!==2||new Set(first.keys).size!==2)throw Error('Nettoyage non autorisé par le contrôle technique.');
+ let removed=0;
+ for(const key of first.keys){
+  const current=await adapter.inspect();
+  if(current.ready!==true||current.token!==first.token||!current.keys.includes(key))throw Error('État modifié : nettoyage suspendu.');
+  if(await adapter.authorize(current)!==true)throw Error('Preuves de conservation et de sauvegarde non validées.');
+  const exists=await adapter.verifyOld(key,current);
+  if(exists===true){await adapter.remove(key,current);removed++;}
+  else if(exists!==false)throw Error('État de l’ancien objet inconnu.');
+ }
+ const last=await adapter.inspect();
+ if(last.ready!==true||last.token!==first.token)throw Error('État final modifié.');
+ if(await adapter.authorize(last)!==true)throw Error('Autorisation de clôture non confirmée.');
+ for(const key of first.keys)if(await adapter.verifyOld(key,last)!==false)throw Error('Ancien objet encore présent.');
+ await adapter.complete(last);
+ return {complete:true,alreadyComplete:false,removed};
+}
+export async function inspectPromotionCleanup(env,id){
+ id=mediaId(id);
+ const db=env.DB;
+ const m=await first(db,'SELECT * FROM media WHERE id=?',id),row=await first(db,'SELECT value FROM metadata WHERE key=?','rgpd:promotion:'+id);
+ if(!row||!m)fail(409,'Journal de promotion indisponible.');
+ const j=JSON.parse(row.value);
+ if(!verifiedPromotion(m,j))fail(409,'Version finale ou journal incohérent.');
+ if(j.phase==='complete')return {complete:true};
+ if(!env.MEDIA||!env.RGPD_REGISTRY||env.MEDIA===env.RGPD_REGISTRY)fail(503,'Stockages indépendants non raccordés.');
+ if(await isRestrictedMedia(db,id))fail(409,'Document devenu confidentiel : autre procédure nécessaire.');
+ const refs=await rows(db,'SELECT object_key FROM media UNION SELECT object_key FROM media_copies');
+ const local=await currentRestoreRegistry(db),union=await independentRegistryUnion(env,local);
+ if(JSON.stringify(canonicalRegistry(local))!==JSON.stringify(canonicalRegistry(union)))fail(409,'Registre divergent.');
+ const plan=promotionCleanupPlan(m,j,new Set(local.retiredHashes),new Set(refs.map(x=>x.object_key)));
+ if(!plan.ready)fail(409,'Anciennes clés encore utilisées ou journal invalide.');
+ const sync=await syncIndependentRegistry(env);
+ if(!sync.synced)fail(503,'Registre indépendant non vérifié.');
+ const bytes=await backupObject(env,m);
+ if(fileType(bytes)!=='application/pdf')fail(409,'Version finale non vérifiée.');
+ return {...plan,id,token:await digest(row.value),journalRaw:row.value,journal:j,registryHash:sync.hash,simulation:false};
+}
+export async function resumePromotionCleanup(env,id,authorize){
+ if(typeof authorize!=='function')fail(403,'Validation indépendante requise.');
+ return runPromotionCleanupSteps({
+  inspect:()=>inspectPromotionCleanup(env,id),
+  authorize,
+  async verifyOld(key,state){
+   const spec=[state.journal.original,state.journal.formerCopy].find(x=>x.key===key);
+   if(!spec||key===state.finalKey)fail(409,'Clé de nettoyage invalide.');
+   const head=await env.MEDIA.head(key);if(!head)return false;
+   if(head.size!==spec.size)fail(409,'Ancien objet modifié.');
+   const bytes=await backupObject(env,{object_key:key,sha256:spec.sha256,size:spec.size,mime:'application/pdf'});
+   if(fileType(bytes)!=='application/pdf')fail(409,'Ancien objet non vérifié.');
+   return true;
+  },
+  async remove(key,state){
+   const refs=await first(env.DB,'SELECT object_key FROM media WHERE object_key=? UNION SELECT object_key FROM media_copies WHERE object_key=? LIMIT 1',key,key);
+   if(refs||key===state.finalKey)fail(409,'Objet encore référencé.');
+   await env.MEDIA.delete(key);
+   if(await env.MEDIA.head(key))fail(503,'Suppression non confirmée.');
+  },
+  async complete(state){
+   const j={...state.journal,phase:'complete',completedAt:now()};
+   const result=await exec(env.DB,'UPDATE metadata SET value=? WHERE key=? AND value=?',JSON.stringify(j),'rgpd:promotion:'+id,state.journalRaw);
+   if(!changed(result))fail(409,'Journal modifié : vérifier avant reprise.');
+  }
+ });
+}
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
 async function recordMediaDerivation(db,id,parent){if(parent)await exec(db,'INSERT OR IGNORE INTO metadata(key,value) VALUES(?,?)','rgpd:derived:'+id+':'+parent,'{}')}
