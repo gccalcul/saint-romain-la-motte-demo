@@ -55,3 +55,21 @@ Consigner le commit, la version de Node, la sortie complète et le nombre d'éch
 | I — Sécurité/accessibilité | MFA, audit sécurité, traceurs et RGAA réels, publication déclaration et canal d'assistance | À faire |
 
 Le registre de restauration courant doit provenir d'une source indépendante, authentifiée et à jour. Ne jamais republier un ZIP brut ou un runtime ancien. Ne pas confondre une restauration locale de test, autorisée sans registre externe à titre de diagnostic, avec une instance autorisée à être remise en ligne. La recette ne justifie aucune purge des documents de production.
+
+
+## Complément F8.1A.13 — Recette native et build confirmés (9 décembre 2026)
+
+Le blocage du runner local a été levé par GitHub Actions standard, en lecture seule sur le dépôt public, sans accès à Cloudflare ni déploiement. Workflow .github/workflows/rgpd-recette.yml, branche candidate uniquement.
+
+| Exécution | Commit | Résultat |
+|---|---|---|
+| [Première recette native](https://github.com/gccalcul/saint-romain-la-motte-demo/actions/runs/48302089987) | ebcbce254628e6f78d3e08463a3ce68967a25ee3 | 45/45 tests (20 fichiers), syntaxe OK |
+| [Recette corrigée avec CLI et build](https://github.com/gccalcul/saint-romain-la-motte-demo/actions/runs/48302734289) | 624ebef982290708056ed2825c2b5567dbe1a2a6 | 48/48 tests (21 fichiers), Node v22.23.5, 0 fail/skip/cancel ; build et syntaxe OK |
+
+Correction mesurée : test limite du détecteur sur 250 000 caractères, 54 687,918 ms avant et 7,623 ms après (garde de début de séquence pour la regex courriel). Test de régression sept cas : 42,692 ms. Total de la dernière suite native : 993,100 ms.
+
+Le véritable script de restauration est désormais éprouvé sur une archive extraite synthétique et ses fichiers physiques, avec manifeste, SQLite, registre extérieur fictif, récupération d'une copie finale approuvée, exclusion confidentielle et des avis retirés, refus de corruption et d'écrasement de cible. Les ressources OCR binaires sont des placeholders : aucun essai de l'OCR réel ni de génération/extraction d'un ZIP complet.
+
+Le build --candidate a écrit sept modules temporaires ; différences attendues avec le manifeste 0b7803ef-0091-42f7-9feb-e369bd8d1cb1 : worker.mjs, site.html, admin.html, backup-runtime.txt. Manifeste de production inchangé. Pas de publication ni de transfert de données.
+
+**Porte A : suite native et build candidat réussis à ce commit.** Cette validation ne vaut pas réception finale de l'archive de données, ni recette navigateur/instance déployée. Les portes B à I et le raccordement des services indépendants restent à réaliser. Pour reproduire, utiliser le workflow ou les commandes Node précédentes sur le dépôt intégral. Les actions GitHub épinglées ont émis un avertissement de runtime Node 20 déprécié, à actualiser ultérieurement ; les tests eux-mêmes se sont exécutés avec Node 22.
