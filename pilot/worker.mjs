@@ -116,6 +116,11 @@ const PRIVATE_HASH_PREFIX='rgpd:private-sha256:';
 export const RESTRICTED_CTE=`WITH RECURSIVE linked(id,sha) AS (
  SELECT id,sha256 FROM media UNION SELECT media_id,sha256 FROM media_copies
  UNION SELECT child.id,parent.sha256 FROM metadata d JOIN media child ON child.id=substr(d.key,length('rgpd:derived:')+1,36) JOIN media parent ON parent.id=substr(d.key,-36) WHERE d.key LIKE 'rgpd:derived:%'
+ UNION SELECT m.id,json_extract(j.value,'$.original.sha256') FROM media m JOIN metadata j ON j.key='rgpd:promotion:'||m.id
+ WHERE m.processing='ready' AND json_valid(j.value) AND json_extract(j.value,'$.format')='srm-promotion-journal-v1'
+ AND json_extract(j.value,'$.id')=m.id AND json_extract(j.value,'$.phase') IN ('promoted-pending-object-cleanup','complete')
+ AND json_extract(j.value,'$.final.key')=m.object_key AND json_extract(j.value,'$.final.sha256')=m.sha256 AND json_extract(j.value,'$.final.size')=m.size
+ AND length(json_extract(j.value,'$.original.sha256'))=64 AND json_extract(j.value,'$.original.sha256') NOT GLOB '*[^a-f0-9]*'
 ), seeds(sha) AS (
  SELECT substr(key,length('rgpd:private-sha256:')+1) FROM metadata WHERE key LIKE 'rgpd:private-sha256:%'
  UNION SELECT l.sha FROM linked l JOIN metadata m ON m.key='rgpd:private-media:'||l.id
@@ -138,6 +143,7 @@ export function restoreRegistryFromTables(tables,generatedAt){
  for(const [id,hash] of media)add(id,hash);
  for(const c of tables.media_copies||[])add(c.media_id,c.sha256);
  for(const k of keys)if(k.startsWith(derivedPrefix)){const pair=k.slice(derivedPrefix.length).split(':');if(pair.length===2&&media.has(pair[0])&&media.has(pair[1]))add(pair[0],media.get(pair[1]));}
+ for(const [id,entry] of promotedMediaMap(tables.media||[],tables.metadata||[]))add(id,entry.journal.original.sha256);
  for(const id of ids)for(const h of byId.get(id)||[])hashes.add(h);
  const queue=[...hashes],seenIds=new Set();
  for(let i=0;i<queue.length;i++)for(const id of byHash.get(queue[i])||[]){if(seenIds.has(id))continue;seenIds.add(id);for(const h of byId.get(id)||[])if(!hashes.has(h)){hashes.add(h);queue.push(h);}}
@@ -220,7 +226,7 @@ export function mergeRestoreRegistries(registries,generatedAt){
  const result={format:'srm-restore-registry-v1',generatedAt,...Object.fromEntries(fields.map(k=>[k,[...sets[k]].sort()]))};validateRestoreRegistry(result);return result;
 }
 async function currentRestoreRegistry(db){
- const result=await db.batch([query(db,"SELECT key FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%'"),query(db,'SELECT id,sha256 FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
+ const result=await db.batch([query(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%' OR key LIKE 'rgpd:promotion:%'"),query(db,'SELECT id,sha256 FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
  if(result.length!==3||result.some(r=>!Array.isArray(r.results)))fail(503,'Registre indisponible.');
  const tables={metadata:result[0].results,media:result[1].results,media_copies:result[2].results};
  const registry=restoreRegistryFromTables(tables,now());
