@@ -294,6 +294,27 @@ export function retentionRecommendation(k,category){
  if(communication[k]?.has(c))return {mode:'web-redundant',label:'Limiter le site à la version finale',reason:'Minimiser les copies redondantes après validation de la version finale. Vérifier le sort archivistique et, si nécessaire, la présence de l’original légal ailleurs ; aucune destruction automatique.',sources:[cnil,'https://www.cnil.fr/fr/cnil-direct/question/dois-je-fixer-une-duree-de-conservation-des-donnees-dans-mon-fichier']};
  return {mode:'review',label:'Déterminer le sort légal',reason:'Catégorie hétérogène ou insuffisamment précise : appliquer le tableau de gestion validé et les durées utiles, sans supposer de durée réglementaire.',sources:[cnil]};
 }
+// Délai de réexamen administratif, et non durée légale ou autorisation de destruction.
+export function provisionalReviewDate(created,months){
+ if(typeof created!=='string'||!created||!Number.isInteger(months)||months<1||months>1200)return null;
+ const d=new Date(created);if(!Number.isFinite(+d))return null;
+ const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);
+ if(!Number.isFinite(+d))return null;
+ d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));
+ return d.toISOString();
+}
+export function provisionalReview(row,scopes,rules,nowIso){
+ const due=[];
+ for(const scope of scopes){
+  const rule=rules.get(JSON.stringify([scope.kind,scope.category]));
+  if(rule?.mode!=='review')continue;
+  const date=provisionalReviewDate(row.created_at,rule.reviewMonths);
+  if(date)due.push({kind:scope.kind,category:scope.category,due:date});
+ }
+ // Review any expired scope; this never overrides a preservation requirement.
+ due.sort((a,b)=>a.due.localeCompare(b.due));
+ return {reviewDue:due[0]?.due||null,reviewOverdue:due.some(x=>x.due<=nowIso),reviewDates:due};
+}
 export function retentionAssessment(row,scopes,rules,restricted){
  if(restricted)return {state:'restricted',eligible:false};
  if(!scopes.length)return {state:'unclassified',eligible:false};
@@ -318,21 +339,23 @@ async function retentionInventory(db){
  const byId=new Map(),groups=new Map(),known=new Set(media.map(m=>m.id));
  for(const x of refs){if(!known.has(x.id))continue;const scope={kind:x.kind,category:x.category,current:Number(x.current),refs:Number(x.refs)},key=retentionScope(x.kind,x.category);if(!byId.has(x.id))byId.set(x.id,[]);byId.get(x.id).push(scope);const g=groups.get(key)||{kind:x.kind,category:x.category,files:0,rule:rules.get(key)||null,recommendation:retentionRecommendation(x.kind,x.category)};g.files++;groups.set(key,g);}
  const restricted=await restrictedMediaSet(db);
- const items=media.map(m=>{const scopes=byId.get(m.id)||[],a=retentionAssessment(m,scopes,rules,restricted.has(m.id));return {...m,...a,scopes,gainPercent:m.copy_size?Math.round(1000*(1-m.copy_size/m.size))/10:null};});
+ const stamp=now();const items=media.map(m=>{const scopes=byId.get(m.id)||[],a=retentionAssessment(m,scopes,rules,restricted.has(m.id));return {...m,...a,...provisionalReview(m,scopes,rules,stamp),scopes,gainPercent:m.copy_size?Math.round(1000*(1-m.copy_size/m.size))/10:null};});
  return {items,groups:[...groups.values()].sort((a,b)=>a.kind.localeCompare(b.kind)||a.category.localeCompare(b.category))};
 }
 async function retentionDashboard(db){
  const {items,groups}=await retentionInventory(db);
- const summary={mediaCount:items.length,originalBytes:items.reduce((n,x)=>n+x.size,0),copyBytes:items.reduce((n,x)=>n+(x.copy_size||0),0),copyCount:items.filter(x=>x.copy_status).length,pendingCount:items.filter(x=>x.copy_status==='pending').length,eligibleCount:items.filter(x=>x.eligible).length,reclaimableBytes:items.filter(x=>x.eligible).reduce((n,x)=>n+x.size,0),unclassifiedCount:items.filter(x=>['unclassified','review','history-only'].includes(x.state)).length};
+ const summary={mediaCount:items.length,originalBytes:items.reduce((n,x)=>n+x.size,0),copyBytes:items.reduce((n,x)=>n+(x.copy_size||0),0),copyCount:items.filter(x=>x.copy_status).length,pendingCount:items.filter(x=>x.copy_status==='pending').length,eligibleCount:items.filter(x=>x.eligible).length,reclaimableBytes:items.filter(x=>x.eligible).reduce((n,x)=>n+x.size,0),unclassifiedCount:items.filter(x=>['unclassified','review','history-only'].includes(x.state)).length,reviewOverdueCount:items.filter(x=>x.reviewOverdue).length};
  return {simulation:true,automaticDeletion:false,summary,groups,items,policy:{mode:'legal-necessity',default:'review',minimumAge:null},note:'Liste préparatoire : aucune suppression. Les règles ne constituent pas une autorisation de détruire une archive publique.'};
 }
 async function setRetentionRule(db,user,b){
  admin(user);const k=kind(b.kind),category=str(b.category,180),mode=b.mode;
  if(!category||!['review','preserve','web-redundant'].includes(mode))fail(400,'Règle de conservation invalide.');
  const reference=str(b.reference??'',500);
+ const reviewMonths=mode==='review'?b.reviewMonths:null;
+ if(mode==='review'&&(!Number.isInteger(reviewMonths)||reviewMonths<1||reviewMonths>1200))fail(400,'Délai provisoire : nombre entier de 1 à 1200 mois requis.');
  if(mode!=='review'&&reference.length<10)fail(400,'Indiquez la référence de la procédure validée par la commune et le service d’archives compétent.');
  const {groups}=await retentionInventory(db);if(!groups.some(g=>g.kind===k&&g.category===category))fail(404,'Catégorie inconnue dans le corpus.');
- const key=RETENTION_RULE_PREFIX+retentionScope(k,category),value=JSON.stringify({mode,reference,at:now(),actor:user.id});
+ const key=RETENTION_RULE_PREFIX+retentionScope(k,category),value=JSON.stringify({mode,reference,reviewMonths,at:now(),actor:user.id});
  await db.batch([query(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",key,value),query(db,'INSERT INTO audit VALUES(?,?,?,?,?)',uuid(),user.id,'rgpd:retention-rule:'+mode,key,now())]);
  return json({ok:true});
 }
