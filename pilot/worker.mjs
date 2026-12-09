@@ -218,7 +218,7 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
  }
  persist(registry);
  const withdrawnFeedbackIds=new Set([...(registry.withdrawnFeedbackIds||[]),...Array.from(metadata.keys()).filter(k=>k.startsWith('rgpd:feedback-withdrawn:')).map(k=>k.slice('rgpd:feedback-withdrawn:'.length))]);
- for(const id of withdrawnFeedbackIds){metadata.delete('feedback:'+id);const key='rgpd:feedback-withdrawn:'+id;metadata.set(key,{key,value:JSON.stringify({withdrawn:true})});}
+ for(const id of withdrawnFeedbackIds){const key='rgpd:feedback-withdrawn:'+id,old=metadata.get(key),feedback=metadata.get('feedback:'+id);let submittedDay=null;try{const day=JSON.parse(old?.value||'{}').submittedDay;if(validFeedbackDay(day))submittedDay=day;}catch{}try{const day=JSON.parse(feedback?.value||'{}').date?.slice(0,10);if(!submittedDay&&validFeedbackDay(day))submittedDay=day;}catch{}metadata.delete('feedback:'+id);metadata.set(key,{key,value:JSON.stringify({withdrawn:true,...(submittedDay?{submittedDay}:{})})});}
  // Expand confidentiality through independently recorded equivalences before recovery.
  let merged=mergeRestoreRegistries([registry,restoreRegistryFromTables({...tables,metadata:[...metadata.values()]},registry.generatedAt)],registry.generatedAt);
  const privateHashes=new Set(merged.restrictedHashes),privateIds=new Set(merged.restrictedIds);
@@ -1014,6 +1014,7 @@ const FEEDBACK_NOTICE_VERSION='2026-12-09-v1';
 const FEEDBACK_WITHDRAW_PREFIX='rgpd:feedback-withdrawn:';
 const feedbackIdOk=id=>typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 const feedbackSecretOk=secret=>typeof secret==='string'&&/^[a-f0-9]{64}$/.test(secret);
+function validFeedbackDay(day){return typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00Z'))&&new Date(day+'T00:00:00Z').toISOString().slice(0,10)===day;}
 const feedbackHash=async(id,secret)=>digest('srm-feedback-withdraw-v1:'+id+':'+secret);
 function validateFeedback(b){
  if(b.consent!==true||b.noticeVersion!==FEEDBACK_NOTICE_VERSION||!feedbackIdOk(b.submissionId)||!feedbackSecretOk(b.withdrawSecret))fail(400,'Consentement, version du formulaire et code de retrait requis. Rechargez le formulaire.');
@@ -1025,7 +1026,7 @@ function validateFeedback(b){
 async function saveFeedback(req,db){
  const b=await body(req),x=validateFeedback(b),key='feedback:'+x.id,marker=FEEDBACK_WITHDRAW_PREFIX+x.id;
  x.withdrawHash=await feedbackHash(x.id,b.withdrawSecret);
- const result=await exec(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE NOT EXISTS(SELECT 1 FROM metadata WHERE key=?) AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%')<500 AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%' AND substr(json_extract(value,'$.date'),1,10)=?)<100",key,JSON.stringify(x),marker,x.date.slice(0,10));
+ const result=await exec(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE NOT EXISTS(SELECT 1 FROM metadata WHERE key=?) AND (SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%')<500 AND ((SELECT count(*) FROM metadata WHERE key LIKE 'feedback:%' AND substr(json_extract(value,'$.date'),1,10)=?)+(SELECT count(*) FROM metadata WHERE key LIKE 'rgpd:feedback-withdrawn:%' AND json_extract(value,'$.submittedDay')=?))<100",key,JSON.stringify(x),marker,x.date.slice(0,10),x.date.slice(0,10));
  if(changed(result))return json({ok:true,reference:x.id},201);
  const existing=await first(db,'SELECT value FROM metadata WHERE key=?',key);
  if(existing){const prev=JSON.parse(existing.value);if(eq(prev.withdrawHash,x.withdrawHash)&&JSON.stringify(prev.ratings)===JSON.stringify(x.ratings)&&prev.comment===x.comment&&prev.consent?.version===x.consent.version)return json({ok:true,reference:x.id});fail(409,'Référence déjà utilisée.');}
@@ -1046,8 +1047,9 @@ async function withdrawFeedback(req,env){
 }
 async function removeFeedbackRecord(env,id,row){
  const db=env.DB,key='feedback:'+id,marker=FEEDBACK_WITHDRAW_PREFIX+id;
+ const day=JSON.parse(row.value).date?.slice(0,10),mark={withdrawn:true,...(validFeedbackDay(day)?{submittedDay:day}:{})};
  const result=await db.batch([
-  query(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE EXISTS(SELECT 1 FROM metadata WHERE key=? AND value=?)",marker,JSON.stringify({withdrawn:true}),key,row.value),
+  query(db,"INSERT OR IGNORE INTO metadata(key,value) SELECT ?,? WHERE EXISTS(SELECT 1 FROM metadata WHERE key=? AND value=?)",marker,JSON.stringify(mark),key,row.value),
   query(db,"DELETE FROM metadata WHERE key=? AND value=? AND EXISTS(SELECT 1 FROM metadata WHERE key=?)",key,row.value,marker)
  ]);
  if(!changed(result[1]))fail(409,'Avis modifié ou déjà retiré. Contactez le responsable du site si nécessaire.');
