@@ -705,3 +705,12 @@ Seuils initiaux de compression PDF (ajustables après mesures) : ne pas lancer d
 - Documenter le suivi des quotas/coûts, la maintenance, la réponse aux incidents et la reprise par un autre intervenant.
 - Dossier de présentation au conseil municipal : retirer la page de roadmap interne et présenter les protections existantes ainsi que les objectifs de sécurité de mise en service. Les mesures ci-dessus restent à réaliser sauf validation explicitement consignée ; ne pas considérer la modification du dossier comme un déploiement ou un audit.
 - Aucun changement applicatif, de données, de droits, de secrets ou de GC Calcul dans cette passe documentaire.
+
+
+## Recette de passation — lot 1 (9 décembre 2026, branche candidate)
+
+- Branche `recette-passation-2026-12-09` et PR #1 : les sept modules applicatifs de référence et le manifeste de production restent inchangés. Aucun déploiement, accès aux données de production, modification D1/R2, secret ou GC Calcul.
+- Nouveau banc `tests/pilot-access.test.mjs` : 13 scénarios exécutant le vrai Worker et le vrai schéma SQL sur SQLite en mémoire, avec médias fictifs. Couverture des accès public/privé, sessions expirées ou suspendues, droits des rôles, filtrage de publication, médias, origine des écritures, cookie de session, logout et publication atomique. Ce ne sont pas des essais de navigateur ni une recette authentifiée D1/R2 réelle.
+- `npm test` comprend les tests pilote et historiques ; `npm run build` construit exclusivement les sept modules du pilote vérifiés ; ancienne construction isolée sous `npm run demo:build`. Guide `documentation/RECETTE-PASSATION.md`.
+- CI sans secrets : Node 22.23.5 et actions figées sur des commits identifiés, vérification du manifeste, tests et construction dans un environnement vierge. Exécution [48312096216](https://github.com/gccalcul/saint-romain-la-motte-demo/actions/runs/48312096216) réussie : 13/13 tests pilote, 21/21 au total (8 historiques), zéro écart au manifeste et sept fichiers produits. Pas d'installation de dépendances pour la recette pilote.
+- Restent hors de ce lot : MFA et procédure de récupération, essais authentifiés navigateur, conformité réglementaire, référencement sur domaine officiel, sauvegardes périodiques et transfert de propriété. Les dépendances historiques restent à traiter séparément.
