@@ -1,0 +1,35 @@
+name: Recette RGPD candidate
+on:
+  push:
+    branches: [f8-1-rgpd]
+    paths:
+      - 'pilot/**'
+      - 'tests/**'
+      - '.github/workflows/rgpd-recette.yml'
+permissions:
+  contents: read
+concurrency:
+  group: rgpd-recette-candidate
+  cancel-in-progress: true
+jobs:
+  native-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Native RGPD tests
+        run: |
+          node --version
+          node --test tests/rgpd-*.test.mjs
+      - name: Worker and restoration syntax
+        run: |
+          node --check pilot/worker.mjs
+          node --check pilot/restore-backup.mjs
+          node --check pilot/promotion-plan.mjs
