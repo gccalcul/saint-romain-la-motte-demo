@@ -970,9 +970,9 @@ export async function simulateScheduledBackupRotation(env){
  const row=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_POLICY_KEY);
  // Defaults are illustrative, not an approved policy.
  if(!row)return {configured:true,simulation:true,blocked:'policy-not-saved'};
- let result;
+ let result,policy=null;
  try{
-  const policy=backupRotationPolicy(JSON.parse(row.value).policy),at=now();
+  policy=backupRotationPolicy(JSON.parse(row.value).policy);const at=now();
   // Trusted private service binding only; never use a URL supplied by a user.
   const response=await env.BACKUP_INVENTORY.fetch('https://backup-inventory.internal/inventory',{method:'GET',headers:{Accept:'application/json'}});
   if(!response.ok)throw Error('Inventaire indisponible.');
@@ -981,7 +981,8 @@ export async function simulateScheduledBackupRotation(env){
   if(!Number.isFinite(stamp)||stamp>time+60000||time-stamp>900000)throw Error('Inventaire périmé.');
   const plan=planBackupRotation(inventory,policy,at);
   result={configured:true,simulation:true,at,policy,blockers:plan.blockers,kept:plan.kept.length,protected:plan.protected.length,unknown:plan.unknown.length,candidates:plan.candidates.length,automaticDeletion:false};
- }catch{result={configured:true,simulation:true,at:now(),blockers:['inventory-unavailable-or-invalid'],automaticDeletion:false};}
+ }catch{result={configured:true,simulation:true,at:now(),policy,blockers:['inventory-unavailable-or-invalid'],automaticDeletion:false};}
+ const saved=await first(db,'SELECT value FROM metadata WHERE key=?',BACKUP_POLICY_KEY);if(!saved||saved.value!==row.value)return {...result,blocked:'policy-changed'};
  await exec(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",BACKUP_ROTATION_STATUS,JSON.stringify(result));
  return result;
 }
