@@ -586,30 +586,36 @@ async function retentionDashboard(db){
  const summary={mediaCount:items.length,originalBytes:items.reduce((n,x)=>n+x.size,0),copyBytes:items.reduce((n,x)=>n+(x.copy_size||0),0),copyCount:items.filter(x=>x.copy_status).length,pendingCount:items.filter(x=>x.copy_status==='pending').length,eligibleCount:items.filter(x=>x.eligible).length,reclaimableBytes:items.filter(x=>x.eligible).reduce((n,x)=>n+x.size,0),unclassifiedCount:items.filter(x=>['unclassified','review','history-only'].includes(x.state)).length,reviewOverdueCount:items.filter(x=>x.reviewOverdue).length};
  return {simulation:true,automaticDeletion:false,summary,groups,items,policy:{mode:'legal-necessity',default:'review',minimumAge:null},note:'Liste préparatoire : aucune suppression. Les règles ne constituent pas une autorisation de détruire une archive publique.'};
 }
+function retentionGroupFamily(g){
+ const c=String(g.category||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+ if(g.kind==='docs'&&c==='vie pratique')return 'communication';
+ if(g.kind==='assos')return 'communication';
+ if(['news','events'].includes(g.kind)&&!/reunion|conseil|commission|assembl[eé]e|proces.verbal|deliberation|arrete|decision|budget|ccas|urbanisme|march[eé] public|tarif/.test(c))return 'communication';
+ return null;
+}
+function retentionGroupSignature(g){
+ const family=retentionGroupFamily(g);
+ return JSON.stringify([family||[g.kind,g.category],g.recommendation?.mode,g.rule?.mode??null,g.rule?.reference??null,g.rule?.reviewMonths??null]);
+}
 async function setRetentionRule(db,user,b){
- admin(user);const k=kind(b.kind),mode=b.mode;
- const raw=Array.isArray(b.categories)?b.categories:[b.category];
+ admin(user);const mode=b.mode;
+ const raw=Array.isArray(b.scopes)?b.scopes:(Array.isArray(b.categories)?b.categories:[b.category]).map(category=>({kind:b.kind,category}));
  if(!raw.length||raw.length>100||!['review','preserve','web-redundant'].includes(mode))fail(400,'Règle de conservation invalide.');
- const categories=[...new Set(raw.map(c=>str(c,180)))];
- if(categories.some(c=>!c))fail(400,'Catégorie invalide.');
- const reference=str(b.reference??'',500);
- const reviewMonths=mode==='review'?b.reviewMonths:null;
+ const scopes=[...new Map(raw.map(x=>{const k=kind(x.kind),c=str(x.category,180);if(!c)fail(400,'Catégorie invalide.');return [retentionScope(k,c),{kind:k,category:c}]})).values()];
+ const reference=str(b.reference??'',500),reviewMonths=mode==='review'?b.reviewMonths:null;
  if(mode==='review'&&(!Number.isInteger(reviewMonths)||reviewMonths<1||reviewMonths>1200))fail(400,'Délai provisoire : nombre entier de 1 à 1200 mois requis.');
  if(mode!=='review'&&reference.length<10)fail(400,'Indiquez la référence de la procédure validée par la commune et le service d’archives compétent.');
  if(reference.startsWith('SRM-RGPD-')&&mode!=='review'&&b.procedureApproved!==true)fail(400,'Confirmez la validation effective de la procédure avant enregistrement.');
  const {groups}=await retentionInventory(db);
- const selected=categories.map(category=>groups.find(g=>g.kind===k&&g.category===category));
+ const selected=scopes.map(s=>groups.find(g=>g.kind===s.kind&&g.category===s.category));
  if(selected.some(g=>!g))fail(404,'Catégorie inconnue dans le corpus.');
- if(selected.length>1){
-  const signature=g=>JSON.stringify([g.recommendation?.mode,g.rule?.mode??null,g.rule?.reference??null,g.rule?.reviewMonths??null]);
-  if(!['events','news'].includes(k)||selected.some(g=>signature(g)!==signature(selected[0])))fail(409,'Les règles de ces catégories diffèrent. Actualisez le tableau et traitez-les séparément.');
- }
- if(Array.isArray(b.categories)&&b.expectedRules){
-  if(selected.some(g=>!Object.hasOwn(b.expectedRules,g.category)||JSON.stringify(g.rule)!==JSON.stringify(b.expectedRules[g.category])))fail(409,'Une règle a été modifiée. Actualisez le tableau.');
+ if(selected.length>1&&(!retentionGroupFamily(selected[0])||selected.some(g=>retentionGroupSignature(g)!==retentionGroupSignature(selected[0]))))fail(409,'Les règles de ces catégories diffèrent. Actualisez le tableau et traitez-les séparément.');
+ if(Array.isArray(b.scopes)||b.expectedRules){
+  if(!b.expectedRules||selected.some(g=>{const key=Array.isArray(b.scopes)?retentionScope(g.kind,g.category):g.category;return !Object.hasOwn(b.expectedRules,key)||JSON.stringify(g.rule)!==JSON.stringify(b.expectedRules[key])}))fail(409,'Une règle a été modifiée. Actualisez le tableau.');
  }
  const at=now(),value=JSON.stringify({mode,reference,reviewMonths,at,actor:user.id});
- await db.batch(categories.flatMap(category=>{
-  const key=RETENTION_RULE_PREFIX+retentionScope(k,category);
+ await db.batch(scopes.flatMap(scope=>{
+  const key=RETENTION_RULE_PREFIX+retentionScope(scope.kind,scope.category);
   return [query(db,"INSERT INTO metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",key,value),query(db,'INSERT INTO audit VALUES(?,?,?,?,?)',uuid(),user.id,'rgpd:retention-rule:'+mode,key,at)];
  }));
  return json({ok:true});
