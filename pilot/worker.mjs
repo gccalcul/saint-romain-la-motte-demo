@@ -135,6 +135,20 @@ async function restrictedMediaSet(db){return new Set((await rows(db,RESTRICTED_I
 const RETIRED_HASH_PREFIX='rgpd:retired-sha256:';
 async function assertUnrestrictedHash(db,sha){if(await isRestrictedHash(db,sha)||await first(db,'SELECT key FROM metadata WHERE key=?',RETIRED_HASH_PREFIX+sha))fail(409,'Fichier identique à un document retiré de la diffusion ou à un original éliminé. Déposez une version réellement corrigée.');}
 // Registre minimal, sans noms de fichiers, contenu OCR ni identité des agents.
+export function validPromotionProof(p){
+ const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/,hash=/^[a-f0-9]{64}$/;
+ return !!(p&&typeof p.id==='string'&&id.test(p.id)&&typeof p.originalHash==='string'&&hash.test(p.originalHash)&&typeof p.finalHash==='string'&&hash.test(p.finalHash)&&p.originalHash!==p.finalHash&&Number.isSafeInteger(p.originalSize)&&Number.isSafeInteger(p.finalSize)&&p.finalSize>0&&p.originalSize>p.finalSize);
+}
+export function unionPromotionProofs(registries){
+ const out=new Map();
+ for(const r of registries)for(const p of r.promotions||[]){
+  if(!validPromotionProof(p))throw Error('Correspondance de promotion invalide.');
+  const clean={id:p.id,originalHash:p.originalHash,finalHash:p.finalHash,originalSize:p.originalSize,finalSize:p.finalSize};
+  out.set(JSON.stringify(clean),clean);
+  if(out.size>100000)throw Error('Trop de correspondances de promotion.');
+ }
+ return [...out.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]);
+}
 export function restoreRegistryFromTables(tables,generatedAt){
  const keys=new Set((tables.metadata||[]).map(x=>x.key)),idPrefix='rgpd:private-media:',hashPrefix='rgpd:private-sha256:',retiredPrefix='rgpd:retired-sha256:',derivedPrefix='rgpd:derived:';
  const ids=[...keys].filter(k=>k.startsWith(idPrefix)).map(k=>k.slice(idPrefix.length)),hashes=new Set([...keys].filter(k=>k.startsWith(hashPrefix)).map(k=>k.slice(hashPrefix.length))),retired=[...keys].filter(k=>k.startsWith(retiredPrefix)).map(k=>k.slice(retiredPrefix.length));
@@ -147,7 +161,13 @@ export function restoreRegistryFromTables(tables,generatedAt){
  for(const id of ids)for(const h of byId.get(id)||[])hashes.add(h);
  const queue=[...hashes],seenIds=new Set();
  for(let i=0;i<queue.length;i++)for(const id of byHash.get(queue[i])||[]){if(seenIds.has(id))continue;seenIds.add(id);for(const h of byId.get(id)||[])if(!hashes.has(h)){hashes.add(h);queue.push(h);}}
- return {format:'srm-restore-registry-v1',generatedAt,restrictedIds:ids.sort(),restrictedHashes:[...hashes].sort(),retiredHashes:retired.sort()};
+ const proofs=[];
+ for(const [id,entry] of promotedMediaMap(tables.media||[],tables.metadata||[])){
+  const j=entry.journal,p={id,originalHash:j.original.sha256,finalHash:j.final.sha256,originalSize:j.original.size,finalSize:j.final.size};
+  if(validPromotionProof(p)&&retired.includes(p.originalHash))proofs.push(p);
+ }
+ const promotions=unionPromotionProofs([{promotions:proofs}]);
+ return {format:'srm-restore-registry-v1',generatedAt,restrictedIds:ids.sort(),restrictedHashes:[...hashes].sort(),retiredHashes:retired.sort(),...(promotions.length?{promotions}:{})};
 }
 export function validateRestoreRegistry(registry){
  const fail=()=>{throw Error('Registre RGPD invalide.');};
@@ -155,6 +175,7 @@ export function validateRestoreRegistry(registry){
  for(const [name,re] of [['restrictedIds',/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/],['restrictedHashes',/^[a-f0-9]{64}$/],['retiredHashes',/^[a-f0-9]{64}$/]]){
   const v=registry[name];if(!Array.isArray(v)||v.length>100000||v.some(x=>typeof x!=='string'||!re.test(x))||new Set(v).size!==v.length)fail();
  }
+ if(registry.promotions!==undefined&&(!Array.isArray(registry.promotions)||registry.promotions.length>100000||registry.promotions.some(p=>!validPromotionProof(p)||!registry.retiredHashes.includes(p.originalHash))))fail();
  return true;
 }
 export function assertRestoreRegistry(tables,registry){
@@ -223,7 +244,7 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
 export function mergeRestoreRegistries(registries,generatedAt){
  const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set()]));
  for(const r of registries){validateRestoreRegistry(r);for(const k of fields)for(const x of r[k])sets[k].add(x);}
- const result={format:'srm-restore-registry-v1',generatedAt,...Object.fromEntries(fields.map(k=>[k,[...sets[k]].sort()]))};validateRestoreRegistry(result);return result;
+ const promotions=unionPromotionProofs(registries);const result={format:'srm-restore-registry-v1',generatedAt,...Object.fromEntries(fields.map(k=>[k,[...sets[k]].sort()])),...(promotions.length?{promotions}:{})};validateRestoreRegistry(result);return result;
 }
 async function currentRestoreRegistry(db){
  const result=await db.batch([query(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%' OR key LIKE 'rgpd:promotion:%'"),query(db,'SELECT id,sha256,mime,processing,object_key,size FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
@@ -248,18 +269,18 @@ export async function syncIndependentRegistry(env){
 async function independentRegistryUnion(env,local){
  if(!env.RGPD_REGISTRY)return local;
  if(env.RGPD_REGISTRY===env.MEDIA)throw Error('Le registre doit être séparé du stockage média.');
- const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set(local[k])]));let cursor,count=0;
+ const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set(local[k])]));let cursor,count=0,promotions=unionPromotionProofs([local]);
  do{
   const page=await env.RGPD_REGISTRY.list({prefix:REGISTRY_PREFIX,limit:100,...(cursor?{cursor}:{})});
   for(const item of page.objects){
    if(++count>5000||!/^srm-registry\/v1\/[a-f0-9]{64}\.json$/.test(item.key)||item.size>20000000)throw Error('Inventaire du registre indépendant invalide.');
    const object=await env.RGPD_REGISTRY.get(item.key);if(!object)throw Error('Registre indépendant incomplet.');
    const raw=await object.text();if(await digest(raw)!==item.key.slice(REGISTRY_PREFIX.length,-5))throw Error('Empreinte du registre indépendant invalide.');
-   const reg=JSON.parse(raw);validateRestoreRegistry(reg);for(const field of fields){for(const x of reg[field])sets[field].add(x);if(sets[field].size>100000)throw Error('Registre indépendant trop volumineux.');}
+   const reg=JSON.parse(raw);validateRestoreRegistry(reg);promotions=unionPromotionProofs([{promotions},reg]);for(const field of fields){for(const x of reg[field])sets[field].add(x);if(sets[field].size>100000)throw Error('Registre indépendant trop volumineux.');}
   }
   cursor=page.truncated?page.cursor:null;if(page.truncated&&!cursor)throw Error('Pagination du registre indépendante incomplète.');
  }while(cursor);
- return mergeRestoreRegistries([{format:'srm-restore-registry-v1',generatedAt:now(),...Object.fromEntries(fields.map(k=>[k,[...sets[k]]]))}],now());
+ return mergeRestoreRegistries([{format:'srm-restore-registry-v1',generatedAt:now(),...Object.fromEntries(fields.map(k=>[k,[...sets[k]]])),...(promotions.length?{promotions}:{})}],now());
 }
 async function exportRestoreRegistry(env,user){
  admin(user);const local=await currentRestoreRegistry(env.DB);
