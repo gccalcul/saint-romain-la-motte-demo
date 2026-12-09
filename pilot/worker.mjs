@@ -383,16 +383,17 @@ async function purgePreflight(env,user,id){
   const duplicates=await first(db,"SELECT count(*) AS n FROM media WHERE sha256=? AND id<>?",original?.sha256||'',id);
   const rules=item.scopes.map(scope=>({kind:scope.kind,category:scope.category,current:scope.current,refs:scope.refs,rule:groups.find(g=>g.kind===scope.kind&&g.category===scope.category)?.rule||null})).sort((a,b)=>a.kind.localeCompare(b.kind)||a.category.localeCompare(b.category));
   const blockers=purgePreflightBlockers(item,original,copy,Number(open?.n),Number(duplicates?.n));
+  if(rules.some(r=>r.rule?.mode!=='web-redundant'||typeof r.rule.reference!=='string'||r.rule.reference.trim().length<10))blockers.push('retention-rule');
   if(await isRestrictedMedia(db,id))blockers.push('restricted');
   const fingerprint=await digest(JSON.stringify({version:1,id,original,copy,rules,blockers}));
   return {item,original,copy,rules,blockers,fingerprint};
  }
- const before=await snapshot(),report={format:'srm-purge-preflight-v1',id,checkedAt:now(),simulation:true,automaticDeletion:false,blockers:[...before.blockers],fingerprint:before.fingerprint,originalSha256:before.original?.sha256||null,copySha256:before.copy?.sha256||null,originalBytes:before.original?.size||0,copyBytes:before.copy?.size||0,rules:before.rules.map(({kind,category,rule})=>({kind,category,reference:rule?.reference||''})),integrityVerified:false};
+ const before=await snapshot(),report={format:'srm-purge-preflight-v1',id,checkedAt:now(),simulation:true,automaticDeletion:false,blockers:[...new Set(before.blockers)],fingerprint:before.fingerprint,originalSha256:before.original?.sha256||null,copySha256:before.copy?.sha256||null,originalBytes:before.original?.size||0,copyBytes:before.copy?.size||0,rules:before.rules.map(({kind,category,rule})=>({kind,category,reference:rule?.reference||''})),integrityVerified:false};
  if(!report.blockers.length){
   try{
    // Lire et hacher les objets réels, séquentiellement, sans les renvoyer.
-   const old=await backupObject(env,before.original);if(fileType(old)!=='application/pdf')throw Error('format');
-   const final=await backupObject(env,before.copy);if(fileType(final)!=='application/pdf')throw Error('format');
+   async function verifyPdf(m){const bytes=await backupObject(env,m);if(fileType(bytes)!=='application/pdf')throw Error('format');}
+   await verifyPdf(before.original);await verifyPdf(before.copy);
    report.integrityVerified=true;
   }catch{report.blockers.push('storage-integrity');}
   const after=await snapshot();
