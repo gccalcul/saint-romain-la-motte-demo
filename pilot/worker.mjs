@@ -211,15 +211,58 @@ export function reconcileRestoreSnapshot(tables,registry,covers=[],coverHashes={
  assertRestoreRegistry(result,merged);
  return {tables:result,covers:retainedCovers,report:{format:'srm-restore-reconciliation-v1',registryGeneratedAt:registry.generatedAt,excluded,neutralized,retainedMedia:result.media.length,retainedCopies:result.media_copies.length}};
 }
-async function exportRestoreRegistry(db,user){
- admin(user);
+export function mergeRestoreRegistries(registries,generatedAt){
+ const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set()]));
+ for(const r of registries){validateRestoreRegistry(r);for(const k of fields)for(const x of r[k])sets[k].add(x);}
+ const result={format:'srm-restore-registry-v1',generatedAt,...Object.fromEntries(fields.map(k=>[k,[...sets[k]].sort()]))};validateRestoreRegistry(result);return result;
+}
+async function currentRestoreRegistry(db){
  const result=await db.batch([query(db,"SELECT key FROM metadata WHERE key LIKE 'rgpd:private-media:%' OR key LIKE 'rgpd:private-sha256:%' OR key LIKE 'rgpd:retired-sha256:%' OR key LIKE 'rgpd:derived:%'"),query(db,'SELECT id,sha256 FROM media'),query(db,'SELECT media_id,sha256 FROM media_copies')]);
  if(result.length!==3||result.some(r=>!Array.isArray(r.results)))fail(503,'Registre indisponible.');
  const tables={metadata:result[0].results,media:result[1].results,media_copies:result[2].results};
  const registry=restoreRegistryFromTables(tables,now());
  assertRestoreRegistry(tables,registry);
+ return registry;
+}
+// Content-addressed snapshots in a separate private store. Identical state
+// writes identical bytes; concurrent or older snapshots cannot replace newer ones.
+const REGISTRY_PREFIX='srm-registry/v1/';
+function canonicalRegistry(registry){return mergeRestoreRegistries([registry],'1970-01-01T00:00:00.000Z');}
+export async function syncIndependentRegistry(env){
+ if(!env.RGPD_REGISTRY||env.RGPD_REGISTRY===env.MEDIA)return {configured:false,synced:false};
+ const reg=canonicalRegistry(await currentRestoreRegistry(env.DB)),raw=JSON.stringify(reg),hash=await digest(raw),key=REGISTRY_PREFIX+hash+'.json';
+ const existing=await env.RGPD_REGISTRY.get(key);
+ if(existing){if(await existing.text()!==raw)throw Error('Registre indépendant : empreinte incohérente.');}
+ else {await env.RGPD_REGISTRY.put(key,raw,{httpMetadata:{contentType:'application/json'}});const verify=await env.RGPD_REGISTRY.get(key);if(!verify||await verify.text()!==raw)throw Error('Registre indépendant non vérifié.');}
+ return {configured:true,synced:true,hash};
+}
+async function independentRegistryUnion(env,local){
+ if(!env.RGPD_REGISTRY)return local;
+ const registries=[local];let cursor,count=0;
+ do{
+  const page=await env.RGPD_REGISTRY.list({prefix:REGISTRY_PREFIX,limit:100,...(cursor?{cursor}:{})});
+  for(const item of page.objects){
+   if(++count>5000||!/^srm-registry\/v1\/[a-f0-9]{64}\.json$/.test(item.key)||item.size>20000000)throw Error('Inventaire du registre indépendant invalide.');
+   const object=await env.RGPD_REGISTRY.get(item.key);if(!object)throw Error('Registre indépendant incomplet.');
+   const raw=await object.text();if(await digest(raw)!==item.key.slice(REGISTRY_PREFIX.length,-5))throw Error('Empreinte du registre indépendant invalide.');
+   registries.push(JSON.parse(raw));
+  }
+  cursor=page.truncated?page.cursor:null;if(page.truncated&&!cursor)throw Error('Pagination du registre indépendante incomplète.');
+ }while(cursor);
+ return mergeRestoreRegistries(registries,now());
+}
+async function exportRestoreRegistry(env,user){
+ admin(user);const local=await currentRestoreRegistry(env.DB);
+ const registry=await independentRegistryUnion(env,local);
  return json(registry,200,{'Content-Disposition':'attachment; filename="srm-registre-retraits.json"'});
 }
+async function registrySyncStatus(env,user){
+ admin(user);if(!env.RGPD_REGISTRY)return json({configured:false,synced:false});
+ try{const local=await currentRestoreRegistry(env.DB),union=await independentRegistryUnion(env,local),canonical=canonicalRegistry(local),key=REGISTRY_PREFIX+await digest(JSON.stringify(canonical))+'.json',stored=await env.RGPD_REGISTRY.get(key);
+ return json({configured:true,synced:!!stored&&await stored.text()===JSON.stringify(canonical),historicalRestrictionsMissingFromDB:JSON.stringify(canonicalRegistry(union))!==JSON.stringify(canonical)});
+ }catch{return json({configured:true,synced:false,error:'Registre indépendant indisponible ou invalide.'});}
+}
+
 export function filterRestrictedMedia(payload,restricted){
  if(!payload||typeof payload!=='object'||!Array.isArray(payload.attachments))return payload;
  const removed=new Set(payload.attachments.filter(a=>restricted.has(a?.id)).map(a=>a.id));
@@ -238,7 +281,8 @@ async function assertPublishableMedia(db,payload){
  const restricted=await restrictedMediaSet(db);
  if(ids.some(id=>restricted.has(id)))fail(409,'Document confidentiel ou en quarantaine : remplacez la pièce jointe par sa version publiable.');
 }
-async function restrictMedia(db,user,b){
+async function restrictMedia(env,user,b){
+ const db=env.DB;
  admin(user);const id=mediaId(b.id);
  if(!await first(db,'SELECT id FROM media WHERE id=?',id))fail(404,'Fichier introuvable.');
  const reason=b.reason;
@@ -246,7 +290,8 @@ async function restrictMedia(db,user,b){
  const stamp=now(),key=PRIVATE_MEDIA_PREFIX+id,value=JSON.stringify({reason,at:stamp,actor:user.id});
  // La restriction ne supprime aucun fichier et ne décide pas de son sort archivistique.
  const result=await db.batch([query(db,"INSERT INTO audit(id,actor,action,target,created_at) SELECT ?,?,'rgpd:media-restricted',?,? WHERE NOT EXISTS(SELECT 1 FROM metadata WHERE key=?)",uuid(),user.id,id,stamp,key),query(db,'INSERT OR IGNORE INTO metadata(key,value) VALUES(?,?)',key,value),query(db,RESTRICTED_CTE+" INSERT OR IGNORE INTO metadata(key,value) SELECT 'rgpd:private-sha256:'||sha,? FROM blocked",JSON.stringify({restricted:true}))]);
- return json({ok:true,id,restricted:true,changed:changed(result[1])});
+ let registrySync;try{registrySync=await syncIndependentRegistry(env);}catch{registrySync={configured:!!env.RGPD_REGISTRY,synced:false};}
+ return json({ok:true,id,restricted:true,changed:changed(result[1]),registrySync});
 }
 function publicAttachments(p){if(!Array.isArray(p.attachments))return p;return {...p,attachments:p.attachments.map(a=>{const {pdfAnalysis,optimized,...rest}=a;return pdfAnalysis?.index===true?{...rest,pdfAnalysis:{index:true,text:pdfAnalysis.text}}:rest})}}
 async function publicData(db){const restricted=await restrictedMediaSet(db);const result={pages:{},news:[],events:[],docs:[],assos:[],settings:{},alert:{},version:1};for(const r of await rows(db,"SELECT kind,item_id,payload FROM documents WHERE kind IN ('pages','settings','alert') OR json_extract(payload,'$.published')=1 ORDER BY kind,item_id")){const p=publicAttachments(filterRestrictedMedia(JSON.parse(r.payload),restricted));if(r.kind==='pages')result.pages[r.item_id]=p;else if(lists.includes(r.kind))result[r.kind].push(p);else result[r.kind]=p}return result}
@@ -655,7 +700,8 @@ async function route(req,env,assets){
   return json({scope:'stored-published-payloads',readOnly:true,items,next:records.length>limit?offset+limit:null});
  }
  if(p==='/api/rgpd/restricted-media'&&method==='GET'){admin(user);const ids=await restrictedMediaSet(db);const items=await rows(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:private-media:%' ORDER BY key");const explicit=new Map(items.map(x=>[x.key.slice(PRIVATE_MEDIA_PREFIX.length),JSON.parse(x.value)]));return json({items:[...ids].sort().map(id=>({id,...(explicit.get(id)||{reason:'duplicate-or-derived'})}))})}
- if(p==='/api/rgpd/restore-registry'&&method==='GET')return exportRestoreRegistry(db,user);
+ if(p==='/api/rgpd/restore-registry'&&method==='GET')return exportRestoreRegistry(env,user);
+ if(p==='/api/rgpd/registry-status'&&method==='GET')return registrySyncStatus(env,user);
  if(p==='/api/rgpd/purge-preflight'&&method==='GET')return purgePreflight(env,user,u.searchParams.get('id'));
  if(p==='/api/media-retention'&&method==='GET'){admin(user);return json(await retentionDashboard(db))}
  if(p==='/api/media-copy/revoke'&&method==='POST'){const v=await body(req);return revokePdfCopy(env,user,v.id)}
@@ -696,7 +742,8 @@ async function route(req,env,assets){
  const b=await body(req);
  if(p==='/api/account'){admin(user);const id=ident(b.id);if(!['active','suspended','refused'].includes(b.status))fail(400,'Statut invalide.');const r=await exec(db,"UPDATE accounts SET status=? WHERE id=? AND role<>'admin'",b.status,id);if(!changed(r))fail(404,'Compte introuvable ou protégé.');if(b.status!=='active')await exec(db,'DELETE FROM sessions WHERE account_id=?',id);await audit(db,user.id,'account:'+b.status,id);return json({ok:true})}
  if(p==='/api/rgpd/retention-rule')return setRetentionRule(db,user,b);
- if(p==='/api/rgpd/restrict-media')return restrictMedia(db,user,b);
+ if(p==='/api/rgpd/restrict-media')return restrictMedia(env,user,b);
+ if(p==='/api/rgpd/registry-sync'){admin(user);return json(await syncIndependentRegistry(env));}
  if(p==='/api/delete-draft')return deleteDraft(db,user,b);
  if(p==='/api/proposal'){
   const k=kind(b.kind),existing=b.proposal_id?await first(db,'SELECT * FROM proposals WHERE id=?',ident(b.proposal_id)):null;
@@ -739,4 +786,4 @@ async function route(req,env,assets){
  if(p==='/api/restore'){admin(user);const k=kind(b.kind),id=ident(b.id),rev=Number(b.revision),base=Number(b.base_revision);if(!Number.isInteger(rev)||!Number.isInteger(base))fail(400,'Version invalide.');const target=await first(db,'SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?',k,id,rev);if(!target)fail(409,'Version introuvable.');await assertPublishableMedia(db,JSON.parse(target.payload));const ctx=await rgpdReviewContext(target.payload,['restore',k,id,rev]);const ack=rgpdReviewDecision(ctx,b.rgpd,ctx.token);const r=await exec(db,'UPDATE documents SET payload=(SELECT payload FROM revisions WHERE kind=? AND item_id=? AND revision=?),revision=revision+1,modified_at=?,actor=? WHERE kind=? AND item_id=? AND revision=? AND EXISTS(SELECT 1 FROM revisions WHERE kind=? AND item_id=? AND revision=?) AND NOT EXISTS (SELECT 1 FROM revisions v,json_each(v.payload,\'$.attachments\') a WHERE v.kind=? AND v.item_id=? AND v.revision=? AND json_extract(a.value,\'$.id\') IN ('+RESTRICTED_IDS+'))',k,id,rev,now(),user.id,k,id,base,k,id,rev,k,id,rev);if(!changed(r))fail(409,'Version introuvable ou contenu modifié.');await audit(db,user.id,ack?'restore:rgpd-reviewed':'restore',k+':'+id);return json({ok:true})}
  fail(404,'Action inconnue.')
 }
-export function createWorker(assets){return {async fetch(req,env){try{return await route(req,env,assets)}catch(e){if(e.status)return json({error:e.message},e.status);console.error('Pilot request failed');return json({error:'Erreur du pilote. Réessayez ou contactez le responsable.'},500)}}}}
+export function createWorker(assets){return {async scheduled(event,env,ctx){ctx.waitUntil(syncIndependentRegistry(env));},async fetch(req,env){try{return await route(req,env,assets)}catch(e){if(e.status)return json({error:e.message},e.status);console.error('Pilot request failed');return json({error:'Erreur du pilote. Réessayez ou contactez le responsable.'},500)}}}}
