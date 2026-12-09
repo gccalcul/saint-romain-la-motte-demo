@@ -302,7 +302,7 @@ async function retentionInventory(db){
  ) SELECT json_extract(a.value,'$.id') AS id,r.kind,COALESCE(NULLIF(json_extract(r.payload,'$.kind'),''),'(sans catégorie)') AS category,
  SUM(CASE WHEN source='current' AND COALESCE(json_extract(r.payload,'$.deleted'),0)=0 AND (r.kind IN ('pages','settings','alert') OR json_extract(r.payload,'$.published')=1) THEN 1 ELSE 0 END) AS current,
  COUNT(*) AS refs FROM records r,json_each(r.payload,'$.attachments') a
- WHERE json_type(a.value,'$.id')='text' GROUP BY id,r.kind,category`);
+ WHERE json_type(a.value,'$.id')='text' GROUP BY json_extract(a.value,'$.id'),r.kind,category`);
  const rules=new Map((await rows(db,"SELECT key,value FROM metadata WHERE key LIKE 'rgpd:retention-rule:%'")).map(x=>[x.key.slice(RETENTION_RULE_PREFIX.length),JSON.parse(x.value)]));
  const byId=new Map(),groups=new Map(),known=new Set(media.map(m=>m.id));
  for(const x of refs){if(!known.has(x.id))continue;const scope={kind:x.kind,category:x.category,current:Number(x.current),refs:Number(x.refs)},key=retentionScope(x.kind,x.category);if(!byId.has(x.id))byId.set(x.id,[]);byId.get(x.id).push(scope);const g=groups.get(key)||{kind:x.kind,category:x.category,files:0,rule:rules.get(key)||null};g.files++;groups.set(key,g);}
