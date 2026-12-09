@@ -238,18 +238,19 @@ export async function syncIndependentRegistry(env){
 }
 async function independentRegistryUnion(env,local){
  if(!env.RGPD_REGISTRY)return local;
- const registries=[local];let cursor,count=0;
+ if(env.RGPD_REGISTRY===env.MEDIA)throw Error('Le registre doit être séparé du stockage média.');
+ const fields=['restrictedIds','restrictedHashes','retiredHashes'],sets=Object.fromEntries(fields.map(k=>[k,new Set(local[k])]));let cursor,count=0;
  do{
   const page=await env.RGPD_REGISTRY.list({prefix:REGISTRY_PREFIX,limit:100,...(cursor?{cursor}:{})});
   for(const item of page.objects){
    if(++count>5000||!/^srm-registry\/v1\/[a-f0-9]{64}\.json$/.test(item.key)||item.size>20000000)throw Error('Inventaire du registre indépendant invalide.');
    const object=await env.RGPD_REGISTRY.get(item.key);if(!object)throw Error('Registre indépendant incomplet.');
    const raw=await object.text();if(await digest(raw)!==item.key.slice(REGISTRY_PREFIX.length,-5))throw Error('Empreinte du registre indépendant invalide.');
-   registries.push(JSON.parse(raw));
+   const reg=JSON.parse(raw);validateRestoreRegistry(reg);for(const field of fields){for(const x of reg[field])sets[field].add(x);if(sets[field].size>100000)throw Error('Registre indépendant trop volumineux.');}
   }
   cursor=page.truncated?page.cursor:null;if(page.truncated&&!cursor)throw Error('Pagination du registre indépendante incomplète.');
  }while(cursor);
- return mergeRestoreRegistries(registries,now());
+ return mergeRestoreRegistries([{format:'srm-restore-registry-v1',generatedAt:now(),...Object.fromEntries(fields.map(k=>[k,[...sets[k]]]))}],now());
 }
 async function exportRestoreRegistry(env,user){
  admin(user);const local=await currentRestoreRegistry(env.DB);
@@ -257,7 +258,7 @@ async function exportRestoreRegistry(env,user){
  return json(registry,200,{'Content-Disposition':'attachment; filename="srm-registre-retraits.json"'});
 }
 async function registrySyncStatus(env,user){
- admin(user);if(!env.RGPD_REGISTRY)return json({configured:false,synced:false});
+ admin(user);if(!env.RGPD_REGISTRY||env.RGPD_REGISTRY===env.MEDIA)return json({configured:false,synced:false});
  try{const local=await currentRestoreRegistry(env.DB),union=await independentRegistryUnion(env,local),canonical=canonicalRegistry(local),key=REGISTRY_PREFIX+await digest(JSON.stringify(canonical))+'.json',stored=await env.RGPD_REGISTRY.get(key);
  return json({configured:true,synced:!!stored&&await stored.text()===JSON.stringify(canonical),historicalRestrictionsMissingFromDB:JSON.stringify(canonicalRegistry(union))!==JSON.stringify(canonical)});
  }catch{return json({configured:true,synced:false,error:'Registre indépendant indisponible ou invalide.'});}
