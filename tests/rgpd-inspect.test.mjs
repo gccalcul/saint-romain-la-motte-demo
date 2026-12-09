@@ -142,3 +142,20 @@ const cases=[
 ];
 for(const [name,p,expected,status] of cases)test(name,()=>{const r=rgpdInspectPayload(p);if(expected)assert.ok(r.findings.some(x=>x.type===expected));else assert.equal(r.findings.length,0);if(status)assert.equal(r.status,status);assert.ok(!JSON.stringify(r).includes('contact@example.invalid'));});
 test('limite',()=>assert.equal(rgpdInspectPayload({body:'x'.repeat(250001)}).status,'incomplete'));
+
+test('Long OCR runs cannot make the email detector scan quadratically',()=>{
+ const started=performance.now();
+ for(const [body,count] of [
+  ['x'.repeat(250001),0],
+  ['x'.repeat(249950)+'@invalide',0],
+  ['x'.repeat(249940)+' contact@example.invalid',1],
+  ['Contact : alice+mairie@example.invalid, bob@example.invalid',2],
+  ['mailto:contact@example.invalid',1],
+  ['x'.repeat(249940)+'@example.invalid',1],
+  ['x@'+'a.'.repeat(124970)+'invalid',1]
+ ]){
+  const report=rgpdInspectPayload({body});
+  assert.equal(report.findings.find(x=>x.type==='email')?.count||0,count);
+ }
+ assert.ok(performance.now()-started<2500,'Email scanning exceeded the conservative CPU budget');
+});
