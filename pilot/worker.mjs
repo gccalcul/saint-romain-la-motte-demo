@@ -585,6 +585,63 @@ async function purgePreflight(env,user,id){
  report.activationRequirements=['archive-procedure-confirmed','backup-expiry-and-restore-guard','atomic-promotion-and-resume-tested'];
  return json(report);
 }
+// F8.1A.7g : primitives candidates, non exposées par route HTTP. Staging vérifié et recette requis.
+export function buildPromotionBatch(p){
+ const idRe=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,hashRe=/^[0-9a-f]{64}$/;
+ const validKey=(key,prefix)=>typeof key==='string'&&key.startsWith(prefix)&&idRe.test(key.slice(prefix.length));
+ if(!p||!idRe.test(p.id)||!validKey(p.originalKey,'originals/')||!validKey(p.finalKey,'originals/')||!validKey(p.copyKey,'optimized/')||p.originalKey===p.finalKey||!hashRe.test(p.originalHash)||!hashRe.test(p.finalHash)||p.originalHash===p.finalHash||!Number.isSafeInteger(p.originalSize)||!Number.isSafeInteger(p.finalSize)||p.finalSize<1||p.finalSize>=p.originalSize||typeof p.actor!=='string'||!p.actor||!idRe.test(p.auditId)||!Number.isFinite(Date.parse(p.at))||!p.approvedAt||!p.approvedBy||!Array.isArray(p.rules)||!p.rules.length||p.rules.length>100)throw Error('Plan de promotion invalide.');
+ const expected=new Map();
+ for(const r of p.rules){
+  if(typeof r.key!=='string'||!r.key.startsWith('rgpd:retention-rule:')||typeof r.value!=='string'||expected.has(r.key))throw Error('Règle invalide.');
+  const v=JSON.parse(r.value);if(v.mode!=='web-redundant'||typeof v.reference!=='string'||v.reference.trim().length<10)throw Error('Règle non validée.');
+  expected.set(r.key,r.value);
+ }
+ const journal={format:'srm-promotion-journal-v1',id:p.id,phase:'promoted-pending-object-cleanup',original:{key:p.originalKey,sha256:p.originalHash,size:p.originalSize},formerCopy:{key:p.copyKey,sha256:p.finalHash,size:p.finalSize},final:{key:p.finalKey,sha256:p.finalHash,size:p.finalSize},at:p.at};
+ const jkey='rgpd:promotion:'+p.id,jvalue=JSON.stringify(journal),rkey=RETIRED_HASH_PREFIX+p.originalHash;
+ const guard=`WITH records(kind,payload,source) AS (
+ SELECT kind,payload,'current' FROM documents UNION ALL SELECT kind,payload,'history' FROM revisions UNION ALL SELECT kind,payload,'proposal' FROM proposals
+ ), scopes(key) AS (
+ SELECT DISTINCT 'rgpd:retention-rule:'||json_array(r.kind,COALESCE(NULLIF(json_extract(r.payload,'$.kind'),''),'(sans catégorie)'))
+ FROM records r,json_each(r.payload,'$.attachments') a WHERE json_extract(a.value,'$.id')=?
+ ), expected(key,value) AS (
+ SELECT json_extract(value,'$.key'),json_extract(value,'$.value') FROM json_each(?)
+ )
+ INSERT INTO metadata(key,value) VALUES (?,CASE WHEN
+ EXISTS(SELECT 1 FROM accounts WHERE id=? AND role='admin' AND status='active')
+ AND EXISTS(SELECT 1 FROM media m JOIN media_copies c ON c.media_id=m.id WHERE m.id=? AND m.mime='application/pdf' AND m.object_key=? AND m.sha256=? AND m.size=? AND c.object_key=? AND c.sha256=? AND c.size=? AND c.status='approved' AND c.approved_at=? AND c.approved_by=?)
+ AND NOT EXISTS(SELECT 1 FROM scopes s LEFT JOIN expected e ON e.key=s.key LEFT JOIN metadata m ON m.key=s.key WHERE e.key IS NULL OR m.value IS NULL OR m.value<>e.value)
+ AND NOT EXISTS(SELECT 1 FROM expected e LEFT JOIN scopes s ON s.key=e.key WHERE s.key IS NULL)
+ AND EXISTS(SELECT 1 FROM documents d,json_each(d.payload,'$.attachments') a WHERE json_extract(a.value,'$.id')=? AND COALESCE(json_extract(d.payload,'$.deleted'),0)=0 AND (d.kind IN ('pages','settings','alert') OR json_extract(d.payload,'$.published')=1))
+ AND NOT EXISTS(SELECT 1 FROM proposals p,json_each(p.payload,'$.attachments') a WHERE p.status IN ('draft','pending') AND json_extract(a.value,'$.id')=?)
+ AND NOT EXISTS(SELECT 1 FROM media WHERE (sha256=? AND id<>?) OR object_key=?)
+ AND NOT EXISTS(SELECT 1 FROM media_copies WHERE sha256=? OR object_key=?)
+ AND ? NOT IN (${RESTRICTED_IDS})
+ AND NOT EXISTS(SELECT 1 FROM metadata WHERE key IN (?,?))
+ THEN ? ELSE NULL END)`;
+ const statements=[
+ {sql:guard,args:[p.id,JSON.stringify(p.rules),jkey,p.actor,p.id,p.originalKey,p.originalHash,p.originalSize,p.copyKey,p.finalHash,p.finalSize,p.approvedAt,p.approvedBy,p.id,p.id,p.originalHash,p.id,p.finalKey,p.originalHash,p.finalKey,p.id,rkey,RETIRED_HASH_PREFIX+p.finalHash,jvalue]},
+ {sql:"UPDATE media SET object_key=?,sha256=?,size=?,processing='ready' WHERE id=? AND object_key=? AND sha256=? AND size=?",args:[p.finalKey,p.finalHash,p.finalSize,p.id,p.originalKey,p.originalHash,p.originalSize]},
+ {sql:"DELETE FROM media_copies WHERE media_id=? AND object_key=? AND sha256=? AND size=? AND status='approved'",args:[p.id,p.copyKey,p.finalHash,p.finalSize]},
+ {sql:"INSERT INTO metadata(key,value) VALUES(?,?)",args:[rkey,JSON.stringify({retired:true})]},
+ {sql:"INSERT INTO audit(id,actor,action,target,created_at) VALUES(?,?,'rgpd:promotion',?,?)",args:[p.auditId,p.actor,p.id,p.at]},
+ {sql:"UPDATE metadata SET value=CASE WHEN EXISTS(SELECT 1 FROM media WHERE id=? AND object_key=? AND sha256=? AND size=? AND processing='ready') AND NOT EXISTS(SELECT 1 FROM media_copies WHERE media_id=?) AND EXISTS(SELECT 1 FROM metadata WHERE key=?) THEN value ELSE NULL END WHERE key=?",args:[p.id,p.finalKey,p.finalHash,p.finalSize,p.id,rkey,jkey]}
+ ];
+ return {journal,statements};
+}
+export async function executePromotionBatch(db,p){
+ const {journal,statements}=buildPromotionBatch(p);
+ const result=await db.batch(statements.map(x=>query(db,x.sql,...x.args)));
+ if(!Array.isArray(result)||result.length!==statements.length||result.some(x=>x.success===false)||!changed(result[1])||!changed(result[2]))throw Error('Résultat de promotion non confirmé : vérifier le journal avant toute reprise.');
+ return journal;
+}
+export function promotionCleanupPlan(m,j,retiredHashes,referencedKeys){
+ if(!verifiedPromotion(m,j)||j.phase!=='promoted-pending-object-cleanup'||!(retiredHashes instanceof Set)||!(referencedKeys instanceof Set)||!retiredHashes.has(j.original.sha256)||retiredHashes.has(m.sha256))return {ready:false,keys:[]};
+ const valid=(o,prefix)=>o&&typeof o.key==='string'&&o.key.startsWith(prefix)&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(o.key.slice(prefix.length))&&/^[a-f0-9]{64}$/.test(o.sha256)&&Number.isSafeInteger(o.size)&&o.size>0;
+ if(!valid(j.original,'originals/')||!valid(j.formerCopy,'optimized/')||j.formerCopy.sha256!==m.sha256||j.formerCopy.size!==m.size||j.original.size<=m.size)return {ready:false,keys:[]};
+ const keys=[j.original.key,j.formerCopy.key];
+ if(new Set(keys).size!==2||keys.includes(m.object_key)||keys.some(k=>referencedKeys.has(k)))return {ready:false,keys:[]};
+ return {ready:true,keys,finalKey:m.object_key};
+}
 async function revokePdfCopy(env,user,id){admin(user);const m=await copyOwner(env.DB,user,id),c=await mediaCopy(env.DB,id);if(!c||c.status!=='approved')fail(409,'Aucune copie validée.');const obj=await env.MEDIA.head(m.object_key);if(!obj||obj.size!==m.size)fail(409,'Original indisponible : retour impossible.');const done=await exec(env.DB,"UPDATE media_copies SET status='pending',approved_at=NULL,approved_by=NULL WHERE media_id=? AND status='approved' AND sha256=?",id,c.sha256);if(!changed(done))fail(409,'Copie déjà modifiée.');await audit(env.DB,user.id,'pdf-copy:reopened',id);return json({copy:copyView(await mediaCopy(env.DB,id))})}
 function retentionCandidate(created,nowIso){const date=new Date(created),nowDate=new Date(nowIso);if(!Number.isFinite(+date)||!Number.isFinite(+nowDate))return false;const year=date.getUTCFullYear()+2,month=date.getUTCMonth(),day=Math.min(date.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());date.setUTCDate(1);date.setUTCFullYear(year);date.setUTCMonth(month);date.setUTCDate(day);return nowDate>=date}
 async function recordMediaDerivation(db,id,parent){if(parent)await exec(db,'INSERT OR IGNORE INTO metadata(key,value) VALUES(?,?)','rgpd:derived:'+id+':'+parent,'{}')}
