@@ -1,0 +1,101 @@
+# Passation technique — développeur / webmaster
+
+**Saint-Romain-la-Motte · document vivant · 9 décembre 2026**
+
+Ce fichier centralise tous les raccordements, paramétrages et contrôles différés vers l'hébergement définitif. Il doit être tenu à jour à chaque développement qui ajoute une dépendance, un secret, une tâche planifiée, une migration, un contrôle de production ou un prérequis d'activation. Ne jamais y inscrire de secret, de donnée municipale privée ni d'identifiant d'accès réel.
+
+## 1. État de départ et règles impératives
+
+- Dépôt : `gccalcul/saint-romain-la-motte-demo`. Branche candidate RGPD : `f8-1-rgpd`. Ne pas confondre code candidat et version en ligne. Lire `DEVLOG.md` et `pilot/production-manifest.json`.
+- Architecture actuelle : Cloudflare Worker, D1 (SQLite), R2, HTML/JS, API et rôles. Le serveur Node.js fourni dans le ZIP est un outil de reprise **locale**, pas un serveur de production prêt à exposer.
+- Priorités : maintenance minimale pour la mairie, coût récurrent faible, continuité de service, réversibilité et minimisation. Ne conserver les originaux que lorsqu'une obligation légale le justifie, ou provisoirement le temps du traitement/du réexamen.
+- Aucun changement sur GC Calcul. Compte, domaine, secrets et stockage de destination appartenant à la commune et isolés des ressources de développement.
+- Aucun déploiement, contrat payant, changement DNS ou suppression réelle sans accord et recette. Les contrôles unitaires du DEVLOG ne valent pas recette intégrée.
+- Les présélections RGPD sont des suggestions de gestion, pas une conformité certifiée. La purge physique et l'antivirus ne sont pas opérationnels à cette date.
+
+**Légende :** « À raccorder » = code/architecture existant à configurer ; « À développer » = fonctionnalité ou adaptation non terminée ; « À valider » = décision, contrôle ou recette nécessaire. Ne cocher une ligne qu'avec preuve datée et responsable identifié.
+
+## 2. Inventaire des raccordements
+
+| ID | Élément | État au 09/12/2026 | Responsable pressenti |
+|---|---|---|---|
+| H01 | Compte municipal, hébergement, domaine et HTTPS | À valider / raccorder | Webmaster + mairie |
+| H02 | Base DB, stockage MEDIA et ressources PDF/OCR | À migrer / raccorder | Développeur |
+| H03 | Secrets, MFA, rôles, révocation, accès de secours | À raccorder / développer et tester | Webmaster + mairie |
+| R01 | Stockage indépendant RGPD_REGISTRY | Adaptateur candidat développé ; à raccorder | Webmaster |
+| R02 | Déclencheur périodique du registre | Handler candidat développé ; à configurer | Webmaster |
+| R03 | Registre indépendant : authenticité, fraîcheur, copie hors compte, compaction | À développer / valider | Développeur |
+| R04 | Antivirus, quarantaine, analyse bloquante | À développer / raccorder | Développeur + hébergeur |
+| R05 | Règles d'archives, durées, DPO et mentions | À valider / compléter | Mairie + DPO + archives |
+| R06 | Promotion de copie et suppression physique reprise sur incident | À développer ; désactivée | Développeur |
+| B01 | Sauvegarde périodique chiffrée hors hébergeur | Export ZIP manuel existant ; automatisation à développer | Webmaster |
+| B02 | Rotation des sauvegardes et restauration sélective | Restauration sélective candidate ; rotation à définir et développer | Webmaster + développeur |
+| M01 | Supervision, alertes, mises à jour, budget | À configurer / tester | Webmaster |
+| Q01 | Audit documentaire, recette sécurité, accessibilité et bascule | À effectuer | Développeur + mairie |
+
+## 3. Hébergement et paramètres (H01–H03)
+
+- [ ] Choisir l'offre après comparaison des coûts complets (HT/TTC, domaine, stockage, trafic, sauvegarde, antivirus, maintenance) et des garanties contractuelles. Voir `pilot/PROMPTS-TRANSFERT.txt`. Vérifier localisation effective des données, sous-traitants, transferts, clauses RGPD, réversibilité et support. Ne pas présumer que la gratuité est garantie.
+- [ ] Créer une instance de recette isolée sur le compte de la commune ; ne pas lier les ressources GC Calcul. Accès nominatifs, MFA du compte hébergeur, procédures de récupération/révocation.
+- [ ] Utiliser le code exact de référence ou un candidat explicitement validé. Construire via `node pilot/build-production.mjs --candidate <nouveau-dossier>` pour les sources divergentes ; ne pas modifier le manifeste de production pour masquer les écarts. Tester les sept modules, les ressources et le retour arrière.
+- [ ] Cloudflare : associer les ressources **DB** (D1), **MEDIA** (R2 privé), le secret **PILOT_PASSWORD** (au moins 20 caractères, nouveau secret) ; ajouter **RGPD_REGISTRY** séparément selon R01. Importer comptes, contenus, révisions, propositions, audit, métadonnées et médias sans doubler les triggers. Vérifier clés, empreintes et comptages, y compris les ressources OCR hébergées par parties selon `pilot/vendor/ocr/manifest.json` et `serveOcr`. Ne pas introduire de secret dans Git.
+- [ ] Autre hébergeur : adapter le runtime Worker, SQLite/D1 et stockage objet, les opérations réellement utilisées (get/head/put/list et future suppression), la planification et le stockage indépendant. Node.js maintenu compatible node:sqlite (minimum 22.13 pour le serveur actuel). Proxy HTTPS, Host/Origin corrects, cookies Secure, CSRF, processus non-root, pare-feu, disque persistant et service supervisé. Ne jamais exposer directement `pilot/backup-server.mjs` ni les dossiers de données. Le serveur local n'implémente pas encore le binding indépendant.
+- [ ] MFA applicative réelle pour les administrateurs, récupération et révocation, expiration de sessions et contrôles par rôle : chantier encore à réaliser/recetter. Le secret général et le mot de passe individuel ne constituent pas une MFA. Tester secrétariat, équipe/élus, associations, anonyme ; limiter les droits des comptes techniques.
+- [ ] Vérifier domaine/zone DNS, certificat HTTPS, URL absolues du pilote, redirections et liens. Préserver MX, SPF, DKIM, DMARC et services non web. Bascule seulement après validation finale.
+
+## 4. Registre indépendant des retraits (R01–R03)
+
+**Implémenté sur la branche candidate :** `syncIndependentRegistry`, `mergeRestoreRegistries`, `reconcileRestoreSnapshot`, `scheduled` dans `pilot/worker.mjs`, export/état dans Conservation documentaire, restauration dans `pilot/restore-backup.mjs`.
+
+- [ ] Raccorder `RGPD_REGISTRY` à un stockage **privé réellement distinct de MEDIA et du cycle de restauration DB**. Sur Cloudflare : bucket R2 dédié, pas d'URL publique, droits de lecture/écriture limités. Aucun bucket créé à ce stade. Sur VPS : stockage indépendant et adaptateur compatible, hors dossier restauré.
+- [ ] Configurer un déclencheur régulier (proposition : une fois par jour ; fuseau de planification à confirmer, UTC pour le Cron Cloudflare) appelant le handler `scheduled`. La synchronisation est également tentée lors de chaque retrait.
+- [ ] Initialiser depuis le tableau Conservation documentaire ou `POST /api/rgpd/registry-sync`. Vérifier `GET /api/rgpd/registry-status` (admin) : configured=true, synced=true, historicalRestrictionsMissingFromDB=false. L'export `GET /api/rgpd/restore-registry` consolide la base et les états indépendants. Ne pas confondre statut d'une photo enregistrée avec preuve d'exhaustivité.
+- [ ] Mettre en place une copie du registre hors compte hébergeur, contrôle d'authenticité et de fraîcheur, surveillance des échecs et preuve de persistance **avant** une purge. Les instantanés adressés par SHA-256 sous `srm-registry/v1/` évitent l'écrasement d'un état plus récent par un état ancien ; le hash seul ne prouve ni authenticité ni absence d'omission. La date canonique neutre n'est pas une date de fraîcheur.
+- [ ] Définir compaction/rétention sans perte des restrictions nécessaires, mesurer le coût et les limites de lecture de tous les états (l'export relit les objets). Ne pas appliquer une règle de cycle de vie qui efface arbitrairement l'historique du registre.
+- [ ] Recette : restriction d'un fichier témoin ; panne du stockage indépendant ; retrait public toujours effectif, alerte visible ; rétablissement et relance ; restauration d'une ancienne base sans perte des retraits. Une restauration brute D1 n'applique pas automatiquement la réconciliation. Aucun retour en ligne d'une base divergente ; privilégier la restauration sélective des contenus sains.
+
+## 5. Antivirus et quarantaine (R04)
+
+- [ ] Choisir et chiffrer le moteur lors du choix de l'hébergeur. Piste privilégiée : ClamAV hébergé côté serveur, sans agent à installer sur les postes de la mairie. Logiciel libre ne signifie pas hébergement gratuit. L'estimation antérieure de 5 USD/mois était une base indicative d'offre Workers payante, **pas** un devis du coût total de l'antivirus. Vérifier ressources, stockage, CPU/RAM, mises à jour, trafic, quotas et coût annuel réel. Autre solution seulement après examen de confidentialité et de coût.
+- [ ] Développer/raccorder le connecteur d'analyse bloquante : quarantaine privée avant diffusion, analyse des octets réellement publiés (originaux/copies/versions anonymisées/couvertures concernées), cache par empreinte et invalidation si changement du fichier. Inclure imports directs, restaurations et anciens médias. Aucun verdict « sain » simulé en production.
+- [ ] Mettre à jour automatiquement les signatures, vérifier santé/âge des signatures, délais et reprise ; refuser la publication d'un fichier infecté, non analysable, chiffré sans contrôle ou non scanné, y compris en cas de panne. Autoriser la conservation du brouillon privé et les usages indépendants du site. Ne pas ouvrir les fichiers suspects pour vérification visuelle.
+- [ ] Aucun transfert vers un service public d'analyse (ex. VirusTotal). Tout prestataire externe, localisation et sous-traitance à valider avec DPO. Conserver PDF.js et OCR local/embarqué autant que possible.
+- [ ] Tests : EICAR dans une instance isolée, fichier sain, faux positif/procédure de traitement, fichier trop volumineux, panne, signatures périmées, changement de copie, accès direct et publication/restore. Les vérifications de format, métadonnées et SHA-256 déjà codées **ne constituent pas un antivirus**.
+
+## 6. Conservation et conformité (R05–R06)
+
+- [ ] Valider avec commune, DPO et service d'archives compétent les règles par catégorie, références de procédure, durées d'utilité, sort final et autorisations d'élimination applicables. Le délai provisoire de six mois proposé à l'écran est un délai de réexamen modifiable, pas une durée légale CNIL. Conserver l'original légal ailleurs lorsque nécessaire ; ne pas multiplier les copies sans raison.
+- [ ] Compléter mentions légales/confidentialité, registre de traitements, contacts DPO/droits des personnes, retrait des données, contrats, incidents et notification selon obligations applicables, traceurs, accessibilité/RGAA et droits de diffusion. Faire approuver les textes et procédures, sans inventer coordonnées.
+- [ ] Recetter l'audit documentaire et l'anonymisation : OCR, détection des alertes, images, texte caché, métadonnées, index, couvertures, doublons, liens, révisions/restauration, droits des rôles. Les contrôles textuels ne garantissent pas la détection exhaustive ; les images et données recopiées hors références restent à examiner.
+- [ ] Développer la promotion atomique de la copie optimisée approuvée avec identifiant/lien stable, contrôle d'intégrité et verrou/concurrence, journal de reprise de suppression objet. Distinguer une compression équivalente d'une anonymisation. Traiter originaux, dérivés, historiques, index, sauvegardes et empreintes sans fuite ni réapparition. La procédure `GET /api/rgpd/purge-preflight?id=...` est une **simulation non destructive**, pas une autorisation d'effacer.
+- [ ] Interdire toute purge tant que le registre indépendant et le cycle des sauvegardes ne sont pas validés, que les preuves légales ne sont pas réunies et que le moteur de suppression n'est pas recetté sur copie isolée.
+
+## 7. Sauvegardes et restauration (B01–B02)
+
+- [ ] Automatiser les sauvegardes cohérentes DB + médias + logiciel, chiffrées, sur support hors hébergeur ; secrets et clés protégés séparément. Fréquence, RPO/RTO et durée/rotation à faire approuver ; l'export ZIP manuel est non chiffré et ne contient pas sessions ni secret général.
+- [ ] Mettre en place rotation/suppression des anciennes sauvegardes selon procédure validée. Respecter les obligations d'archives : une sauvegarde technique ne remplace pas l'archive légale. Ne pas effacer de données archivistiques sans autorisation. Prévoir le sort des ZIP déjà téléchargés et des copies locales ; ils ne sont pas modifiés automatiquement.
+- [ ] Tester sur données fictives et sauvegarde privée autorisée avec le logiciel courant : `node restore.mjs instance --backup-dir "<ZIP extrait>" --registry "<registre courant indépendant.json>" --require-registry`. Dans le dépôt, utiliser `pilot/restore-backup.mjs`. Node compatible node:sqlite requis. Le registre ne doit pas se trouver dans le dossier du ZIP. `SRM_CURRENT_REGISTRY` et `SRM_REQUIRE_CURRENT_REGISTRY=1` sont aussi pris en charge.
+- [ ] Vérifier le manifeste, les comptes, l'intégrité SQLite, les médias, les liens, l'historique et le rapport `rapport-restauration-rgpd.json`. Les fichiers affectés restent exclus de l'instance et les contenus liés neutralisés ; le reste doit fonctionner. Vérifier les informations recopiées indépendamment des références. Les vieux ZIP peuvent embarquer un script qui ignore ces contrôles ; ne jamais republier leur logiciel directement. Sans registre actuel, reprise locale isolée de test uniquement.
+- [ ] Tester la récupération après panne, restauration antérieure à un retrait, registre corrompu/manquant, écriture concurrente et sauvegarde partielle. Ne pas bloquer tout le site pour quelques documents concernés ; réserver le refus global à l'impossibilité d'une reprise sécurisée/intègre. Tenir un compte rendu de restauration périodique.
+
+## 8. Exploitation et réception (M01–Q01)
+
+- [ ] Supervision des erreurs, saturation/quotas, stockage, échéances de certificat, sauvegardes, scanner et registre. Alertes techniques au webmaster ; solliciter la mairie uniquement pour décision métier ou incident. Limiter les données personnelles dans les journaux ; définir leurs durées.
+- [ ] Définir responsables, accès de secours, mises à jour de sécurité des dépendances/OS, tests de régression et procédure de rollback. Audit de sécurité indépendant recommandé avant ouverture. Budgets/alertes de consommation validés ; aucun montant garanti à ce stade.
+- [ ] Lancer les tests du dépôt avec un Node compatible (dont node:sqlite) et les contrôles du build candidat ; exécuter des essais HTTP authentifiés, navigateurs/mobile, PDF/OCR, performances et sauvegardes réelles sur environnement isolé. Lire les limites de chaque lot du DEVLOG : les assertions extraites/simulées ne suffisent pas.
+- [ ] Auditer le corpus effectivement migré (comptages et empreintes), corriger les alertes, vérifier fichiers sensibles et droits. Pas de purge ni de transfert à un tiers pendant l'audit.
+- [ ] Avant mise en ligne : faire approuver la recette technique, la conformité, les responsabilités, le coût et les modalités de transfert. Geler les écritures le temps du dernier export, vérifier le registre actuel, restaurer sélectivement, comparer les écarts, puis basculer le DNS sur accord. Plan de retour arrière code + données sans réintroduire de fichiers retirés ni perdre de nouvelles contributions. Mettre à jour la visite guidée et la documentation.
+
+## 9. Suivi de recette à compléter (sans secrets)
+
+| ID | Responsable | Date | Preuve / référence non sensible | Résultat |
+|---|---|---|---|---|
+| H01–H03 | À désigner | — | — | Non réceptionné |
+| R01–R03 | À désigner | — | — | Non réceptionné |
+| R04–R06 | À désigner | — | — | Non réceptionné |
+| B01–B02 | À désigner | — | — | Non réceptionné |
+| M01–Q01 | À désigner | — | — | Non réceptionné |
+
+**Références :** `DEVLOG.md` (état détaillé et tests), `pilot/BACKUP-README.txt` (reprise), `pilot/PROMPTS-TRANSFERT.txt` (migration guidée), `pilot/production-manifest.json` (référence déployée), `tests/rgpd-*.test.mjs`.
+
+**Règle de maintenance :** à chaque nouvelle fonctionnalité, ajouter ici son raccordement éventuel, la configuration attendue, les tests et le statut réel. Tenir le DEVLOG synchronisé. Quand un point est résolu, noter la preuve et la date ; ne pas simplement supprimer la ligne.
