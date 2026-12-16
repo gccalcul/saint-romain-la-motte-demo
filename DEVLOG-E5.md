@@ -11,3 +11,5 @@ Le contrôle SHA-256 a comparé les 12 médias de la publication E4 d’origine 
 Les 139 copies WebP retrouvées à l’identique dans le catalogue totalisent 136 424 952 octets de moins que les fichiers source rapprochés par nom. Le gain est positif pour chaque fichier. Cette mesure compare la taille des fichiers et ne mesure pas l’espace libéré dans le stockage.
 
 La carte générale des Balades a été remplacée volontairement par la version finale sans flèches, publiée le 8 décembre à la révision 3 de la page. L’ancienne carte est conservée dans l’historique. Voir le jalon E7.5 dans [DEVLOG.md](DEVLOG.md).
+
+Le rapprochement de l’historique a retrouvé 237 rattachements sur les dernières révisions de 30 pages, chacun avec texte alternatif, crédit et légende. Les dix nouveaux médias de la reprise ont aussi leurs trois champs renseignés dans les brouillons. Ces contrôles portent sur les données enregistrées. Les vérifications de rendu couvrent un ensemble de pages et d’aperçus, décrit ci-dessus.
