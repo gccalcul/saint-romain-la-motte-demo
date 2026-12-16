@@ -15,3 +15,5 @@ Les 139 copies WebP retrouvées à l’identique dans le catalogue totalisent 13
 La carte générale des Balades a été remplacée volontairement par la version finale sans flèches, publiée le 8 décembre à la révision 3 de la page. L’ancienne carte est conservée dans l’historique. Voir le jalon E7.5 dans [DEVLOG.md](DEVLOG.md).
 
 Le rapprochement de l’historique a retrouvé 237 rattachements sur les dernières révisions de 30 pages, chacun avec texte alternatif, crédit et légende. Les dix nouveaux médias de la reprise ont aussi leurs trois champs renseignés dans les brouillons. Ces contrôles portent sur les données enregistrées. Les vérifications de rendu couvrent un ensemble de pages et d’aperçus, décrit ci-dessus.
+
+Une copie WebP qualité 95 de la photo d’archives de la Fête des classes a remplacé le PNG dans le même bloc du brouillon. Le gain mesuré est de 2 876 528 octets. Le crédit, la légende et le texte alternatif ont été repris. L’enregistrement serveur et le chargement à 375 px de largeur utile dans l’aperçu administratif ont été vérifiés. La copie du clocher déjà utilisée sur Compostelle a été réutilisée sans nouvel import.
