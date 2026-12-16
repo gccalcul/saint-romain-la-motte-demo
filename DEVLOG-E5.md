@@ -1,0 +1,7 @@
+# DEVLOG E5 — migration des images
+
+Le tri complémentaire a abouti à une décision pour chacune des 83 références examinées. Dix visuels ont été ajoutés dans six brouillons lors de la reprise. Le chargement de leurs aperçus administratifs a été contrôlé sur ordinateur et à 375 px de largeur utile.
+
+Les copies WebP qualité 95 ont été retenues lorsque leur poids diminuait. La photo de l’entrée du centre de loisirs économise 486 605 octets. Les cartes et documents illustrés ont été conservés dans leur format source. Les crédits, légendes et textes alternatifs ont été renseignés sur les nouveaux rattachements.
+
+Le contrôle mobile public a couvert notamment les cartes postales, Paysages et Compostelle. La comparaison au corpus initial distinct de 235 images et le contrôle exhaustif du rendu restent ouverts.
