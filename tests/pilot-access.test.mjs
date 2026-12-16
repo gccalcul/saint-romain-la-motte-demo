@@ -138,3 +138,28 @@ test('pilote: accès administrateur et publication atomique SQLite',async t=>{
  assert.equal(sql.prepare("SELECT count(*) AS n FROM revisions WHERE kind='news' AND item_id='fixture-news'").get().n,1);
  assert.equal((await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:'prop',decision:'published'}})).status,409);
 });
+
+test('pilote: droits du raccourci contrôlés par la session réelle et sa cible',async t=>{
+ const {req}=fixture(t);const access=async(role,kind,id)=>{const r=await req('/api/editor-access?kind='+kind+'&id='+id,{role});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');assert.equal(r.headers.get('WWW-Authenticate'),null);return (await r.json()).canEdit};
+ for(const role of [undefined,'team','association','expired','suspended'])assert.equal(await access(role,'pages','seances'),false);
+ assert.equal(await access('admin','pages','seances'),true);
+ assert.equal(await access('admin','pages','seance-cm-2026-04-07'),true);
+ assert.equal(await access('admin','pages','seance-cm-2026-02-31'),false);
+ assert.equal(await access('association','assos','club'),true);
+ assert.equal(await access('association','assos','other'),false);
+});
+test('pilote: nouvelle page dynamique et date de séance dans le circuit de publication',async t=>{
+ const {req,sql}=fixture(t);
+ const save=(role,kind,item_id,payload)=>req('/api/proposal',{auth:true,role,method:'POST',body:{kind,item_id,base_revision:0,status:'pending',payload}});
+ const payload={editorialTitle:'Séances fictives',intro:'Présentation',body:'Complément'};
+ assert.equal((await save('team','pages','seances',payload)).status,403);
+ assert.equal((await save('admin','pages','rubrique-inexistante',payload)).status,400);
+ const saved=await save('admin','pages','seances',payload);assert.equal(saved.status,201,await saved.clone().text());const prop=await saved.json();
+ assert.equal(sql.prepare("SELECT count(*) n FROM documents WHERE kind='pages' AND item_id='seances'").get().n,0);
+ const checked=await req('/api/rgpd/review-check?id='+prop.id,{auth:true,role:'admin'});assert.equal(checked.status,200);const report=await checked.json();
+ const published=await req('/api/review',{auth:true,role:'admin',method:'POST',body:{id:prop.id,decision:'published',modified_at:report.modified_at,rgpd:{token:report.token,checked:true,reason:'Contrôle de la contribution fictive'}}});assert.equal(published.status,200,await published.clone().text());
+ const pub=await (await req('/api/public')).json();assert.equal(pub.pages.seances.editorialTitle,'Séances fictives');assert.equal(pub.pages.seances.intro,'Présentation');
+ const doc={title:'PV fictif',kind:'Conseil municipal',date:'2026-04-06',sessionDate:'2026-04-07',body:'Texte fictif'};
+ assert.equal((await save('admin','docs','new-doc-invalid',{...doc,sessionDate:'2026-02-31'})).status,400);
+ const d=await save('admin','docs','new-doc',doc);assert.equal(d.status,201,await d.clone().text());assert.equal(JSON.parse(sql.prepare("SELECT payload FROM proposals WHERE item_id='new-doc'").get().payload).sessionDate,'2026-04-07');
+});
