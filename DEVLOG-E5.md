@@ -9,3 +9,5 @@ Le contrôle mobile public a couvert notamment les cartes postales, Paysages et 
 Le contrôle SHA-256 a comparé les 12 médias de la publication E4 d’origine aux fichiers source E5, sans correspondance exacte. La page Châteaux actuelle réutilise une image également présente dans les sources de Grands Couverts. Les empreintes identiques ne repèrent pas les versions recompressées.
 
 Les 139 copies WebP retrouvées à l’identique dans le catalogue totalisent 136 424 952 octets de moins que les fichiers source rapprochés par nom. Le gain est positif pour chaque fichier. Cette mesure compare la taille des fichiers et ne mesure pas l’espace libéré dans le stockage.
+
+La carte générale des Balades a été remplacée volontairement par la version finale sans flèches, publiée le 8 décembre à la révision 3 de la page. L’ancienne carte est conservée dans l’historique. Voir le jalon E7.5 dans [DEVLOG.md](DEVLOG.md).
