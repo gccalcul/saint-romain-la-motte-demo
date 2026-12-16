@@ -1,7 +1,7 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "e82b6791-dc7a-4503-ad3f-63cd5574a5a1",
-  "deployment": "20c6e790-f58c-4c5a-9694-142c55bda7f8",
+  "version": "bc20217c-d0d2-4506-b4e3-7682829f79ff",
+  "deployment": "e657b2cb-5ef0-42b7-a287-2282e1800da2",
   "verifiedDate": "2026-12-16",
   "mainModule": "entry.mjs",
   "modules": {
@@ -19,9 +19,9 @@
     },
     "site.html": {
       "source": "site.html",
-      "bytes": 977566,
-      "git": "cce796bd20f85b11d52148519106b6745083085e",
-      "sha256": "27633cbc179830a5212438b18c9e76de96bc1efdc614c803cb2d26ebe566914c"
+      "bytes": 978151,
+      "git": "f2c44e6b94358b592c5f2d3d0e60efc35399a34c",
+      "sha256": "3bb2d656d682bd6572fef26cf915191b76b6f67c17cf88cd9f92c2892efafbb5"
     },
     "admin.html": {
       "source": "gestion.html",
