@@ -7,3 +7,5 @@ Les copies WebP qualité 95 ont été retenues lorsque leur poids diminuait. La 
 Le contrôle mobile public a couvert notamment les cartes postales, Paysages et Compostelle. La comparaison au corpus initial distinct de 235 images et le contrôle exhaustif du rendu restent ouverts.
 
 Le contrôle SHA-256 a comparé les 12 médias de la publication E4 d’origine aux fichiers source E5, sans correspondance exacte. La page Châteaux actuelle réutilise une image également présente dans les sources de Grands Couverts. Les empreintes identiques ne repèrent pas les versions recompressées.
+
+Les 139 copies WebP retrouvées à l’identique dans le catalogue totalisent 136 424 952 octets de moins que les fichiers source rapprochés par nom. Le gain est positif pour chaque fichier. Cette mesure compare la taille des fichiers et ne mesure pas l’espace libéré dans le stockage.
