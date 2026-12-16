@@ -1,8 +1,8 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "641a1ef5-5070-41cc-8fed-03462549cd6b",
-  "deployment": "9fd434ba-25cb-4596-8f68-4f1e3e35761c",
-  "verifiedDate": "2026-12-09",
+  "version": "d20143c8-befe-48e2-baf1-b1a0d9bc8fdc",
+  "deployment": "73d1d114-af77-4bfc-9208-b91b7ec6091c",
+  "verifiedDate": "2026-12-16",
   "mainModule": "entry.mjs",
   "modules": {
     "entry.mjs": {
@@ -19,15 +19,15 @@
     },
     "site.html": {
       "source": "site.html",
-      "bytes": 969402,
-      "git": "1285bb041e2e04ed258f3f0c23bcd3b81d269e9c",
-      "sha256": "ba639b15f6dd76609e8a1709fd0315131168fd6696883c10961c4013b9a83bd9"
+      "bytes": 976609,
+      "git": "7c3f76c563e52cb8b7841e8ad1ba6087b50258fe",
+      "sha256": "5a87a199737f976d71f15ed90f2653054816849e0edfe4b01e831e5bc746d527"
     },
     "admin.html": {
       "source": "gestion.html",
-      "bytes": 273964,
-      "git": "bd1b809a43e6162b7bca2308cb7c23b4a213bd93",
-      "sha256": "a81c06d483d978bf9e1be16d89959986cec790a40cd1b5368976148fc47dd8bc"
+      "bytes": 274320,
+      "git": "d977ef0f7e67bd2e17907cb36cdb5db19390be29",
+      "sha256": "7d867d283d1953a99801001ae59fccb0a07f5313137d74617ccfba1e1091df2a"
     },
     "pdf-engine.txt": {
       "source": "vendor/pdfjs/pdf.min.mjs",
