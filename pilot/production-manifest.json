@@ -1,7 +1,7 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "bc20217c-d0d2-4506-b4e3-7682829f79ff",
-  "deployment": "e657b2cb-5ef0-42b7-a287-2282e1800da2",
+  "version": "42562456-1542-4ce4-a4ce-7ebace426a20",
+  "deployment": "b2095144-f04b-428b-ad42-c9919ef89ee6",
   "verifiedDate": "2026-12-16",
   "mainModule": "entry.mjs",
   "modules": {
@@ -13,21 +13,21 @@
     },
     "worker.mjs": {
       "source": "worker.mjs",
-      "bytes": 155642,
-      "git": "6b3f113e18407280a7fd18100856445af1d61fbd",
-      "sha256": "debd08a48a615545795deadec4ac9533b8c26ea4113a6ef07fcf21b49ccb3c48"
+      "bytes": 158020,
+      "git": "cbefa66e206fe4362a4a1561f9563fe5d64a3260",
+      "sha256": "508474fd3d3287243dd3529fc05445309bee7e226a29b1e094be4cf71e9a9332"
     },
     "site.html": {
       "source": "site.html",
-      "bytes": 978151,
-      "git": "f2c44e6b94358b592c5f2d3d0e60efc35399a34c",
-      "sha256": "3bb2d656d682bd6572fef26cf915191b76b6f67c17cf88cd9f92c2892efafbb5"
+      "bytes": 982795,
+      "git": "231cc2552217d3a53f65d695200b2167f81ea5b3",
+      "sha256": "e80abf48237eae6f1245771f5f43522fd05c134964dac4b192d88180c9fcc350"
     },
     "admin.html": {
       "source": "gestion.html",
-      "bytes": 274320,
-      "git": "d977ef0f7e67bd2e17907cb36cdb5db19390be29",
-      "sha256": "7d867d283d1953a99801001ae59fccb0a07f5313137d74617ccfba1e1091df2a"
+      "bytes": 286241,
+      "git": "3515d0a70764ea5798c7478de760555e671fa463",
+      "sha256": "25220476e3bf555a050dceb4528cf7dd2980ea1ce4df2241f39b5523441c2632"
     },
     "pdf-engine.txt": {
       "source": "vendor/pdfjs/pdf.min.mjs",
@@ -43,9 +43,9 @@
     },
     "backup-runtime.txt": {
       "source": "generated:build-backup-runtime.mjs",
-      "bytes": 211575,
-      "git": "5fdcc6860d9cc1e014cc9c254079e835eebd8229",
-      "sha256": "a94d400ac71b60bbc94ccbbcd55ddb7ee25c793681654f7460d55f3284529a8a"
+      "bytes": 214091,
+      "git": "564642bfea2218f3a69e80935b4882bbef24ee26",
+      "sha256": "4eb68d5994cd3a703e26cdd3029ada1986f4f0b13b8000154917bb1f32cdc5b7"
     }
   }
 }
