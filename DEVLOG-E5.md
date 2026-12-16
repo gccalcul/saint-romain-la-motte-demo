@@ -4,7 +4,9 @@ Le tri complémentaire a abouti à une décision pour chacune des 83 référence
 
 Les copies WebP qualité 95 ont été retenues lorsque leur poids diminuait. La photo de l’entrée du centre de loisirs économise 486 605 octets. Les cartes et documents illustrés ont été conservés dans leur format source. Les crédits, légendes et textes alternatifs ont été renseignés sur les nouveaux rattachements.
 
-Le contrôle mobile public a couvert notamment les cartes postales, Paysages et Compostelle. La comparaison au corpus initial distinct de 235 images et le contrôle exhaustif du rendu restent ouverts.
+Le contrôle mobile public a couvert notamment les cartes postales, Paysages et Compostelle. Le contrôle exhaustif du rendu reste ouvert.
+
+Le chiffre initial de 235 est traité comme un ancien décompte probable du même dossier de migration. Le dossier et le rapport recensent 289 fichiers image. Le contrôle SHA-256 a identifié 279 contenus distincts et 10 copies exactes.
 
 Le contrôle SHA-256 a comparé les 12 médias de la publication E4 d’origine aux fichiers source E5, sans correspondance exacte. La page Châteaux actuelle réutilise une image également présente dans les sources de Grands Couverts. Les empreintes identiques ne repèrent pas les versions recompressées.
 
