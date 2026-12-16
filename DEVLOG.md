@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 16 décembre 2026  
-Version de référence du site unique : **Worker 94 — accès direct aux séances** (`e82b6791-dc7a-4503-ad3f-63cd5574a5a1`), actif à 100 %.
+Version de référence du site unique : **Worker 95 — textes des fiches dans les séances** (`bc20217c-d0d2-4506-b4e3-7682829f79ff`), actif à 100 %.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -1035,3 +1035,9 @@ Les tâches ci-dessous sont conservées pour leur détail technique. En cas de d
 
 - Sur Conseil municipal, encadré Documents utiles : bouton « Séances du conseil municipal » placé immédiatement au-dessus de « Délibérations du conseil », inchangé. Nouvelle route `#/seances`, liste dynamique de tous les dossiers du conseil (32 au 16/12, années 2026–2024), tri décroissant, sans filtrer sur la présence d'un type de document particulier. Seul site.html modifié ; aucune donnée, administration ni ressource changée.
 - Worker 94 `e82b6791-dc7a-4503-ad3f-63cd5574a5a1`, déploiement `20c6e790-f58c-4c5a-9694-142c55bda7f8` à 100 %, manifeste synchronisé. Vérification navigateur à 390 px : ordre exact des deux boutons, clic vers 32 dossiers, clic vers séance du 07/04/2026 avec 13 documents, aucun débordement horizontal ni erreur JS. Pas de recette générale supplémentaire.
+
+
+### V95 — Textes des documents dans les dossiers de séance (16 décembre 2026)
+
+- Sous les liens PDF de chaque fiche du dossier, affichage dynamique du texte publié de la fiche (blocs textuels, ou body pour les anciennes fiches sans blocs), mise en forme Markdown conservée, sans répétition des médias ni duplication de données. Le lien individuel reste après le texte. Les 346 fiches publiques des catégories concernées ont un body ; 36 comportent des blocs, tous de type text au moment du contrôle (deux fiches hors séance). Les corrections futures des textes publiés sont reprises automatiquement dans le dossier. Aucune réécriture, publication de brouillon ou modification des données.
+- Worker 95 `bc20217c-d0d2-4506-b4e3-7682829f79ff`, déploiement `e657b2cb-5ef0-42b7-a287-2282e1800da2` à 100 %. Seul site.html modifié ; sources et manifeste Git synchronisés. Contrôle navigateur 390 px : quatre séances (CM 07/04/2026, 14/09/2026, CCAS 08/04/2024, CME 17/01/2026), 29 textes sur 29 identiques au rendu attendu des fiches et placés après les liens PDF lorsqu'ils existent, aucune erreur JS ni débordement horizontal. Pas de recette générale supplémentaire.
