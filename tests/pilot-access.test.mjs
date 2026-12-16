@@ -163,3 +163,26 @@ test('pilote: nouvelle page dynamique et date de séance dans le circuit de publ
  assert.equal((await save('admin','docs','new-doc-invalid',{...doc,sessionDate:'2026-02-31'})).status,400);
  const d=await save('admin','docs','new-doc',doc);assert.equal(d.status,201,await d.clone().text());assert.equal(JSON.parse(sql.prepare("SELECT payload FROM proposals WHERE item_id='new-doc'").get().payload).sessionDate,'2026-04-07');
 });
+
+test('pilote: suppression éditoriale réversible, accès et médias',async t=>{
+ const {req,sql}=fixture(t);const stamp='2026-01-01T00:00:00.000Z';
+ const insert=sql.prepare('INSERT INTO documents VALUES(?,?,?,?,?,?)');
+ insert.run('pages','seances',1,JSON.stringify({body:'Présentation fictive',attachments:[{id:ids.pub,type:'image'}]}),stamp,'admin');
+ // Remove the other public reference from the fixture, preserving the media itself.
+ sql.prepare("UPDATE documents SET payload=?,revision=2 WHERE kind='docs' AND item_id='public'").run(JSON.stringify({title:'Publié',published:true,attachments:[]}));
+ const del=(role,kind,id,base_revision=1)=>req('/api/delete-content',{auth:true,role,method:'POST',body:{kind,id,base_revision}});
+ assert.equal((await del('team','pages','seances')).status,403);
+ assert.equal((await del('admin','pages','accueil')).status,400);
+ assert.equal((await del('admin','settings','main')).status,400);
+ assert.equal((await del('admin','pages','seances',2)).status,409);
+ assert.equal((await del('admin','pages','seances')).status,200);
+ assert.equal((await (await req('/api/public')).json()).pages.seances,undefined);
+ assert.equal((await req('/media/'+ids.pub)).status,404);
+ assert.equal((await req('/media/'+ids.pub,{auth:true,role:'admin'})).status,200);
+ assert.equal(sql.prepare("SELECT count(*) n FROM revisions WHERE kind='pages' AND item_id='seances'").get().n,2);
+ const report=await (await req('/api/rgpd/review-check?kind=pages&id=seances&revision=1',{auth:true,role:'admin'})).json();
+ const restored=await req('/api/restore',{auth:true,role:'admin',method:'POST',body:{kind:'pages',id:'seances',revision:1,base_revision:2,rgpd:{token:report.token,checked:true,reason:'Contrôle de la contribution fictive'}}});
+ assert.equal(restored.status,200,await restored.clone().text());
+ assert.equal((await (await req('/api/public')).json()).pages.seances.body,'Présentation fictive');
+ assert.equal((await req('/media/'+ids.pub)).status,200);
+});
