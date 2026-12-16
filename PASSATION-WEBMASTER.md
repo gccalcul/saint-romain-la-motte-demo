@@ -2,7 +2,7 @@
 
 > Actualisation du 9 décembre 2026 : le socle applicatif RGPD testé est déployé sur le Worker pilote existant. Aucun registre externe, cron, purge, rotation automatique ni service antivirus activé. Les outils de sauvegarde autonome et de récupération administrative locale sont livrés dans le dépôt ; la récupération D1 à distance et la MFA restent à traiter. Les instructions ci-dessous relatives à l'hébergement municipal restent applicables. Le retour à une version antérieure ignorant les restrictions est interdit après de nouveaux retraits, sauf procédure garantissant leur maintien.
 
-**Saint-Romain-la-Motte · document vivant · 9 décembre 2026**
+**Saint-Romain-la-Motte · document vivant · 16 décembre 2026**
 
 Ce fichier centralise tous les raccordements, paramétrages et contrôles différés vers l'hébergement définitif. Il doit être tenu à jour à chaque développement qui ajoute une dépendance, un secret, une tâche planifiée, une migration, un contrôle de production ou un prérequis d'activation. Ne jamais y inscrire de secret, de donnée municipale privée ni d'identifiant d'accès réel.
 
@@ -86,6 +86,12 @@ Depuis le dépôt, Node.js 22.23.5 et age/unzip : `npm run check:pilot`, `npm te
 - [ ] Tester la récupération après panne, restauration antérieure à un retrait, registre corrompu/manquant, écriture concurrente et sauvegarde partielle. Ne pas bloquer tout le site pour quelques documents concernés ; réserver le refus global à l'impossibilité d'une reprise sécurisée/intègre. Tenir un compte rendu de restauration périodique.
 
 ## 8. Exploitation et réception (M01–Q01)
+
+### Dossiers de séance (Q01) — version 93, 16 décembre 2026
+
+- [x] Regroupement public automatique des documents de conseil municipal, CCAS et conseil des enfants par instance/date de réunion, sans fusion des fiches ni changement de leurs identifiants. Conserver les liens individuels, la recherche et les restrictions de diffusion.
+- [ ] Recetter le flux authentifié : import multiple, catégorie correcte, date de réunion et numérotation explicites, validation habituelle. Limite actuelle de six pièces jointes par contribution ; plusieurs contributions de même séance se regroupent automatiquement. Si une validation atomique de l'ensemble est demandée, la développer et tester sans contourner les contrôles par pièce. Vérifier les dates ambiguës, les convocations dont la date de publication diffère, les rectificatifs et les dossiers incomplets. Ne pas inventer de date de séance.
+- [ ] Vérifier les deux publications de même titre du 02/12/2026 (« Aménagement du jardin pédagogique »), ainsi que les fiches sans PDF local ; décider de la suite avec le secrétariat. Contrôler les routes de dossier et les anciens liens individuels sur l'hébergement définitif. Voir DEVLOG, jalon du 16/12.
 
 ### Autonomie vis-à-vis de l'ancien site (H01 / Q01)
 
