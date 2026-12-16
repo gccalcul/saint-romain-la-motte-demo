@@ -151,6 +151,14 @@ try{
    const q=await ctx.c.newPage();try{await q.bringToFront();await Promise.all([q.waitForResponse(r=>r.url().includes('/api/editor-access?')),q.goto(origin+'/#/'+route)]);if(expected){await wait(q,'#editorial-shortcut');await q.getByRole('link',{name:'Modifier cette page',exact:true}).click();await wait(q,'#editor');assert.equal(await q.locator('[name=title]').inputValue(),'Association témoin')}else assert.equal(await q.locator('#editorial-shortcut').count(),0);}finally{await q.close()}
   }
  });
+ await check('Editorial hierarchy is complete, nested, expandable and responsive',async()=>{
+  const p=desk.page;await tab(p,'pages-tree');await wait(p,'.editorial-tree');const nodes=p.locator('[data-editorial-page]');assert.equal(await nodes.count(),64);
+  assert.equal(await nodes.evaluateAll(xs=>new Set(xs.map(x=>x.dataset.editorialPage)).size),64);
+  for(const [child,parent] of [['periscolaire','enfance'],['poste','vie-locale'],['seances','conseil'],['chateaux','histoire-patrimoine'],['professionnels','associations']])assert.ok(await p.locator('[data-editorial-page="'+parent+'"] .editorial-children [data-editorial-page="'+child+'"]').count());
+  const toggle=p.locator('[data-act=editorial-toggle][data-value=conseil]');const child=p.locator('[data-editorial-page=seances] > .editorial-line');assert.ok(await child.isVisible());await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await child.isVisible(),false);await toggle.click();assert.ok(await child.isVisible());
+  await p.getByRole('button',{name:'Tout replier',exact:true}).click();assert.equal(await child.isVisible(),false);await tab(p,'home');await tab(p,'pages-tree');assert.equal(await child.isVisible(),false);await p.getByRole('button',{name:'Tout déplier',exact:true}).click();assert.ok(await child.isVisible());
+  await p.setViewportSize({width:390,height:844});try{assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow at 390px');assert.ok(await child.isVisible())}finally{await p.setViewportSize({width:1280,height:900})}
+ });
  await check('Red delete button, cancel, trash and history in page tree and session documents',async()=>{
   const p=desk.page;await tab(p,'pages-tree');const row=p.locator('.entry.row.spread').filter({hasText:'Séances du conseil municipal'}).first();await row.getByRole('button',{name:'Supprimer',exact:true}).waitFor();assert.equal(await row.getByRole('button',{name:'Historique',exact:true}).count(),1);assert.equal(await row.getByRole('button',{name:'Supprimer',exact:true}).evaluate(x=>getComputedStyle(x).backgroundColor),'rgb(180, 35, 24)');
   const protectedRow=p.locator('.entry.row.spread').filter({hasText:'Mentions légales'}).first();assert.equal(await protectedRow.getByRole('button',{name:'Supprimer',exact:true}).count(),0);
