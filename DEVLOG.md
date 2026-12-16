@@ -1,7 +1,7 @@
 # Suivi du développement — Saint-Romain-la-Motte
 
 Dernière mise à jour : 16 décembre 2026  
-Version de référence du site unique : **Worker 93 — dossiers de séance** (`d20143c8-befe-48e2-baf1-b1a0d9bc8fdc`), actif à 100 %.
+Version de référence du site unique : **Worker 94 — accès direct aux séances** (`e82b6791-dc7a-4503-ad3f-63cd5574a5a1`), actif à 100 %.
 
 Ce fichier est le point de reprise entre les conversations et les sessions de développement. Projet de démonstration non officiel, indépendant de GC Calcul.
 
@@ -1029,3 +1029,9 @@ Les tâches ci-dessous sont conservées pour leur détail technique. En cas de d
 - Administration : l'import multiple existant et la date/catégorie de document permettent d'alimenter automatiquement une séance ; ajout d'une consigne à l'éditeur. Limite de six pièces jointes par contribution inchangée ; une séance plus fournie peut être alimentée par plusieurs contributions, chacune soumise au circuit de validation. Pas de nouvelle validation atomique multi-contributions ; recette authentifiée et éventuelle amélioration du flux d'import/validation à faire.
 - Worker 93 `d20143c8-befe-48e2-baf1-b1a0d9bc8fdc`, déploiement `73d1d114-af77-4bfc-9208-b91b7ec6091c` à 100 %. Version précédente 92 `641a1ef5-5070-41cc-8fed-03462549cd6b`. Sept empreintes initiales conformes au manifeste, seuls site.html et admin.html changés ; DB, MEDIA et PILOT_PASSWORD hérités strictement, autres modules inchangés. Sources Git main et manifeste synchronisés aux deux empreintes Git de production, commit manifeste 1d5c6bccb5a246d5f59228f2a120357e7b37381b. Patch conservé dans pilot/session-dossiers-patch.mjs ; ne pas le réappliquer aux sources déjà modifiées. Aucun GC Calcul.
 - Tests : compilation des quatre scripts intégrés ; 14 contrôles de regroupement et de rendu sur inventaire réel (adapteurs de rendu simulés). Recette navigateur réelle à 390 × 844 : 11 routes, dont filtres conseil/CCAS/CME et recherche par mot-clé, séance du 07/04/2026 (13 fiches, 12 liens PDF locaux), CCAS du 08/04/2024 (6), CME du 17/01/2026 (2), ancienne fiche et lien retour, recherche générale (5 résultats pour indemnités), séance inexistante ; aucun débordement horizontal ni exception JS. Quatre PDF échantillonnés en HEAD HTTP 200. Un PV de la séance du 07/04/2026 sans PDF local reste accessible via sa fiche existante ; ne pas prétendre avoir vérifié tous les liens externes. Recette desktop, CI complète et parcours authentifiés non rejoués dans cette intervention.
+
+
+### V94 — Accès direct aux séances (16 décembre 2026)
+
+- Sur Conseil municipal, encadré Documents utiles : bouton « Séances du conseil municipal » placé immédiatement au-dessus de « Délibérations du conseil », inchangé. Nouvelle route `#/seances`, liste dynamique de tous les dossiers du conseil (32 au 16/12, années 2026–2024), tri décroissant, sans filtrer sur la présence d'un type de document particulier. Seul site.html modifié ; aucune donnée, administration ni ressource changée.
+- Worker 94 `e82b6791-dc7a-4503-ad3f-63cd5574a5a1`, déploiement `20c6e790-f58c-4c5a-9694-142c55bda7f8` à 100 %, manifeste synchronisé. Vérification navigateur à 390 px : ordre exact des deux boutons, clic vers 32 dossiers, clic vers séance du 07/04/2026 avec 13 documents, aucun débordement horizontal ni erreur JS. Pas de recette générale supplémentaire.
