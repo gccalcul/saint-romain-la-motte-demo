@@ -204,3 +204,17 @@ test('CMS: protected hierarchy, stable categories, hidden pages, revision confli
  r=await post('admin',{action:'edit-category',base_revision:3,kind:'news',key:'Jardins partagés',title:'Jardins communaux',archived:true});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.categories[0].key,'Jardins partagés');assert.equal(v.config.categories[0].archived,true);
  r=await post('admin',{action:'restore',base_revision:4,revision:0});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.nodes.find(x=>x.id===page.id).hidden,true);assert.equal(v.config.categories[0].archived,true);assert.equal(sql.prepare("SELECT count(*) n FROM documents WHERE item_id=?").get(page.id).n,1);
 });
+
+test('CMS appearance validates published images, theme, links and historical restore',async t=>{
+ const {req,sql}=fixture(t),post=b=>req('/api/structure',{auth:true,role:'admin',method:'POST',body:b});
+ const appearance={action:'appearance',base_revision:0,theme:'blue',homeLinks:['enfance','documents'],footerLinks:['horaires'],sectionOrder:['updates','services','municipal'],social:{facebook:'https://example.org/commune'},logoMediaId:ids.pub,heroMediaId:ids.pub};
+ assert.equal((await post({...appearance,heroMediaId:ids.priv})).status,400);
+ assert.equal((await post({...appearance,theme:'unsafe'})).status,400);
+ assert.equal((await post({...appearance,homeLinks:['enfance','enfance']})).status,400);
+ assert.equal((await post({...appearance,social:{facebook:'http://example.org'}})).status,400);
+ let r=await post(appearance);assert.equal(r.status,200,await r.clone().text());
+ let data=await (await req('/api/public')).json();assert.deepEqual(data.structure.appearance.homeLinks,['enfance','documents']);assert.equal(data.structure.appearance.heroMediaId,ids.pub);
+ sql.prepare("UPDATE documents SET payload=?,revision=2 WHERE kind='docs' AND item_id='public'").run(JSON.stringify({title:'Dépublié',published:false,attachments:[]}));
+ data=await (await req('/api/public')).json();assert.equal(data.structure.appearance.logoMediaId,'');assert.equal(data.structure.appearance.heroMediaId,'');
+ r=await post({action:'restore',base_revision:1,revision:0});assert.equal(r.status,200);data=await (await req('/api/public')).json();assert.equal(data.structure.appearance,null);
+});

@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS audit (
  id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Index de préfixes des métadonnées : recherches LIKE RGPD sans balayage intégral.
+CREATE INDEX IF NOT EXISTS metadata_key_nocase ON metadata(key COLLATE NOCASE);
 
 -- Publication atomique : une proposition obsolète est refusée sans écraser un changement concurrent.
 CREATE TRIGGER IF NOT EXISTS publish_proposal BEFORE UPDATE OF status ON proposals
