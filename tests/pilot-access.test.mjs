@@ -197,10 +197,10 @@ test('CMS: protected hierarchy, stable categories, hidden pages, revision confli
  assert.equal((await post('admin',{action:'visibility',base_revision:1,id:page.id,hidden:false})).status,409);
  assert.equal((await post('admin',{action:'edit-page',base_revision:2,id:page.id,title:'Boucle',parent:page.id,model:'free'})).status,400);
  assert.equal((await post('admin',{action:'visibility',base_revision:2,id:'mentions',hidden:true})).status,400);
- sql.prepare('INSERT INTO documents VALUES(?,?,?,?,?,?)').run('pages',page.id,1,JSON.stringify({body:'Préparation privée'}),'2026-01-01','admin');
- let pub=await (await req('/api/public')).json();assert.equal(pub.pages[page.id],undefined);assert.equal(pub.structure.nodes.some(x=>x.id===page.id),false);
+ sql.prepare('INSERT INTO documents VALUES(?,?,?,?,?,?)').run('pages',page.id,1,JSON.stringify({body:'Préparation privée',attachments:[{id:ids.priv,type:'image'}]}),'2026-01-01','admin');
+ let pub=await (await req('/api/public')).json();assert.equal(pub.pages[page.id],undefined);assert.equal(pub.structure.nodes.some(x=>x.id===page.id),false);assert.equal((await req('/media/'+ids.priv)).status,404);
  assert.equal((await (await req('/api/editor-access?kind=pages&id='+page.id,{auth:true,role:'admin'})).json()).canEdit,true);
- r=await post('admin',{action:'visibility',base_revision:2,id:page.id,hidden:false});assert.equal(r.status,200,await r.clone().text());pub=await (await req('/api/public')).json();assert.equal(pub.pages[page.id].body,'Préparation privée');assert.equal(pub.structure.nodes.find(x=>x.id===page.id).parent,'quotidien');
+ r=await post('admin',{action:'visibility',base_revision:2,id:page.id,hidden:false});assert.equal(r.status,200,await r.clone().text());pub=await (await req('/api/public')).json();assert.equal(pub.pages[page.id].body,'Préparation privée');assert.equal(pub.structure.nodes.find(x=>x.id===page.id).parent,'quotidien');assert.equal((await req('/media/'+ids.priv)).status,200);
  r=await post('admin',{action:'edit-category',base_revision:3,kind:'news',key:'Jardins partagés',title:'Jardins communaux',archived:true});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.categories[0].key,'Jardins partagés');assert.equal(v.config.categories[0].archived,true);
  r=await post('admin',{action:'restore',base_revision:4,revision:0});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.nodes.find(x=>x.id===page.id).hidden,true);assert.equal(v.config.categories[0].archived,true);assert.equal(sql.prepare("SELECT count(*) n FROM documents WHERE item_id=?").get(page.id).n,1);
 });

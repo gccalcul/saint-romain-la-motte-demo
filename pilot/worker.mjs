@@ -437,7 +437,7 @@ function cmsDefault(){return {nodes:structuredClone(CMS_DEFAULT_NODES),categorie
 async function cmsRecord(db){const row=await first(db,'SELECT value FROM metadata WHERE key=?',CMS_KEY);return {row,value:row?JSON.parse(row.value):{revision:0,config:cmsDefault(),history:[],modifiedAt:null,summary:'Structure initiale'}}}
 function cmsView(v){return {revision:v.revision,config:v.config,modifiedAt:v.modifiedAt,summary:v.summary,history:v.history.map(({revision,modifiedAt,summary})=>({revision,modifiedAt,summary}))}}
 function cmsVisibleNodes(config){const byId=new Map(config.nodes.map(x=>[x.id,x]));return config.nodes.filter(node=>{let cur=node;const seen=new Set();while(cur){if(cur.hidden||seen.has(cur.id))return false;seen.add(cur.id);cur=byId.get(cur.parent)}return true})}
-function cmsPublic(v){return v.revision?{nodes:cmsVisibleNodes(v.config).map(({id,parent,title,menuTitle,model,filter,renamed})=>({id,parent,title,menuTitle,model,filter,renamed:!!renamed})),categories:v.config.categories}:null}
+function cmsPublic(v){const nodes=cmsVisibleNodes(v.config);return v.revision?{navigationCustomized:JSON.stringify(nodes)!==JSON.stringify(CMS_DEFAULT_NODES),nodes:nodes.map(({id,parent,title,menuTitle,model,filter,renamed})=>({id,parent,title,menuTitle,model,filter,renamed:!!renamed})),categories:v.config.categories}:null}
 async function cmsKnownPage(db,id){return knownEditorialPage(id)||CMS_CUSTOM.test(id)&&(await cmsRecord(db)).value.config.nodes.some(x=>x.id===id&&x.model!=='group')}
 function cmsTitle(v){const t=str(v,120);if(!t)fail(400,'Intitulé obligatoire.');return t}
 function cmsValidate(config){

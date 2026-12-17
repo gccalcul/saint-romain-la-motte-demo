@@ -32,7 +32,7 @@ async function testFinalLinks(createWorker,Request,assert){
  const m={id,owner_id:'owner',name:'test.pdf',mime:'application/pdf',size:5,sha256:hash,processing:'ready',object_key:'originals/'+stage};
  const j={format:'srm-promotion-journal-v1',id,phase:'complete',original:{sha256:old},final:{key:m.object_key,sha256:hash,size:5}};
  let restricted=false,valid=true;const reads=[];
- const DB={prepare(sql){return {bind(...args){return {async first(){if(sql.startsWith('SELECT * FROM media WHERE'))return m;if(sql.startsWith('SELECT id FROM (WITH RECURSIVE linked'))return restricted?{id}:null;if(sql.startsWith('SELECT 1 AS yes'))return {yes:1};if(sql.startsWith('SELECT * FROM media_copies'))return null;if(sql==='SELECT value FROM metadata WHERE key=?')return {value:JSON.stringify(valid?j:{...j,phase:'planned'})};throw Error('Unhandled '+sql)}}}}}};
+ const DB={prepare(sql){return {bind(...args){return {async first(){if(sql.startsWith('SELECT * FROM media WHERE'))return m;if(sql.startsWith('SELECT id FROM (WITH RECURSIVE linked'))return restricted?{id}:null;if(sql.startsWith('SELECT 1 AS yes'))return {yes:1};if(sql.startsWith('SELECT * FROM media_copies'))return null;if(sql==='SELECT value FROM metadata WHERE key=?')return args[0]==='cms:structure:v1'?null:{value:JSON.stringify(valid?j:{...j,phase:'planned'})};throw Error('Unhandled '+sql)}}}}}};
  const MEDIA={async get(k){reads.push(k);return {size:5,body:'%PDF-'}},async head(k){reads.push(k);return {size:5}}};
  const worker=createWorker({site:'',admin:''}),call=(suffix,method='GET')=>worker.fetch(new Request('https://test.invalid/media/'+id+suffix,{method}),{DB,MEDIA});
  for(const method of ['GET','HEAD'])for(const suffix of ['','?original=1','?copy=1']){
