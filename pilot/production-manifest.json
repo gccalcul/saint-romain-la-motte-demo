@@ -1,8 +1,8 @@
 {
   "worker": "saint-romain-la-motte-pilote",
-  "version": "c4283b20-c765-46a0-9bff-ab9407300c29",
-  "deployment": "23c9f489-390e-4e59-8839-fbf4f950a108",
-  "verifiedDate": "2026-12-16",
+  "version": "e66383b5-4187-43fc-8ff4-0bc4ec926649",
+  "deployment": "e2356adc-1efe-4375-9705-2ffd0b761e63",
+  "verifiedDate": "2026-12-17",
   "mainModule": "entry.mjs",
   "modules": {
     "entry.mjs": {
@@ -13,21 +13,21 @@
     },
     "worker.mjs": {
       "source": "worker.mjs",
-      "bytes": 158592,
-      "git": "9a8544bc4c58ea8be2872aa12c314e5e1b00c315",
-      "sha256": "99831c65cad1da6eec1c7f2e402a856373ac2f03dead6149b754d1e1748b3f3b"
+      "bytes": 182290,
+      "git": "816dc1fcf41d6a19b165c337e7ab9833f1ea0d72",
+      "sha256": "d312badd1eac2c3d985e746c3815a36328d428749710d29dc90827f919984027"
     },
     "site.html": {
       "source": "site.html",
-      "bytes": 982795,
-      "git": "231cc2552217d3a53f65d695200b2167f81ea5b3",
-      "sha256": "e80abf48237eae6f1245771f5f43522fd05c134964dac4b192d88180c9fcc350"
+      "bytes": 991185,
+      "git": "8b66bbc36647fd8192c85e0c9618a5a48173bd68",
+      "sha256": "292be8a406f2de6d0b0ebbf0a301cb7a1d56f048d358a43c4e6478ee328c762e"
     },
     "admin.html": {
       "source": "gestion.html",
-      "bytes": 298862,
-      "git": "b6b39ee3cd1469a3f2554135e670c9eefdac8bf2",
-      "sha256": "93ef0fa9c756903db57e8871e6cf4e443d48c21299f760769805bd47f98f8fe8"
+      "bytes": 317421,
+      "git": "511798b3a4329be2897369aa4d1063f2a088e6a4",
+      "sha256": "97a9743505c484240fbe85535d0efe65aaf6965fb1ec3c9040ec7ddd620dba74"
     },
     "pdf-engine.txt": {
       "source": "vendor/pdfjs/pdf.min.mjs",
@@ -43,9 +43,9 @@
     },
     "backup-runtime.txt": {
       "source": "generated:build-backup-runtime.mjs",
-      "bytes": 214705,
-      "git": "9261cf4e5e79eea1706227a03108534039606469",
-      "sha256": "45ab05c5f0f7491c7d3168a53749bf27b0f40cbf9df81f08cfc8780547b1c1c4"
+      "bytes": 240635,
+      "git": "ca9ee73ec7c178aa18844e8ebc49bb9efd0cfe31",
+      "sha256": "e3298ea2aecd680a420f8de72f867a83654abbbdbfb462bf4b0bad87884bf840"
     }
   }
 }
