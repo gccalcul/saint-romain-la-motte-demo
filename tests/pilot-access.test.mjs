@@ -218,3 +218,17 @@ test('CMS appearance validates published images, theme, links and historical res
  data=await (await req('/api/public')).json();assert.equal(data.structure.appearance.logoMediaId,'');assert.equal(data.structure.appearance.heroMediaId,'');
  r=await post({action:'restore',base_revision:1,revision:0});assert.equal(r.status,200);data=await (await req('/api/public')).json();assert.equal(data.structure.appearance,null);
 });
+
+test('CMS archives and restores custom branches without deleting contents',async t=>{
+ const {req,sql}=fixture(t),post=b=>req('/api/structure',{auth:true,role:'admin',method:'POST',body:b});
+ let r=await post({action:'add-page',base_revision:0,title:'Rubrique témoin',model:'portal',parent:'mairie'});assert.equal(r.status,200);
+ r=await post({action:'visibility',base_revision:1,id:'page-rubrique-temoin',hidden:false});assert.equal(r.status,200);
+ r=await post({action:'add-page',base_revision:2,title:'Sous-page témoin',model:'free',parent:'page-rubrique-temoin'});assert.equal(r.status,200);
+ r=await post({action:'visibility',base_revision:3,id:'page-sous-page-temoin',hidden:false});assert.equal(r.status,200);
+ sql.prepare('INSERT INTO documents VALUES(?,?,?,?,?,?)').run('pages','page-sous-page-temoin',1,JSON.stringify({body:'Texte témoin'}),'2026-01-01','admin');
+ r=await post({action:'archive-page',base_revision:4,id:'page-rubrique-temoin',archived:true});assert.equal(r.status,200,await r.clone().text());
+ let data=await (await req('/api/public')).json();assert.equal(data.pages['page-sous-page-temoin'],undefined);assert.equal(data.structure.nodes.some(x=>x.id==='page-rubrique-temoin'||x.id==='page-sous-page-temoin'),false);
+ assert.equal((await post({action:'archive-page',base_revision:5,id:'mentions',archived:true})).status,400);
+ assert.equal((await post({action:'visibility',base_revision:5,id:'page-rubrique-temoin',hidden:false})).status,400);
+ r=await post({action:'archive-page',base_revision:5,id:'page-rubrique-temoin',archived:false});assert.equal(r.status,200);r=await post({action:'visibility',base_revision:6,id:'page-rubrique-temoin',hidden:false});assert.equal(r.status,200);data=await (await req('/api/public')).json();assert.equal(data.pages['page-sous-page-temoin'].body,'Texte témoin');
+});
