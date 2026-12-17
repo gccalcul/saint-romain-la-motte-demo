@@ -186,3 +186,21 @@ test('pilote: suppression éditoriale réversible, accès et médias',async t=>{
  assert.equal((await (await req('/api/public')).json()).pages.seances.body,'Présentation fictive');
  assert.equal((await req('/media/'+ids.pub)).status,200);
 });
+
+test('CMS: protected hierarchy, stable categories, hidden pages, revision conflicts and restore',async t=>{
+ const {req,sql}=fixture(t),get=()=>req('/api/structure',{auth:true,role:'admin'}),post=(role,b)=>req('/api/structure',{auth:true,role,method:'POST',body:b});
+ let r=await get(),v=await r.json();assert.equal(v.revision,0);assert.equal(v.config.nodes.filter(x=>x.model!=='group').length,64);
+ assert.equal((await post('team',{action:'add-page',base_revision:0,title:'Non',model:'free',parent:''})).status,403);
+ assert.equal((await post('admin',{action:'add-category',base_revision:0,kind:'docs',title:'Conseil municipal'})).status,409);
+ r=await post('admin',{action:'add-category',base_revision:0,kind:'news',title:'Jardins partagés'});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.categories[0].key,'Jardins partagés');
+ r=await post('admin',{action:'add-page',base_revision:1,title:'Jardins partagés',model:'news',parent:'quotidien',filter:'Jardins partagés'});assert.equal(r.status,200,await r.clone().text());v=await r.json();const page=v.config.nodes.find(x=>x.id==='page-jardins-partages');assert.equal(page.hidden,true);
+ assert.equal((await post('admin',{action:'visibility',base_revision:1,id:page.id,hidden:false})).status,409);
+ assert.equal((await post('admin',{action:'edit-page',base_revision:2,id:page.id,title:'Boucle',parent:page.id,model:'free'})).status,400);
+ assert.equal((await post('admin',{action:'visibility',base_revision:2,id:'mentions',hidden:true})).status,400);
+ sql.prepare('INSERT INTO documents VALUES(?,?,?,?,?,?)').run('pages',page.id,1,JSON.stringify({body:'Préparation privée'}),'2026-01-01','admin');
+ let pub=await (await req('/api/public')).json();assert.equal(pub.pages[page.id],undefined);assert.equal(pub.structure.nodes.some(x=>x.id===page.id),false);
+ assert.equal((await (await req('/api/editor-access?kind=pages&id='+page.id,{auth:true,role:'admin'})).json()).canEdit,true);
+ r=await post('admin',{action:'visibility',base_revision:2,id:page.id,hidden:false});assert.equal(r.status,200,await r.clone().text());pub=await (await req('/api/public')).json();assert.equal(pub.pages[page.id].body,'Préparation privée');assert.equal(pub.structure.nodes.find(x=>x.id===page.id).parent,'quotidien');
+ r=await post('admin',{action:'edit-category',base_revision:3,kind:'news',key:'Jardins partagés',title:'Jardins communaux',archived:true});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.categories[0].key,'Jardins partagés');assert.equal(v.config.categories[0].archived,true);
+ r=await post('admin',{action:'restore',base_revision:4,revision:0});assert.equal(r.status,200,await r.clone().text());v=await r.json();assert.equal(v.config.nodes.find(x=>x.id===page.id).hidden,true);assert.equal(v.config.categories[0].archived,true);assert.equal(sql.prepare("SELECT count(*) n FROM documents WHERE item_id=?").get(page.id).n,1);
+});
